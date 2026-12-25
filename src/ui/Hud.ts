@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { BOSS } from '../config';
 import { drawAxe, drawDinoHead, drawKnightBody, drawSausageBody, drawSausageFace } from '../draw';
+import { DinoFigure } from '../objects/dinoRigs';
 import { isMuted, setMuted } from '../sound';
 import { state, type Slot } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
@@ -16,11 +17,12 @@ export class Hud {
 
   readonly sausageSlot = { x: WIDTH - 290, y: HEIGHT - 110 };
   private readonly axeSlot = { x: WIDTH - 115, y: HEIGHT - 110 };
+  private readonly dinoSlot = { x: WIDTH - 465, y: HEIGHT - 110 };
   private readonly selection: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
   private readonly tabs: Record<Field, Phaser.GameObjects.Container>;
 
-  constructor(private readonly scene: Phaser.Scene, active: Field, onField: (field: Field) => void) {
+  constructor(private readonly scene: Phaser.Scene, private readonly active: Field, onField: (field: Field) => void) {
     const battleTab = this.addTab(110, COLORS.battleTab, active === 'battle', this.miniSausage(0.33), () => onField('battle'));
     const dino = scene.add.graphics();
     drawDinoHead(dino);
@@ -47,6 +49,7 @@ export class Hud {
     drawAxe(axe, 270, 22);
     this.addSlot('sausage', this.sausageSlot, this.miniSausage(0.33));
     this.addSlot('axe', this.axeSlot, axe);
+    if (this.fighting) this.addSlot('dino', this.dinoSlot, new DinoFigure(scene, state.companion!).setScale(0.3));
     this.selection = scene.add.graphics().setDepth(12);
     this.count = scene.add
       .text(this.sausageSlot.x + 62, this.sausageSlot.y + 66, '', {
@@ -61,11 +64,18 @@ export class Hud {
     return state.sausages - this.flying;
   }
 
+  // Only in a fight you choose between the axe and your dino
+  private get fighting(): boolean {
+    return state.companion !== null && (this.active === 'battle' || this.active === 'boss');
+  }
+
   refresh(): void {
     this.count.setText(String(this.shownCount));
-    const { x, y } = state.slot === 'axe' ? this.axeSlot : this.sausageSlot;
+    this.selection.clear();
+    if (state.slot === 'dino' && !this.fighting) return;
+    const { x, y } = { axe: this.axeSlot, sausage: this.sausageSlot, dino: this.dinoSlot }[state.slot];
     const size = SLOT_SIZE + 16;
-    this.selection.clear().lineStyle(12, COLORS.ink).strokeRoundedRect(x - size / 2, y - size / 2, size, size, 26);
+    this.selection.lineStyle(12, COLORS.ink).strokeRoundedRect(x - size / 2, y - size / 2, size, size, 26);
   }
 
   bumpCount(): void {

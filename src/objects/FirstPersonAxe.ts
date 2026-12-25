@@ -3,6 +3,7 @@ import { drawAxe } from '../draw';
 import { state } from '../state';
 import { HEIGHT } from '../theme';
 
+// Resting place of the axe
 const REST = { x: 1330, y: HEIGHT - 110, angle: 10, scale: 1.05 };
 
 // The big axe in front of the screen, as if you were holding it yourself
@@ -12,11 +13,11 @@ export class FirstPersonAxe {
   private clock = 0;
   private lowered = 0;
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(private readonly scene: Phaser.Scene, x = REST.x) {
     this.picture = scene.add.graphics();
     // The handle is long enough to reach out of the picture even when you hit something high up
     drawAxe(this.picture, 1100, 9);
-    this.holder = scene.add.container(REST.x, REST.y, [this.picture]).setAngle(REST.angle).setScale(REST.scale).setDepth(9);
+    this.holder = scene.add.container(x, REST.y, [this.picture]).setAngle(REST.angle).setScale(REST.scale).setDepth(9);
   }
 
   update(delta: number): void {

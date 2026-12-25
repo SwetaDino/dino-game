@@ -110,7 +110,7 @@ export class JungleScene extends FieldScene {
     state.sausages -= cost;
     state.tamed.push(id);
     state.companion = id;
-    state.slot = 'axe';
+    state.slot = 'dino';
     save();
     this.hud.refresh();
     this.sign?.destroy();

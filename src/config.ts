@@ -4,6 +4,8 @@ export const AXE = {
   damage: 5,
   // Shortest time between two hits, in milliseconds
   cooldownMs: 200,
+  // The dino needs longer, it has to run there and back
+  dinoCooldownMs: 450,
 };
 
 export const SAUSAGES = {

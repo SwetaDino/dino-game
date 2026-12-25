@@ -3,29 +3,20 @@ import { drawEgg } from '../draw';
 import type { DinoId } from '../state';
 import { Dino } from './Dino';
 
-const DINO_SCALE = 0.55;
+// Your friend runs beside you at the left edge of the screen
+const SPOT = { x: 270, y: 870 };
 
-// Puts a dino on the island: smaller, and placed by its feet
-export class IslandDino {
-  readonly dino: Dino;
-  readonly tallness: number;
-  private readonly feet: number;
+export class WalkingDino {
+  private readonly dino: Dino;
 
-  constructor(scene: Phaser.Scene, id: DinoId, x: number, y: number) {
-    this.dino = new Dino(scene, x, y, id);
-    this.dino.disableInteractive();
-    this.dino.setScale(this.dino.scaleX * DINO_SCALE);
-    this.feet = 134 * this.dino.scaleY;
-    this.tallness = this.dino.tallness * DINO_SCALE;
-    this.place(x, y);
+  constructor(scene: Phaser.Scene, id: DinoId) {
+    this.dino = new Dino(scene, SPOT.x, SPOT.y, id).faceRight();
+    const size = this.dino.scaleX * 0.72;
+    this.dino.setScale(size).setPosition(SPOT.x, SPOT.y - 134 * size).setDepth(7);
+    this.dino.on('pointerdown', () => this.cheer());
   }
 
-  place(x: number, y: number): void {
-    this.dino.setPosition(x, y - this.feet).setDepth(y / 1000);
-  }
-
-  move(walking: boolean, direction: number, delta: number): void {
-    if (walking && Math.abs(direction) > 0.15) this.dino.face(direction > 0 ? 1 : -1);
+  move(walking: boolean, delta: number): void {
     this.dino.pose.walk = Phaser.Math.Linear(this.dino.pose.walk, walking ? 1 : 0, Math.min(1, delta / 90));
   }
 
@@ -38,38 +29,27 @@ export class IslandDino {
   }
 }
 
-// Before the first dino is tamed, the last egg hops around by itself
+// Before the first dino is tamed, the last egg hops around with you
 export class HoppingEgg {
-  readonly tallness = 120;
   private readonly egg: Phaser.GameObjects.Graphics;
   private clock = 0;
-  private hop = 0;
-  private tilt = 0;
 
-  constructor(private readonly scene: Phaser.Scene, x: number, y: number) {
-    this.egg = scene.add.graphics();
+  constructor(private readonly scene: Phaser.Scene) {
+    this.egg = scene.add.graphics().setDepth(7).setScale(1.7);
     drawEgg(this.egg);
-    this.place(x, y);
+    this.egg.setInteractive(new Phaser.Geom.Circle(0, 0, 75), Phaser.Geom.Circle.Contains).on('pointerdown', () => this.cheer());
   }
 
-  place(x: number, y: number): void {
-    this.egg.setPosition(x, y - 56 - this.hop).setAngle(this.tilt).setDepth(y / 1000);
-  }
-
-  move(walking: boolean, direction: number, delta: number): void {
+  move(walking: boolean, delta: number): void {
     this.clock += delta / 1000;
-    if (!walking) {
-      this.hop = 0;
-      this.tilt = Math.sin(this.clock * 3) * 4;
-      return;
-    }
     const jump = Math.sin(this.clock * 11);
-    this.hop = Math.abs(jump) * 42;
-    this.tilt = direction * 12 + jump * 7;
+    this.egg
+      .setPosition(SPOT.x, SPOT.y - 95 - (walking ? Math.abs(jump) * 60 : 0))
+      .setAngle(walking ? jump * 9 : Math.sin(this.clock * 3) * 4);
   }
 
   cheer(): void {
-    this.scene.tweens.add({ targets: this.egg, scaleX: 1.2, scaleY: 0.85, duration: 110, yoyo: true, repeat: 2 });
+    this.scene.tweens.add({ targets: this.egg, scaleX: 2, scaleY: 1.45, duration: 110, yoyo: true, repeat: 2 });
   }
 
   destroy(): void {

@@ -58,6 +58,8 @@ export class BattleScene extends FieldScene {
     drawFightView(this, this.middle, this.bossFight);
     this.sausages = [];
     this.lastHitAt = 0;
+    // Sausages are no weapon
+    if (state.slot !== 'axe') state.slot = state.companion ? 'dino' : 'axe';
     this.addInterface(this.bossFight ? 'boss' : 'battle');
     this.axe = new FirstPersonAxe(this);
     this.companion = undefined;
@@ -72,16 +74,18 @@ export class BattleScene extends FieldScene {
     else for (let place = 0; place < Math.min(SAUSAGES.onField, this.gang === undefined ? Infinity : ISLAND.gangSize); place++) this.spawn(place);
     // A tap next to the sausages is a miss, and they find that very funny
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, over: unknown[]) => {
-      if (over.length > 0 || state.slot !== 'axe') return;
-      this.axe.swing(pointer.worldX, pointer.worldY);
-      sounds.whoosh();
+      if (over.length > 0 || state.slot === 'sausage') return;
+      if (state.slot === 'axe') {
+        this.axe.swing(pointer.worldX, pointer.worldY);
+        sounds.whoosh();
+      }
       Phaser.Utils.Array.GetRandom(this.sausages.filter((s) => s && s.hp > 0))?.laugh();
     });
     if (this.bossFight) sounds.boss();
     if (this.bossFight) this.say(`Der ${BOSS.name} bewacht ein gestohlenes Dino-Ei!`);
     else if (this.gang !== undefined) this.say(`Eine Würstchen-Bande! Besiege alle ${ISLAND.gangSize}!`);
     else if (this.canTame()) this.announceTaming();
-    else this.say(this.companion ? `Dein ${this.companion.info.name} kämpft mit!` : 'Tippe auf die bösen Würstchen!');
+    else this.say(this.companion ? `Wer kämpft? Tippe unten auf die Axt oder auf ${this.companion.info.name}!` : 'Tippe auf die bösen Würstchen!');
   }
 
   override update(_time: number, delta: number): void {
@@ -130,6 +134,10 @@ export class BattleScene extends FieldScene {
   }
 
   private attack(sausage: Sausage, pointer: Phaser.Input.Pointer): void {
+    if (state.slot === 'dino') {
+      this.dinoAttack(sausage);
+      return;
+    }
     if (state.slot !== 'axe') {
       this.say('Nimm zuerst die Axt!');
       sausage.laugh();
@@ -146,13 +154,15 @@ export class BattleScene extends FieldScene {
     sounds.chop();
     this.strike(sausage, AXE.damage, pointer.worldX, pointer.worldY);
     this.chargeAbility();
-    this.dinoAttack(sausage);
   }
 
-  // The dino joins in on every axe hit
+  // The dino runs there by itself, it reaches every distance
   private dinoAttack(sausage: Sausage): void {
     const dino = this.companion;
     if (!dino || this.usingAbility || sausage.hp <= 0) return;
+    if (this.time.now - this.lastHitAt < AXE.dinoCooldownMs) return;
+    this.lastHitAt = this.time.now;
+    this.chargeAbility();
     dino.jumpAt(sausage.biteSpot(dino), DINO_JUMP_MS);
     this.time.delayedCall(DINO_JUMP_MS, () => {
       this.strike(sausage, dino.info.damage, sausage.x + 60, sausage.y - 40);
@@ -183,13 +193,16 @@ export class BattleScene extends FieldScene {
     const dino = this.companion;
     if (!dino || this.usingAbility) return;
     if (state.charge < ABILITY_CHARGE) {
-      this.say(`Superkraft lädt: noch ${ABILITY_CHARGE - state.charge} Treffer mit der Axt!`);
+      this.say(`Superkraft lädt: noch ${ABILITY_CHARGE - state.charge} Treffer!`);
       return;
     }
     const targets = this.sausages.filter((s): s is Sausage => s !== undefined && s.hp > 0);
     if (targets.length === 0) return;
     const { name, power } = dino.info.ability;
     state.charge = 0;
+    // The axe goes down, so it does not hit the dino
+    state.slot = 'dino';
+    this.hud.refresh();
     this.usingAbility = true;
     this.abilityButton?.refresh();
     this.say(`${name}!`);
@@ -228,8 +241,8 @@ export class BattleScene extends FieldScene {
     const firstWin = sausage.look === 'knight' && state.eggs === 0;
     if (firstWin) {
       state.eggs = 1;
-      // On the island you carry it home
-      Object.assign(journey, { ...CASTLE_GATE, carryingEgg: true });
+      // On the island you carry it home. You start on the path with the castle behind you.
+      Object.assign(journey, { x: CASTLE_GATE.x - 400, y: CASTLE_GATE.y + 110, heading: undefined, carryingEgg: true });
     }
     state.sausages += amount;
     this.hud.flying += amount;

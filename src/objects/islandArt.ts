@@ -3,8 +3,8 @@ import { curve, drawKnightBody, drawSausageBody, drawSausageFace, marker, type G
 import { isLand, MAP, PATH, shore, treePlaces } from '../islandMap';
 import { COLORS } from '../theme';
 
-// The ground picture is a bit smaller than the island, so it fits into the memory of every phone
-const GROUND_SCALE = 0.75;
+// Not more than 4096 pixels wide, so it fits into the memory of every phone
+const GROUND_SCALE = 1;
 
 // Draws something once into a picture. Many copies of a picture are much faster than many drawings.
 function bake(scene: Phaser.Scene, key: string, width: number, height: number, scale: number, draw: (g: G) => void): void {
@@ -20,7 +20,7 @@ function bake(scene: Phaser.Scene, key: string, width: number, height: number, s
 export function prepareIslandArt(scene: Phaser.Scene): void {
   bakeGround(scene);
   for (const mood of ['angry', 'laugh'] as const) {
-    bake(scene, `sausage-${mood}`, 130, 170, 0.42, (g) => {
+    bake(scene, `sausage-${mood}`, 310, 405, 1, (g) => {
       drawSausageBody(g);
       const face = scene.make.graphics({}, false);
       drawSausageFace(face, mood);
@@ -29,7 +29,7 @@ export function prepareIslandArt(scene: Phaser.Scene): void {
       face.destroy();
     });
   }
-  bake(scene, 'knight', 220, 240, 0.5, (g) => {
+  bake(scene, 'knight', 440, 480, 1, (g) => {
     drawKnightBody(g);
     const face = scene.make.graphics({}, false);
     drawSausageFace(face, 'angry');
@@ -37,11 +37,22 @@ export function prepareIslandArt(scene: Phaser.Scene): void {
     g.commandBuffer.push(...face.commandBuffer);
     face.destroy();
   });
-  bakeTree(scene);
+  bakeTree(scene, 'tree-big', 2);
+  bake(scene, 'tuft', 120, 90, 3, (g) => {
+    for (const lean of [-13, 0, 13]) marker(g, [[lean / 3, 12], [lean, -9 + Math.abs(lean) / 2]], 6, 0x9ccc86);
+  });
+  FLOWERS.forEach((color, i) => bake(scene, `flower-${i}`, 100, 150, 3, (g) => {
+    marker(g, [[0, 22], [0, -8]], 4, COLORS.grass);
+    g.fillStyle(color);
+    for (let petal = 0; petal < 5; petal++) g.fillCircle(Math.cos(petal * 1.257) * 8, -10 + Math.sin(petal * 1.257) * 8, 6);
+    g.fillStyle(COLORS.bun).fillCircle(0, -10, 5);
+  }));
 }
 
-export function bakeTree(scene: Phaser.Scene): void {
-  bake(scene, 'tree', 300, 380, 1, (g) => {
+const FLOWERS = [0xf28b82, 0xffffff, 0xf7c81e, 0xdcbce8];
+
+export function bakeTree(scene: Phaser.Scene, key = 'tree', sharpness = 1): void {
+  bake(scene, key, 300 * sharpness, 380 * sharpness, sharpness, (g) => {
     marker(g, curve([6, 40], [-10, 110], [0, 172]), 38, COLORS.trunk);
     g.fillStyle(COLORS.grass);
     const crown = [[-68, -20, 66], [66, -24, 68], [0, -92, 82], [0, 4, 74]];
@@ -53,8 +64,23 @@ export function bakeTree(scene: Phaser.Scene): void {
   });
 }
 
-export function addTrees(scene: Phaser.Scene): Phaser.GameObjects.Image[] {
-  return treePlaces().map(({ x, y, size }) => scene.add.image(x, y, 'tree').setOrigin(0.5, 0.95).setScale(size).setDepth(y / 1000));
+export interface Plant { image: Phaser.GameObjects.Image; x: number; y: number; size: number; farthest: number }
+
+export function addPlants(scene: Phaser.Scene): { trees: Plant[]; small: Plant[] } {
+  const trees = treePlaces().map(({ x, y, size }) => ({
+    image: scene.add.image(0, 0, 'tree-big').setOrigin(0.5, 0.95), x, y, size: size / 2, farthest: 6000,
+  }));
+  const random = new Phaser.Math.RandomDataGenerator(['dino-ground']);
+  const onPath = (x: number, y: number): boolean => PATH.some(([px, py]) => Math.hypot(px - x, py - y) < 85);
+  const small: Plant[] = [];
+  for (let i = 0; i < 700; i++) {
+    const [x, y] = [random.between(200, 3800), random.between(200, 2300)];
+    // Keep the beach free
+    if (!isLand(2000 + (x - 2000) * 1.08, 1220 + (y - 1220) * 1.08) || onPath(x, y)) continue;
+    const key = i % 4 === 0 ? `flower-${random.between(0, FLOWERS.length - 1)}` : 'tuft';
+    small.push({ image: scene.add.image(0, 0, key).setOrigin(0.5, 0.92), x, y, size: 0.3, farthest: 1700 });
+  }
+  return { trees, small };
 }
 
 function bakeGround(scene: Phaser.Scene): void {
@@ -66,7 +92,6 @@ function bakeGround(scene: Phaser.Scene): void {
     paintGround(ctx);
     texture.refresh();
   }
-  scene.add.image(0, 0, 'ground').setOrigin(0).setScale(1 / GROUND_SCALE).setDepth(-1);
 }
 
 function paintGround(ctx: CanvasRenderingContext2D): void {
@@ -135,34 +160,5 @@ function paintGround(ctx: CanvasRenderingContext2D): void {
     ctx.beginPath();
     ctx.ellipse(x - Math.sin(angle) * side, y + Math.cos(angle) * side, 13, 7, angle, 0, Math.PI * 2);
     ctx.fill();
-  }
-
-  const onPath = (x: number, y: number): boolean => PATH.some(([px, py]) => Math.hypot(px - x, py - y) < 85);
-  for (let i = 0; i < 420; i++) {
-    const [x, y] = [random.between(200, 3800), random.between(200, 2300)];
-    // Keep the beach free
-    if (!isLand(2000 + (x - 2000) * 1.08, 1220 + (y - 1220) * 1.08) || onPath(x, y)) continue;
-    if (i % 4 === 0) {
-      ctx.fillStyle = random.pick(['#f28b82', '#ffffff', '#f7c81e', '#dcbce8']);
-      for (let petal = 0; petal < 5; petal++) {
-        const angle = (petal / 5) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.arc(x + Math.cos(angle) * 9, y + Math.sin(angle) * 9, 7, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#e9b56b';
-      ctx.beginPath();
-      ctx.arc(x, y, 6, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.strokeStyle = '#9ccc86';
-      ctx.lineWidth = 6;
-      for (const lean of [-13, 0, 13]) {
-        ctx.beginPath();
-        ctx.moveTo(x + lean / 3, y);
-        ctx.lineTo(x + lean, y - 21 + Math.abs(lean) / 2);
-        ctx.stroke();
-      }
-    }
   }
 }

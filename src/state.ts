@@ -1,7 +1,8 @@
 import { DINOS, SAUSAGES } from './config';
 import { NEST } from './islandMap';
 
-export type Slot = 'sausage' | 'axe';
+// What you hold: with the axe you hit yourself, with 'dino' only your dino attacks
+export type Slot = 'sausage' | 'axe' | 'dino';
 export type DinoId = keyof typeof DINOS;
 
 const SAVE_KEY = 'sweta-dino-save';
@@ -22,8 +23,10 @@ export const state = {
 
 // Your walk on the island. Not saved, a new game day starts at the nest.
 export const journey = {
-  x: NEST.x + 60,
-  y: NEST.y + 130,
+  x: NEST.x + 170,
+  y: NEST.y + 70,
+  // Where you look to, in radians. Unknown means towards the next goal.
+  heading: undefined as number | undefined,
   // True while you bring a rescued egg home
   carryingEgg: false,
   // When each beaten gang comes back, in milliseconds since 1970
@@ -57,7 +60,10 @@ export function load(): void {
     if (Array.isArray(data.tamed)) {
       state.tamed = data.tamed.filter((id: unknown) => typeof id === 'string' && Object.hasOwn(DINOS, id));
     }
-    if (state.tamed.includes(data.companion)) state.companion = data.companion;
+    if (state.tamed.includes(data.companion)) {
+      state.companion = data.companion;
+      state.slot = 'dino';
+    }
   } catch {
     // A broken save starts a new game
   }
