@@ -117,6 +117,12 @@ export class IntroScene extends Phaser.Scene {
     this.tweens.add({ targets: start, scale: 1.07, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.button(360, 920, 'Geschichte', 46, COLORS.battleTab, () => this.open([...this.story(), ...this.controls()]));
     this.button(1560, 920, 'Steuerung', 46, COLORS.dinoTab, () => this.open(this.controls()));
+    // The game idea and all drawings are the child's own work
+    this.add
+      .text(40, HEIGHT - 24, 'Idee und Zeichnungen:\n© 2026 Sweta', {
+        fontFamily: FONT, fontSize: '30px', color: '#2b2b2b', lineSpacing: 4,
+      })
+      .setOrigin(0, 1);
     if (state.introSeen) this.button(WIDTH / 2, 1035, 'Neu anfangen', 30, COLORS.hpSoft, () => this.askReset());
   }
 
