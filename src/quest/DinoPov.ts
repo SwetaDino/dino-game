@@ -9,6 +9,7 @@ interface Look {
   fill: number;
   // Distance of the paws from the middle and their size. The T-Rex has tiny arms.
   arms: [number, number];
+  twoFingers?: boolean;
 }
 
 const LOOKS: Record<DinoId, Look> = {
@@ -18,7 +19,7 @@ const LOOKS: Record<DinoId, Look> = {
   babyGiganotosaurus: { line: COLORS.giganotosaurus, fill: COLORS.giganotosaurusFill, arms: [290, 0.68] },
   spinosaurus: { line: COLORS.spinosaurus, fill: COLORS.spinosaurusFill, arms: [370, 1.2] },
   giganotosaurus: { line: COLORS.giganotosaurus, fill: COLORS.giganotosaurusFill, arms: [345, 0.85] },
-  tyrannosaurus: { line: COLORS.tyrannosaurus, fill: COLORS.tyrannosaurusFill, arms: [310, 0.7] },
+  tyrannosaurus: { line: COLORS.tyrannosaurus, fill: COLORS.tyrannosaurusFill, arms: [310, 0.7], twoFingers: true },
 };
 
 // The tips of the claws, above the buttons of the dinos
@@ -183,9 +184,11 @@ function feather(g: G, from: Point, to: Point, width: number, line: number, fill
 }
 
 // The left paw, its palm looks to the middle. The right one is mirrored.
-function drawPaw(g: G, { line, fill }: Look): void {
+function drawPaw(g: G, { line, fill, twoFingers }: Look): void {
   const arm: Point[] = [[-60, 500], ...curve([-34, 60], [-34, -80], [0, -150], 20)];
-  const fingers: Point[][] = [curve([-26, -160], [-52, -205], [-42, -244]), curve([2, -168], [-2, -224], [18, -262]), curve([28, -152], [58, -186], [78, -212])];
+  const fingers: Point[][] = twoFingers
+    ? [curve([-20, -162], [-42, -214], [-26, -256]), curve([22, -158], [50, -200], [64, -236])]
+    : [curve([-26, -160], [-52, -205], [-42, -244]), curve([2, -168], [-2, -224], [18, -262]), curve([28, -152], [58, -186], [78, -212])];
   const claws = fingers.map((finger): [Point, Point] => [finger[finger.length - 1], [finger[finger.length - 1][0] + 13, finger[finger.length - 1][1] - 36]]);
   for (const [from, to] of claws) taper(g, curve(from, [(from[0] + to[0]) / 2 - 4, (from[1] + to[1]) / 2], to, 8), 32, 9, COLORS.ink);
   for (const [from, to] of claws) taper(g, curve(from, [(from[0] + to[0]) / 2 - 4, (from[1] + to[1]) / 2], to, 8), 19, 2, 0xffffff);
