@@ -174,7 +174,7 @@ export class IntroScene extends Phaser.Scene {
       setLanguage(other);
       this.showTitle();
     });
-    const somethingToLose = state.sausages > 0 || state.tamed.length > 0 || state.eggs > 0 || quest.dinos.length > 0 || quest.done > 0;
+    const somethingToLose = quest.sausages > 0 || state.eggs > 0 || quest.dinos.length > 0 || quest.done > 0;
     if (somethingToLose) this.button(WIDTH / 2, 1035, t().startOver, 30, COLORS.hpSoft, () => this.askReset());
   }
 
@@ -187,7 +187,7 @@ export class IntroScene extends Phaser.Scene {
     const box = this.add.graphics().setDepth(41);
     box.fillStyle(0xffffff).fillRoundedRect(360, 270, 1200, 540, 44).lineStyle(8, COLORS.ink).strokeRoundedRect(360, 270, 1200, 540, 44);
     const text = this.add
-      .text(WIDTH / 2, 455, t().startOverQuestion(state.sausages + quest.sausages), {
+      .text(WIDTH / 2, 455, t().startOverQuestion(quest.sausages), {
         fontFamily: FONT, fontSize: '54px', color: '#2b2b2b', align: 'center', wordWrap: { width: 1080 }, lineSpacing: 12,
       })
       .setOrigin(0.5)

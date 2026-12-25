@@ -27,6 +27,12 @@ export class AbilityButton {
     this.refresh();
   }
 
+  destroy(): void {
+    this.scene.tweens.killTweensOf(this.button);
+    this.button.destroy();
+    this.label.destroy();
+  }
+
   refresh(): void {
     const share = Math.min(1, state.charge / ABILITY_CHARGE);
     const full = share === 1;

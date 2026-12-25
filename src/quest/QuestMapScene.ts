@@ -4,19 +4,17 @@ import { playMusic } from '../music';
 import { bakeTree } from '../objects/islandArt';
 import { sounds } from '../sound';
 import { t } from '../texts';
-import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { COLORS, FONT } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
+import { addFieldTabs, addSlotBox, AXE_SLOT, miniSausage, openField } from '../ui/panels';
 import { LEVELS } from './level';
+import { drawMapLand } from './mapArt';
 import { quest } from './progress';
 import { prepareBossPicture, preparePlant } from './questArt';
 
-const PLACES: Point[] = [[230, 810], [440, 500], [690, 790], [900, 480], [1130, 800], [1330, 470], [1560, 790], [1690, 460]];
+const PLACES: Point[] = [[230, 810], [440, 500], [690, 790], [900, 480], [1130, 800], [1330, 470], [1525, 790], [1690, 460]];
 const SIZE = 0.82;
-const TREES: [number, number, string][] = [
-  [330, 660, 'tree'], [560, 930, 'plant-picnic'], [580, 420, 'plant-picnic'], [820, 930, 'plant-beach'], [560, 640, 'plant-beach'], [780, 620, 'plant-desert'],
-  [1010, 640, 'plant-desert'], [1000, 930, 'plant-ice'], [1260, 940, 'plant-ice'], [1200, 610, 'plant-volcano'], [1450, 620, 'plant-volcano'], [1420, 930, 'plant-disco'], [1760, 720, 'plant-disco'], [110, 620, 'tree'],
-];
 
 export interface Result { finished?: number; first?: boolean; score?: [number, number, number, number] }
 
@@ -36,22 +34,21 @@ export class QuestMapScene extends Phaser.Scene {
       preparePlant(this, theme);
       prepareBossPicture(this, boss);
     }
-    const g = this.add.graphics();
-    g.fillStyle(0x8fd0ea).fillRect(0, 0, WIDTH, HEIGHT);
-    g.fillStyle(0xf6e6b8).fillEllipse(960, 670, 1860, 790);
-    g.fillStyle(0xb9dca4).fillEllipse(960, 665, 1770, 715);
-    for (const [x, y, key] of TREES) this.add.image(x, y, key).setScale(key === 'tree' ? 0.4 : 0.2).setDepth(y / 1000);
+    drawMapLand(this, PLACES, LEVELS.map(({ theme }) => theme));
 
     addMuteButton(this);
     addHomeButton(this, 'intro');
     const title = finished === undefined ? t().quest.mapTitle : t().quest.levelDone;
-    this.text(WIDTH / 2, 80, title, 76);
-    this.message = this.text(WIDTH / 2, 185, score ? t().quest.score(...score) : '', 46);
+    // Between the mini-games and the house
+    const heading = this.text(1200, 80, title, 76);
+    heading.setScale(Math.min(1, 930 / heading.width));
+    this.message = this.text(1175, 200, score ? t().quest.score(...score) : '', 46);
 
     // Open ways are drawn, a new one grows step by step
     for (let i = 0; i < PLACES.length - 1; i++) {
       if (i < quest.done) this.drawWay(i, first === true && finished === i);
     }
+    this.addPanels();
     this.buttons = PLACES.map((at, i) => this.addPlace(at, i));
     const next = this.buttons[this.current];
     this.tweens.add({ targets: next, scale: SIZE * 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -81,6 +78,14 @@ export class QuestMapScene extends Phaser.Scene {
       step.setScale(0);
       this.tweens.add({ targets: step, scale: 1, delay: 500 + n * 130, duration: 250, ease: 'Back.Out', onStart: () => sounds.collect() });
     });
+  }
+
+  // The mini-games at the top left and your sausages at the bottom right, like everywhere
+  private addPanels(): void {
+    addFieldTabs(this, undefined, (field) => openField(this, field, () => this.message.setText(t().bossNotYet)));
+    this.text(45, 215, t().quest.miniGames, 42).setOrigin(0, 0.5);
+    addSlotBox(this, AXE_SLOT, miniSausage(this, 0.33), () => this.message.setText(t().quest.sausagesFor));
+    this.text(AXE_SLOT.x + 62, AXE_SLOT.y + 66, String(quest.sausages), 48).setOrigin(1, 1).setDepth(13);
   }
 
   private addPlace([x, y]: Point, i: number): Phaser.GameObjects.Container {

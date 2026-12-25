@@ -1,11 +1,10 @@
 import * as Phaser from 'phaser';
-import { BOSS } from '../config';
 import { drawSausageBody, drawSausageFace } from '../draw';
 import { playMusic } from '../music';
-import { dinoIcon } from '../objects/Dino';
 import { save, state, type DinoId } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
-import { Hud, type Field } from '../ui/Hud';
+import { Hud } from '../ui/Hud';
+import { addDinoSlots, openField, type Field } from '../ui/panels';
 import { t } from '../texts';
 
 export const groundAt = (x: number): number => 850 - x * 0.04;
@@ -31,13 +30,7 @@ export abstract class FieldScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(20);
     this.hud = new Hud(this, active, (field) => {
-      if (field === active) return;
-      if (field === 'boss' && state.tamed.length < BOSS.dinosNeeded) {
-        this.say(t().bossNotYet);
-        return;
-      }
-      if (field === 'island' || field === 'jungle') this.scene.start(field);
-      else this.scene.start('battle', { boss: field === 'boss' });
+      if (field !== active) openField(this, field, () => this.say(t().bossNotYet));
     });
     // The interface stays on the screen while the island moves
     for (const child of this.children.list) {
@@ -62,7 +55,7 @@ export abstract class FieldScene extends Phaser.Scene {
   }
 
   protected leaveField(): void {
-    this.scene.start('island');
+    this.scene.start('questMap');
   }
 
   // The next thing in the inventory
@@ -90,20 +83,7 @@ export abstract class FieldScene extends Phaser.Scene {
 
   protected refreshDinoSlots(): void {
     for (const slot of this.dinoSlots) slot.destroy();
-    this.dinoSlots = state.tamed.map((id, i) => {
-      const box = this.add.graphics();
-      box.fillStyle(0xffffff).fillRoundedRect(-75, -75, 150, 150, 22);
-      const chosen = id === state.companion;
-      const half = chosen ? 83 : 75;
-      box.lineStyle(chosen ? 12 : 4, COLORS.ink).strokeRoundedRect(-half, -half, half * 2, half * 2, 24);
-      return this.add
-        .container(115 + i * 175, HEIGHT - 110, [box, dinoIcon(this, id)])
-        .setDepth(11)
-        .setScrollFactor(0)
-        .setSize(150, 150)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.pickDino(id));
-    });
+    this.dinoSlots = addDinoSlots(this, state.companion, (id) => this.pickDino(id));
   }
 
   private pickDino(id: DinoId): void {

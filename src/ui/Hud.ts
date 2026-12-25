@@ -1,15 +1,11 @@
 import * as Phaser from 'phaser';
-import { BOSS } from '../config';
-import { drawAxe, drawDinoHead, drawKnightBody, drawSausageBody, drawSausageFace } from '../draw';
+import { drawAxe } from '../draw';
 import { DinoFigure } from '../objects/dinoRigs';
-import { state, type Slot } from '../state';
-import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { state, type DinoId, type Slot } from '../state';
+import { COLORS, FONT } from '../theme';
 import { addHomeButton } from './homeButton';
 import { addMuteButton } from './muteButton';
-
-export type Field = 'battle' | 'jungle' | 'boss' | 'island';
-
-const SLOT_SIZE = 150;
+import { addFieldTabs, addSlotBox, AXE_SLOT, DINO_SLOT, frameSlot, miniSausage, SAUSAGE_SLOT, type Field, type Tabs } from './panels';
 
 // Field buttons at the top left, inventory at the bottom right
 export class Hud {
@@ -17,43 +13,28 @@ export class Hud {
   flying = 0;
   homeButton!: Phaser.GameObjects.Container;
 
-  readonly sausageSlot = { x: WIDTH - 290, y: HEIGHT - 110 };
-  private readonly axeSlot = { x: WIDTH - 115, y: HEIGHT - 110 };
-  private readonly dinoSlot = { x: WIDTH - 465, y: HEIGHT - 110 };
+  readonly sausageSlot = SAUSAGE_SLOT;
+  // Called when you tap the dino that is already chosen
+  onDinoAgain?: () => void;
   private readonly slots = {} as Record<Slot, Phaser.GameObjects.Container>;
   private readonly selection: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
-  private readonly tabs: Record<Field, Phaser.GameObjects.Container>;
+  private readonly tabs: Tabs;
 
   constructor(private readonly scene: Phaser.Scene, private readonly active: Field, onField: (field: Field) => void) {
-    const battleTab = this.addTab(110, COLORS.battleTab, active === 'battle', this.miniSausage(0.33), () => onField('battle'));
-    const dino = scene.add.graphics();
-    drawDinoHead(dino);
-    const dinoTab = this.addTab(280, COLORS.dinoTab, active === 'jungle', dino, () => onField('jungle'));
-
-    const knight = scene.add.graphics();
-    drawKnightBody(knight);
-    const knightFace = scene.add.graphics({ y: 22 });
-    drawSausageFace(knightFace, 'angry');
-    const boss = scene.add.container(-6, 6, [knight, knightFace]).setScale(0.27);
-    const bossTab = this.addTab(450, COLORS.hpSoft, active === 'boss', boss, () => onField('boss'));
-    if (state.tamed.length < BOSS.dinosNeeded) bossTab.setAlpha(0.35);
-    const map = scene.add.graphics();
-    map.fillStyle(0xf6e6b8).fillEllipse(0, 14, 104, 66);
-    map.fillStyle(COLORS.grass).fillEllipse(0, 12, 84, 48);
-    map.fillStyle(COLORS.bunLine).fillRect(-5, -28, 10, 40);
-    map.fillStyle(COLORS.dino).fillCircle(-16, -28, 17).fillCircle(16, -28, 17).fillCircle(0, -41, 17);
-    const islandTab = this.addTab(620, 0x8fd0ea, active === 'island', map, () => onField('island'));
-    this.tabs = { battle: battleTab, jungle: dinoTab, boss: bossTab, island: islandTab };
+    this.tabs = addFieldTabs(scene, active, onField);
 
     addMuteButton(scene);
-    this.homeButton = addHomeButton(scene, 'intro');
+    this.homeButton = addHomeButton(scene, 'questMap');
 
     const axe = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
     drawAxe(axe, 270, 22);
-    this.addSlot('sausage', this.sausageSlot, this.miniSausage(0.33));
-    this.addSlot('axe', this.axeSlot, axe);
-    if (this.fighting) this.addSlot('dino', this.dinoSlot, new DinoFigure(scene, state.companion!).setScale(0.3));
+    this.addSlot('sausage', this.sausageSlot, miniSausage(scene, 0.33));
+    this.addSlot('axe', AXE_SLOT, axe);
+    if (this.fighting) {
+      this.addSlot('dino', DINO_SLOT, new DinoFigure(scene, state.companion!).setScale(0.3));
+      if (state.tamed.length > 1) this.addChangeSign();
+    }
     this.selection = scene.add.graphics().setDepth(12);
     this.count = scene.add
       .text(this.sausageSlot.x + 62, this.sausageSlot.y + 66, '', {
@@ -81,9 +62,7 @@ export class Hud {
     this.count.setText(String(this.shownCount));
     this.selection.clear();
     if (state.slot === 'dino' && !this.fighting) return;
-    const { x, y } = { axe: this.axeSlot, sausage: this.sausageSlot, dino: this.dinoSlot }[state.slot];
-    const size = SLOT_SIZE + 16;
-    this.selection.lineStyle(12, COLORS.ink).strokeRoundedRect(x - size / 2, y - size / 2, size, size, 26);
+    frameSlot(this.selection, { axe: AXE_SLOT, sausage: this.sausageSlot, dino: DINO_SLOT }[state.slot]);
   }
 
   // In a fight between the axe and the dino, otherwise between the axe and the sausages
@@ -101,41 +80,31 @@ export class Hud {
     this.scene.tweens.add({ targets: this.tabs[field], scale: 1.15, duration: 350, yoyo: true, repeat: 5 });
   }
 
-  private miniSausage(scale: number): Phaser.GameObjects.Container {
-    const outline = this.scene.add.graphics();
-    drawSausageBody(outline);
-    const face = this.scene.add.graphics();
-    drawSausageFace(face, 'angry');
-    return this.scene.add.container(0, 0, [outline, face]).setScale(scale);
-  }
-
-  private addTab(
-    x: number, color: number, active: boolean, icon: Phaser.GameObjects.GameObject, onTap: () => void,
-  ): Phaser.GameObjects.Container {
-    const box = this.scene.add.graphics();
-    if (active) box.fillStyle(0xffffff).fillRoundedRect(-75, -75, 150, 150, 28);
-    box.fillStyle(color).fillRoundedRect(-62, -62, 124, 124, 22);
-    if (active) box.lineStyle(7, COLORS.ink).strokeRoundedRect(-75, -75, 150, 150, 28);
-    return this.scene.add
-      .container(x, 110, [box, icon])
-      .setDepth(10)
-      .setSize(150, 150)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', onTap);
+  // The next dino takes the place in the inventory
+  showDino(id: DinoId): void {
+    const icon = this.slots.dino.list[1] as Phaser.GameObjects.Container;
+    icon.destroy();
+    this.slots.dino.addAt(new DinoFigure(this.scene, id).setScale(0.3), 1);
   }
 
   private addSlot(slot: Slot, at: { x: number; y: number }, icon: Phaser.GameObjects.GameObject): void {
-    const box = this.scene.add.graphics();
-    box.fillStyle(0xffffff).fillRoundedRect(-SLOT_SIZE / 2, -SLOT_SIZE / 2, SLOT_SIZE, SLOT_SIZE, 22);
-    box.lineStyle(4, COLORS.ink).strokeRoundedRect(-SLOT_SIZE / 2, -SLOT_SIZE / 2, SLOT_SIZE, SLOT_SIZE, 22);
-    this.slots[slot] = this.scene.add
-      .container(at.x, at.y, [box, icon])
-      .setDepth(11)
-      .setSize(SLOT_SIZE, SLOT_SIZE)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => {
-        state.slot = slot;
-        this.refresh();
-      });
+    this.slots[slot] = addSlotBox(this.scene, at, icon, () => {
+      if (slot === 'dino' && state.slot === 'dino') this.onDinoAgain?.();
+      state.slot = slot;
+      this.refresh();
+    });
+  }
+
+  // Two arrows in a circle: tap again for the next dino
+  private addChangeSign(): void {
+    const g = this.scene.add.graphics({ x: 58, y: -58 });
+    g.fillStyle(0xffffff).fillCircle(0, 0, 28).lineStyle(4, COLORS.ink).strokeCircle(0, 0, 28);
+    for (const start of [0.3, 0.3 + Math.PI]) {
+      const end = start + 2.1;
+      g.lineStyle(6, COLORS.dinoTab).beginPath().arc(0, 0, 14, start, end).strokePath();
+      const tip = (angle: number, r: number): [number, number] => [Math.cos(angle) * r, Math.sin(angle) * r];
+      g.fillStyle(COLORS.dinoTab).fillTriangle(...tip(end, 5), ...tip(end, 23), ...tip(end + 0.75, 15));
+    }
+    this.slots.dino.add(g);
   }
 }

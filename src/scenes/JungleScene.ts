@@ -38,6 +38,10 @@ export class JungleScene extends FieldScene {
     this.wildDinoArrives();
   }
 
+  protected override leaveField(): void {
+    this.scene.start(this.fromIsland ? 'island' : 'questMap');
+  }
+
   remoteDefault(): Dino | undefined {
     return this.wild?.listenerCount('pointerdown') ? this.wild : undefined;
   }

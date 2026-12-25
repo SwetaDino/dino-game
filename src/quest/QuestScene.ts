@@ -14,6 +14,7 @@ import {
 } from './level';
 import { Maze, type Spot } from './Maze';
 import { quest, saveQuest } from './progress';
+import { SAUSAGE_SLOT } from '../ui/panels';
 import { DinoPov } from './DinoPov';
 import { damageOf, QuestHud } from './QuestHud';
 import { prepareBoss, prepareQuestArt } from './questArt';
@@ -396,9 +397,9 @@ export class QuestScene extends Phaser.Scene {
       const sausage = this.add.image(x, y - size * 0.35, 'sausage-defeated').setScale(Math.min(1, size / 480)).setDepth(21).setAlpha(0);
       const delay = i * 90;
       this.tweens.add({ targets: sausage, alpha: 1, delay, duration: 60 });
-      this.tweens.add({ targets: sausage, x: 75, ease: 'Sine.In', delay, duration: 650 });
+      this.tweens.add({ targets: sausage, x: SAUSAGE_SLOT.x, ease: 'Sine.In', delay, duration: 650 });
       this.tweens.add({
-        targets: sausage, y: 170, scale: 0.22, angle: -720, ease: 'Back.In', delay, duration: 650,
+        targets: sausage, y: SAUSAGE_SLOT.y, scale: 0.33, angle: -720, ease: 'Back.In', delay, duration: 650,
         onComplete: () => {
           sausage.destroy();
           this.hud.flying--;
@@ -432,6 +433,8 @@ export class QuestScene extends Phaser.Scene {
     this.dino = undefined;
     this.pov = undefined;
     if (weapon === 'axe') return;
+    // It also comes along into the mini-games
+    state.companion = weapon;
     this.readyAt = 0;
     if (quest.ownEyes) {
       this.pov = new DinoPov(this, weapon);

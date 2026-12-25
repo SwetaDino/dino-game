@@ -1,6 +1,6 @@
 import { DINOS, SAUSAGES, XXL_SAUSAGE } from './config';
 import { NEST } from './islandMap';
-import { resetQuest } from './quest/progress';
+import { quest, resetQuest, saveQuest } from './quest/progress';
 
 // What you hold: with the axe you hit yourself, with 'dino' only your dino attacks
 export type Slot = 'sausage' | 'axe' | 'dino';
@@ -10,9 +10,17 @@ const SAVE_KEY = 'sweta-dino-save';
 
 // Shared by all play fields, so nothing is lost when switching between them
 export const state = {
-  sausages: 0,
+  // The levels and the mini-games share one purse and one group of dinos
+  get sausages(): number {
+    return quest.sausages;
+  },
+  set sausages(amount: number) {
+    quest.sausages = amount;
+  },
   slot: 'axe' as Slot,
-  tamed: [] as DinoId[],
+  get tamed(): DinoId[] {
+    return quest.dinos;
+  },
   // The dino that fights with you
   companion: null as DinoId | null,
   // Dino eggs saved from bosses
@@ -61,37 +69,39 @@ export function starterSausageHp(): number {
   return state.companion ? DINOS[state.companion].sausageHp : SAUSAGES.starterHp;
 }
 
-export function save(): void {
-  const { sausages, tamed, companion, eggs, introSeen } = state;
+const readSave = (): Record<string, unknown> => {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ sausages, tamed, companion, eggs, introSeen }));
+    return JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}') ?? {};
+  } catch {
+    // A broken save starts a new game
+    return {};
+  }
+};
+
+// Older saves also hold sausages and dinos of the first game. They stay untouched.
+export function save(): void {
+  const { companion, eggs, introSeen } = state;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...readSave(), friend: companion, eggs, introSeen }));
   } catch {
     // Storage can be blocked, the game then simply runs without saving
   }
+  saveQuest();
 }
 
 // Forgets everything, the game starts from the very beginning
 export function resetProgress(): void {
-  Object.assign(state, { sausages: 0, slot: 'axe', tamed: [], companion: null, eggs: 0, charge: 0, introSeen: false });
-  Object.assign(journey, { x: START.x, y: START.y, heading: undefined, carryingEgg: false, gangsBack: [] });
   resetQuest();
+  Object.assign(state, { slot: 'axe', companion: null, eggs: 0, charge: 0, introSeen: false });
+  Object.assign(journey, { x: START.x, y: START.y, heading: undefined, carryingEgg: false, gangsBack: [] });
   save();
 }
 
+// Needs the dinos from loadQuest()
 export function load(): void {
-  try {
-    const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}') ?? {};
-    if (Number.isInteger(data.sausages) && data.sausages >= 0) state.sausages = data.sausages;
-    if (Number.isInteger(data.eggs) && data.eggs >= 0) state.eggs = data.eggs;
-    state.introSeen = data.introSeen === true;
-    if (Array.isArray(data.tamed)) {
-      state.tamed = data.tamed.filter((id: unknown) => typeof id === 'string' && id in DINOS);
-    }
-    if (state.tamed.includes(data.companion)) {
-      state.companion = data.companion;
-      state.slot = 'dino';
-    }
-  } catch {
-    // A broken save starts a new game
-  }
+  const data = readSave();
+  if (Number.isInteger(data.eggs) && (data.eggs as number) >= 0) state.eggs = data.eggs as number;
+  state.introSeen = data.introSeen === true;
+  state.companion = state.tamed.find((id) => id === data.friend) ?? state.tamed.at(-1) ?? null;
+  if (state.companion) state.slot = 'dino';
 }

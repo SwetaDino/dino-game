@@ -39,7 +39,7 @@ export class Sausage extends Phaser.GameObjects.Container {
   constructor(
     scene: Phaser.Scene,
     // Middle of the path, and how far beside it this sausage walks when it is close
-    private readonly middle: number,
+    private middle: number,
     private readonly side: number,
     maxHp: number,
     private readonly size: number,
@@ -119,6 +119,12 @@ export class Sausage extends Phaser.GameObjects.Container {
       if (this.distance >= FIGHT.backDistance) this.mode = 'coming';
     }
     this.place();
+  }
+
+  // The view has moved, for example because the dino needs less room
+  setMiddle(middle: number): void {
+    this.middle = middle;
+    if (this.hp > 0) this.place();
   }
 
   get inReach(): boolean {

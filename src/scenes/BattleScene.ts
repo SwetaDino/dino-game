@@ -13,6 +13,9 @@ import { CASTLE_GATE } from '../islandMap';
 import { countXxlTime, journey, nextDino, save, state, starterSausageHp, xxlHasCome, xxlIsDue } from '../state';
 import { FONT, HEIGHT, WIDTH } from '../theme';
 import { AbilityButton } from '../ui/AbilityButton';
+import { DinoPov } from '../quest/DinoPov';
+import { quest, saveQuest } from '../quest/progress';
+import { addEyeButton } from '../ui/panels';
 import { FieldScene } from './FieldScene';
 import { t } from '../texts';
 
@@ -39,6 +42,9 @@ export class BattleScene extends FieldScene {
   // Sausages of the gang that still have to appear, and those not yet collected
   private gangWaiting = 0;
   private gangLeft = 0;
+  // Your own head when you look through the eyes of the dino
+  private pov?: DinoPov;
+  private scenery: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
     super('battle');
@@ -52,23 +58,20 @@ export class BattleScene extends FieldScene {
     this.gangWaiting = Math.max(0, ISLAND.gangSize - SAUSAGES.onField);
     this.usingAbility = false;
     this.rageUntil = 0;
-    // The dino needs room on the left
-    this.middle = state.companion ? 1060 : WIDTH / 2;
-    drawFightView(this, this.middle, this.bossFight);
+    this.pov = undefined;
+    this.scenery = [];
+    this.drawView();
     this.sausages = [];
     this.lastHitAt = 0;
     // Sausages are no weapon
     if (state.slot !== 'axe') state.slot = state.companion ? 'dino' : 'axe';
     this.addInterface(this.bossFight ? 'boss' : 'battle');
+    this.hud.onDinoAgain = () => this.nextDino();
+    if (state.companion) addEyeButton(this, () => this.changeView());
     this.axe = new FirstPersonAxe(this);
     this.companion = undefined;
     this.abilityButton = undefined;
-    if (state.companion) {
-      const dino = new Dino(this, DINO_X, feetAt(1 / DINO_CLOSENESS), state.companion).faceRight();
-      dino.on('pointerdown', () => dino.showHearts(3));
-      this.companion = dino;
-      this.abilityButton = new AbilityButton(this, state.companion, t().dinos[state.companion].ability, () => this.startAbility());
-    }
+    this.bringDino();
     if (this.bossFight) this.spawn(XXL_PLACE, 'knight');
     else for (let place = 0; place < Math.min(SAUSAGES.onField, this.gang === undefined ? Infinity : ISLAND.gangSize); place++) this.spawn(place);
     // A tap next to the sausages is a miss, and they find that very funny
@@ -87,8 +90,73 @@ export class BattleScene extends FieldScene {
     else this.say(state.companion ? t().whoFights(state.companion) : t().tapSausages);
   }
 
+  protected override leaveField(): void {
+    this.scene.start(this.gang !== undefined || this.fromIsland ? 'island' : 'questMap');
+  }
+
+  private drawView(): void {
+    // The dino needs room on the left
+    this.middle = state.companion && !quest.ownEyes ? 1060 : WIDTH / 2;
+    this.tweens.killTweensOf(this.scenery);
+    for (const thing of this.scenery) thing.destroy();
+    const before = new Set(this.children.list);
+    drawFightView(this, this.middle, this.bossFight);
+    this.scenery = this.children.list.filter((thing) => !before.has(thing));
+  }
+
+  private bringDino(): void {
+    const id = state.companion;
+    if (!id) return;
+    const { kind } = DINOS[id].ability;
+    // Through its own eyes the dino itself is hidden. Its shock waves then start right in front of you.
+    const x = quest.ownEyes && (kind === 'stomp' || kind === 'roar') ? WIDTH / 2 : DINO_X;
+    const dino = new Dino(this, x, feetAt(1 / DINO_CLOSENESS), id).faceRight();
+    this.companion = dino;
+    if (quest.ownEyes) {
+      dino.setVisible(false).disableInteractive();
+      this.pov = new DinoPov(this, id);
+    } else dino.on('pointerdown', () => dino.showHearts(3));
+    this.abilityButton = new AbilityButton(this, id, t().dinos[id].ability, () => this.startAbility());
+  }
+
+  private nextDino(): void {
+    if (this.usingAbility || state.tamed.length < 2) return;
+    const id = state.tamed[(state.tamed.findIndex((dino) => dino === state.companion) + 1) % state.tamed.length];
+    state.companion = id;
+    save();
+    this.hud.showDino(id);
+    this.rebuildView();
+    this.say(t().comesAlong(id));
+  }
+
+  private changeView(): void {
+    if (!this.companion || this.usingAbility) return;
+    quest.ownEyes = !quest.ownEyes;
+    saveQuest();
+    this.rebuildView();
+    this.say(quest.ownEyes ? t().quest.ownEyes : t().quest.beside);
+  }
+
+  private rebuildView(): void {
+    this.companion?.destroy();
+    this.pov?.destroy();
+    this.abilityButton?.destroy();
+    this.companion = undefined;
+    this.pov = undefined;
+    this.abilityButton = undefined;
+    this.drawView();
+    for (const sausage of this.sausages) sausage?.setMiddle(this.middle);
+    this.bringDino();
+  }
+
+  // Your mouth snaps at a sausage
+  private biteFromView(sausage: Sausage, duration: number): void {
+    this.pov?.bite(sausage.x, sausage.y - 40 * sausage.scale, sausage.scale * 1.1, duration);
+  }
+
   override update(_time: number, delta: number): void {
     this.axe.update(delta);
+    this.pov?.update(delta, false);
     for (const sausage of this.sausages) sausage?.walk(Math.min(delta, 50));
     const middle = this.sausages[XXL_PLACE];
     if (this.bossFight || !this.companion || middle?.look === 'xxl') return;
@@ -182,7 +250,10 @@ export class BattleScene extends FieldScene {
     if (this.time.now - this.lastHitAt < AXE.dinoCooldownMs) return;
     this.lastHitAt = this.time.now;
     this.chargeAbility();
-    dino.jumpAt(sausage.biteSpot(dino), DINO_JUMP_MS);
+    if (this.pov) {
+      this.biteFromView(sausage, DINO_JUMP_MS);
+      sounds.bite();
+    } else dino.jumpAt(sausage.biteSpot(dino), DINO_JUMP_MS);
     this.time.delayedCall(DINO_JUMP_MS, () => {
       this.strike(sausage, dino.info.damage, sausage.x + 60, sausage.y - 40);
     });
@@ -219,7 +290,9 @@ export class BattleScene extends FieldScene {
     }
     const targets = this.sausages.filter((s): s is Sausage => s !== undefined && s.hp > 0);
     if (targets.length === 0) return;
-    const { power } = dino.info.ability;
+    const { power, kind } = dino.info.ability;
+    const bites = kind === 'combo' || kind === 'slash' || kind === 'flight';
+    if (!bites) this.pov?.nod(300);
     state.charge = 0;
     // The axe goes down, so it does not hit the dino
     state.slot = 'dino';
@@ -232,7 +305,10 @@ export class BattleScene extends FieldScene {
       scene: this,
       dino,
       targets,
-      hit: (target) => this.strike(target, dino.info.damage * power, target.x + 40, target.y - 60, true),
+      hit: (target) => {
+        if (bites) this.biteFromView(target, 60);
+        this.strike(target, dino.info.damage * power, target.x + 40, target.y - 60, true);
+      },
       enrage: () => {
         this.rageUntil = this.time.now + RAGE_MS;
         this.say(t().rage);
@@ -266,8 +342,8 @@ export class BattleScene extends FieldScene {
       Object.assign(journey, { x: CASTLE_GATE.x - 400, y: CASTLE_GATE.y + 110, heading: undefined, carryingEgg: true });
     }
     state.sausages += amount;
-    this.hud.flying += amount;
     save();
+    this.hud.flying += amount;
     this.tweens.add({
       targets: sausage,
       x: this.hud.sausageSlot.x,
@@ -307,14 +383,14 @@ export class BattleScene extends FieldScene {
   private finishGang(gang: number): void {
     journey.gangsBack[gang] = Date.now() + ISLAND.gangReturns * 1000;
     sounds.win();
-    this.companion?.showHearts(6);
+    (this.pov ?? this.companion)?.showHearts(6);
     this.say(t().gangBeaten);
-    this.time.delayedCall(2200, () => this.scene.start('island'));
+    this.time.delayedCall(2200, () => this.leaveField());
   }
 
   private celebrate(firstWin: boolean): void {
     sounds.win();
-    this.companion?.showHearts(8);
+    (this.pov ?? this.companion)?.showHearts(8);
     if (firstWin) {
       this.say(t().eggRescued);
       const egg = this.add.graphics({ x: WIDTH / 2, y: HEIGHT / 2 }).setDepth(19).setScale(0);

@@ -15,8 +15,8 @@ import { load } from './state';
 import { COLORS, HEIGHT, WIDTH } from './theme';
 import { translatePage } from './texts';
 
-load();
 loadQuest();
+load();
 translatePage();
 window.addEventListener('pointerdown', unlockSound, { capture: true });
 window.addEventListener('pointerup', unlockSound, { capture: true });

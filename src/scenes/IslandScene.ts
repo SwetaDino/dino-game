@@ -140,10 +140,6 @@ export class IslandScene extends FieldScene {
     return this.chosenDinoSlot ?? this.hud.homeButton;
   }
 
-  protected override leaveField(): void {
-    this.scene.start('intro');
-  }
-
   private addPlayer(): void {
     this.player?.destroy();
     this.player = state.companion ? new WalkingDino(this, state.companion) : new HoppingEgg(this);

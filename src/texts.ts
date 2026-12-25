@@ -112,6 +112,8 @@ const de = {
   // Jungle levels
   quest: {
     mapTitle: 'Dschungel-Karte',
+    miniGames: 'Minispiele',
+    sausagesFor: 'Mit Würstchen zähmst du Dinos!',
     places: ['Dschungel', 'Picknick-Wald', 'Soßen-Strand', 'Bröselwüste', 'Tiefkühl-Berge', 'Ketchup-Vulkan', 'Disco-Dschungel', 'Wurstschloss'],
     level: (n: number) => `Level ${n}`,
     notYet: 'Dieser Weg ist noch zu. Besiege zuerst den Boss davor!',
@@ -253,6 +255,8 @@ const ru: typeof de = {
   menuHint: 'Меню: стрелки выбирают, OK нажимает, «Назад» закрывает.',
   quest: {
     mapTitle: 'Карта джунглей',
+    miniGames: 'Мини-игры',
+    sausagesFor: 'Сосисками можно приручать динозавров!',
     places: ['Джунгли', 'Лес-пикник', 'Соусный пляж', 'Пустыня Крошек', 'Горы-морозилка', 'Вулкан Кетчуп', 'Диско-джунгли', 'Замок Короля'],
     level: (n) => `Уровень ${n}`,
     notYet: 'Дорога ещё закрыта. Сначала победи босса перед ней!',
