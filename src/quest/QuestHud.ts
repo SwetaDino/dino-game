@@ -15,6 +15,7 @@ const CELL = 11;
 // The same panels as in the mini-games. New are the energy below the tabs, the superpower and the map at the right.
 export class QuestHud {
   private readonly bar: Phaser.GameObjects.Graphics;
+  private readonly hearts: Phaser.GameObjects.Graphics[];
   private readonly count: Phaser.GameObjects.Text;
   private readonly bone: Phaser.GameObjects.Image;
   // Already yours, but still on their way to the counter
@@ -38,6 +39,11 @@ export class QuestHud {
     const heart = scene.add.graphics({ x: 75, y: 250 }).setScale(1.15).setDepth(20);
     drawHeart(heart);
     this.bar = scene.add.graphics().setDepth(20);
+    this.hearts = Array.from({ length: quest.hearts }, (_, i) => {
+      const spare = scene.add.graphics({ x: 155 + i * 70, y: 325 }).setScale(0.8).setDepth(20);
+      drawHeart(spare);
+      return spare;
+    });
     addSlotBox(scene, SAUSAGE_SLOT, miniSausage(scene, 0.33), () => this.say(t().quest.sausagesFor));
     const axe = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
     drawAxe(axe, 270, 22);
@@ -128,6 +134,12 @@ export class QuestHud {
     this.powerRing.lineStyle(12, COLORS.dinoTab).beginPath();
     this.powerRing.arc(0, 0, 66, -Math.PI / 2, -Math.PI / 2 + loaded * Math.PI * 2);
     this.powerRing.strokePath();
+  }
+
+  // The spare heart flies into the energy bar
+  useHeart(index: number): void {
+    const heart = this.hearts[index];
+    this.scene.tweens.add({ targets: heart, x: 325, y: 250, scale: { from: 2, to: 0.3 }, duration: 600, onComplete: () => heart.destroy() });
   }
 
   bump(): void {

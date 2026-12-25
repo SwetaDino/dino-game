@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { ABILITY_CHARGE, AXE, BOSS, DINOS, ISLAND, RAGE_MS, SAUSAGES, XXL_SAUSAGE } from '../config';
-import { drawEgg } from '../draw';
+import { drawHeart } from '../draw';
 import { useAbility } from '../objects/abilities';
 import { Dino } from '../objects/Dino';
 import { drawFightView } from '../objects/fightView';
@@ -9,12 +9,11 @@ import { DINO_CLOSENESS, Sausage, type SausageLook } from '../objects/Sausage';
 import { feetAt } from '../perspective';
 import { rumble } from '../rumble';
 import { sounds } from '../sound';
-import { CASTLE_GATE } from '../islandMap';
 import { countXxlTime, journey, nextDino, save, state, starterSausageHp, xxlHasCome, xxlIsDue } from '../state';
 import { FONT, HEIGHT, WIDTH } from '../theme';
 import { AbilityButton } from '../ui/AbilityButton';
 import { DinoPov } from '../quest/DinoPov';
-import { quest, saveQuest } from '../quest/progress';
+import { MOST_HEARTS, quest, saveQuest } from '../quest/progress';
 import { addEyeButton } from '../ui/panels';
 import { FieldScene } from './FieldScene';
 import { t } from '../texts';
@@ -328,19 +327,14 @@ export class BattleScene extends FieldScene {
     const next = nextDino();
     if (!next) return;
     this.say(t().enoughSausages(DINOS[next].cost));
-    this.hud.pulseTab('jungle');
   }
 
   private collect(sausage: Sausage, place: number): void {
     this.sausages[place] = undefined;
     // Save right away, so the sausage is not lost when leaving the field
     const amount = { normal: 1, xxl: XXL_SAUSAGE.reward, knight: BOSS.reward }[sausage.look];
-    const firstWin = sausage.look === 'knight' && state.eggs === 0;
-    if (firstWin) {
-      state.eggs = 1;
-      // On the island you carry it home. You start on the path with the castle behind you.
-      Object.assign(journey, { x: CASTLE_GATE.x - 400, y: CASTLE_GATE.y + 110, heading: undefined, carryingEgg: true });
-    }
+    const heart = sausage.look === 'knight' && quest.hearts < MOST_HEARTS;
+    if (heart) quest.hearts++;
     state.sausages += amount;
     save();
     this.hud.flying += amount;
@@ -361,7 +355,7 @@ export class BattleScene extends FieldScene {
         this.hud.bumpCount();
         sounds.collect();
         if (sausage.look === 'knight') {
-          this.celebrate(firstWin);
+          this.celebrate(heart);
           return;
         }
         if (this.gang !== undefined) {
@@ -388,20 +382,17 @@ export class BattleScene extends FieldScene {
     this.time.delayedCall(2200, () => this.leaveField());
   }
 
-  private celebrate(firstWin: boolean): void {
+  private celebrate(withHeart: boolean): void {
     sounds.win();
     (this.pov ?? this.companion)?.showHearts(8);
-    if (firstWin) {
-      this.say(t().eggRescued);
-      const egg = this.add.graphics({ x: WIDTH / 2, y: HEIGHT / 2 }).setDepth(19).setScale(0);
-      drawEgg(egg);
-      this.tweens.add({ targets: egg, scale: 3, duration: 600, ease: 'Back.Out' });
-      this.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 250, yoyo: true, repeat: -1 });
-    } else {
-      this.say(t().bossBeaten);
+    this.say(t().bossBeaten(withHeart));
+    if (withHeart) {
+      const heart = this.add.graphics({ x: WIDTH / 2, y: HEIGHT / 2 }).setDepth(19).setScale(0);
+      drawHeart(heart);
+      this.tweens.add({ targets: heart, scale: 5, duration: 600, ease: 'Back.Out' });
+      this.tweens.add({ targets: heart, angle: { from: -8, to: 8 }, duration: 250, yoyo: true, repeat: -1 });
     }
-    // The first egg is carried home across the island
-    this.time.delayedCall(4000, () => this.scene.start(firstWin || this.fromIsland ? 'island' : 'battle'));
+    this.time.delayedCall(4000, () => this.leaveField());
   }
 
   private showText(x: number, y: number, content: string): void {

@@ -2,7 +2,6 @@ import * as Phaser from 'phaser';
 import { BattleScene } from './scenes/BattleScene';
 import { IntroScene } from './scenes/IntroScene';
 import { IslandScene } from './scenes/IslandScene';
-import { JungleScene } from './scenes/JungleScene';
 import { QuestMapScene } from './quest/QuestMapScene';
 import { QuestScene } from './quest/QuestScene';
 import { EndScene } from './quest/EndScene';
@@ -31,7 +30,7 @@ const game = new Phaser.Game({
   backgroundColor: COLORS.paper,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // The first one starts by itself
-  scene: [IntroScene, IslandScene, BattleScene, JungleScene, QuestMapScene, QuestScene, RainbowScene, EndScene],
+  scene: [IntroScene, IslandScene, BattleScene, QuestMapScene, QuestScene, RainbowScene, EndScene],
 });
 
 startRemote(game);

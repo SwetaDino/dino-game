@@ -5,7 +5,7 @@ import { state, type DinoId, type Slot } from '../state';
 import { COLORS, FONT } from '../theme';
 import { addHomeButton } from './homeButton';
 import { addMuteButton } from './muteButton';
-import { addFieldTabs, addSlotBox, AXE_SLOT, DINO_SLOT, frameSlot, miniSausage, SAUSAGE_SLOT, type Field, type Tabs } from './panels';
+import { addFieldTabs, addSlotBox, AXE_SLOT, DINO_SLOT, frameSlot, miniSausage, SAUSAGE_SLOT, type Field } from './panels';
 
 // Field buttons at the top left, inventory at the bottom right
 export class Hud {
@@ -19,10 +19,9 @@ export class Hud {
   private readonly slots = {} as Record<Slot, Phaser.GameObjects.Container>;
   private readonly selection: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
-  private readonly tabs: Tabs;
 
   constructor(private readonly scene: Phaser.Scene, private readonly active: Field, onField: (field: Field) => void) {
-    this.tabs = addFieldTabs(scene, active, onField);
+    addFieldTabs(scene, active, onField);
 
     addMuteButton(scene);
     this.homeButton = addHomeButton(scene, 'questMap');
@@ -74,10 +73,6 @@ export class Hud {
 
   bumpCount(): void {
     this.scene.tweens.add({ targets: this.count, scale: { from: 1.6, to: 1 }, duration: 250 });
-  }
-
-  pulseTab(field: Field): void {
-    this.scene.tweens.add({ targets: this.tabs[field], scale: 1.15, duration: 350, yoyo: true, repeat: 5 });
   }
 
   // The next dino takes the place in the inventory

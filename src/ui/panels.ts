@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { BOSS } from '../config';
-import { drawDinoHead, drawKnightBody, drawSausageBody, drawSausageFace } from '../draw';
+import { drawKnightBody, drawSausageBody, drawSausageFace } from '../draw';
 import { dinoIcon } from '../objects/Dino';
 import { state, type DinoId } from '../state';
 import { COLORS, HEIGHT, WIDTH } from '../theme';
@@ -8,7 +8,7 @@ import { COLORS, HEIGHT, WIDTH } from '../theme';
 // The parts of the panels that look the same everywhere: mini-games at the top left,
 // your dinos at the bottom left and the inventory at the bottom right
 
-export type Field = 'battle' | 'jungle' | 'boss' | 'island';
+export type Field = 'battle' | 'boss' | 'island';
 export type Tabs = Record<Field, Phaser.GameObjects.Container>;
 
 const SLOT_SIZE = 150;
@@ -27,13 +27,11 @@ export function miniSausage(scene: Phaser.Scene, scale: number): Phaser.GameObje
 // `refuse` is called when the boss does not let you in yet
 export function openField(scene: Phaser.Scene, field: Field, refuse: () => void): void {
   if (field === 'boss' && state.tamed.length < BOSS.dinosNeeded) refuse();
-  else if (field === 'island' || field === 'jungle') scene.scene.start(field);
+  else if (field === 'island') scene.scene.start(field);
   else scene.scene.start('battle', { boss: field === 'boss' });
 }
 
 export function addFieldTabs(scene: Phaser.Scene, active: Field | undefined, onField: (field: Field) => void): Tabs {
-  const dino = scene.add.graphics();
-  drawDinoHead(dino);
   const knight = scene.add.graphics();
   drawKnightBody(knight);
   const knightFace = scene.add.graphics({ y: 22 });
@@ -59,9 +57,8 @@ export function addFieldTabs(scene: Phaser.Scene, active: Field | undefined, onF
   };
   const tabs = {
     battle: tab('battle', 110, COLORS.battleTab, miniSausage(scene, 0.33)),
-    jungle: tab('jungle', 280, COLORS.dinoTab, dino),
-    boss: tab('boss', 450, COLORS.hpSoft, boss),
-    island: tab('island', 620, 0x8fd0ea, map),
+    boss: tab('boss', 280, COLORS.hpSoft, boss),
+    island: tab('island', 450, 0x8fd0ea, map),
   };
   if (state.tamed.length < BOSS.dinosNeeded) tabs.boss.setAlpha(0.35);
   return tabs;

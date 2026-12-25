@@ -413,7 +413,17 @@ export class QuestScene extends Phaser.Scene {
   private loseEnergy(amount: number): void {
     if (this.leaving || this.energy === 0) return;
     this.energy = Math.max(0, this.energy - amount);
-    if (this.energy === 0) this.hud.say(t().quest.tired);
+    if (this.energy > 0) return;
+    if (quest.hearts === 0) {
+      this.hud.say(t().quest.tired);
+      return;
+    }
+    quest.hearts--;
+    saveQuest();
+    this.energy = ENERGY.full;
+    this.hud.useHeart(quest.hearts);
+    sounds.win();
+    this.hud.say(t().quest.heartHelps);
   }
 
   // The same hint not again and again

@@ -1,16 +1,15 @@
 import * as Phaser from 'phaser';
-import { BOSS, DINOS, ISLAND } from '../config';
+import { BOSS, ISLAND } from '../config';
 import { drawCastle, drawEgg, drawStraw } from '../draw';
-import { CASTLE, CASTLE_GATE, DINO_PLACES, GANG_PLACES, isLand, NEST } from '../islandMap';
-import { Dino } from '../objects/Dino';
+import { CASTLE, CASTLE_GATE, GANG_PLACES, isLand, NEST } from '../islandMap';
 import { FirstPersonAxe } from '../objects/FirstPersonAxe';
 import { Gang } from '../objects/Gang';
 import { addPlants, prepareIslandArt, type Plant } from '../objects/islandArt';
 import { HoppingEgg, WalkingDino } from '../objects/IslandWalker';
 import { MiniMap } from '../objects/MiniMap';
 import { WalkView } from '../objects/WalkView';
-import { sounds } from '../sound';
-import { countXxlTime, journey, nextDino, state } from '../state';
+import { quest } from '../quest/progress';
+import { countXxlTime, journey, state } from '../state';
 import { COLORS, WIDTH } from '../theme';
 import { FieldScene } from './FieldScene';
 import { t } from '../texts';
@@ -41,9 +40,6 @@ export class IslandScene extends FieldScene {
   private plants: { trees: Plant[]; small: Plant[] } = { trees: [], small: [] };
   // Everything else that stands on the island
   private standing: { thing: Phaser.GameObjects.Container; spot: Spot }[] = [];
-  private carriedEgg?: Phaser.GameObjects.Graphics;
-  private nest!: Phaser.GameObjects.Container;
-  private nestEggs: Phaser.GameObjects.Graphics[] = [];
   private arrow!: Phaser.GameObjects.Graphics;
 
   constructor() {
@@ -57,15 +53,12 @@ export class IslandScene extends FieldScene {
     this.leaving = false;
     this.menuOpen = false;
     this.player = undefined;
-    this.nestEggs = [];
     this.standing = [];
-    this.carriedEgg = undefined;
     prepareIslandArt(this);
     this.view = new WalkView(this);
     this.plants = addPlants(this);
     this.addCastle();
     this.addNest();
-    this.addWildDino();
     const now = Date.now();
     this.gangs = GANG_PLACES.flatMap((place, i) => (now < (journey.gangsBack[i] ?? 0) ? [] : [new Gang(this, i, place)]));
     const goal = this.goal() ?? CASTLE_GATE;
@@ -76,16 +69,11 @@ export class IslandScene extends FieldScene {
     this.arrow.fillStyle(COLORS.mustard).fillTriangle(-23, -28, -23, 28, 32, 0);
     this.addPlayer();
     this.axe = new FirstPersonAxe(this, 1420);
-    if (journey.carryingEgg) {
-      this.carriedEgg = this.add.graphics({ x: 590, y: 800 }).setDepth(7);
-      drawEgg(this.carriedEgg);
-    }
-
     this.addInterface('island');
     this.map = new MiniMap(this);
     this.drawDinoSlots(() => this.addPlayer());
 
-    this.visited = new Set(['nest', 'castle', 'dino', ...GANG_PLACES.map((_, i) => `gang${i}`)]);
+    this.visited = new Set(['nest', 'castle', ...GANG_PLACES.map((_, i) => `gang${i}`)]);
     this.keys = this.input.keyboard?.createCursorKeys();
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: unknown[]) => {
       if (over.length > 0 || this.leaving) return;
@@ -97,7 +85,7 @@ export class IslandScene extends FieldScene {
       if (this.time.now - this.steeringSince < TAP_MS) this.target = this.view.spotUnder(pointer.worldX, pointer.worldY);
       this.steeringSince = undefined;
     });
-    this.sayGoal();
+    this.say(t().findSausages);
     this.update(0, 0);
   }
 
@@ -115,7 +103,6 @@ export class IslandScene extends FieldScene {
     countXxlTime(step);
     this.player?.move(walking, step);
     this.axe.update(step * (walking ? 2.6 : 1));
-    this.carriedEgg?.setAngle(walking ? Math.sin(this.time.now / 90) * 12 : 0);
     this.view.look(journey.x, journey.y, this.heading);
     for (const plants of [this.plants.trees, this.plants.small]) {
       for (const { image, x, y, size, farthest } of plants) this.view.place(image, x, y, size, farthest);
@@ -218,27 +205,8 @@ export class IslandScene extends FieldScene {
         }
       }
     }
-    if (this.arrivesAt('nest', NEST, 190)) this.visitNest();
+    if (this.arrivesAt('nest', NEST, 190)) this.say(state.companion ? t().eggMoves : t().nestEmpty);
     if (this.arrivesAt('castle', CASTLE_GATE, 190)) this.visitCastle();
-    const next = nextDino();
-    if (next && this.arrivesAt('dino', DINO_PLACES[next], 230)) this.visitDino();
-  }
-
-  private visitNest(): void {
-    if (!journey.carryingEgg) {
-      this.say(state.companion ? t().eggMoves : t().nestEmpty);
-      return;
-    }
-    journey.carryingEgg = false;
-    this.carriedEgg?.destroy();
-    this.carriedEgg = undefined;
-    this.drawNestEggs();
-    const egg = this.nestEggs[this.nestEggs.length - 1];
-    this.tweens.add({ targets: egg, y: { from: egg.y - 160, to: egg.y }, duration: 500, ease: 'Bounce.Out' });
-    sounds.win();
-    this.player?.cheer();
-    this.target = undefined;
-    this.say(t().eggHome);
   }
 
   private visitCastle(): void {
@@ -249,18 +217,6 @@ export class IslandScene extends FieldScene {
     this.leaveFor('battle', { boss: true, fromIsland: true });
   }
 
-  private visitDino(): void {
-    const next = nextDino();
-    if (!next) return;
-    const { cost } = DINOS[next];
-    const missing = cost - state.sausages;
-    if (missing > 0) {
-      this.say(t().hungry(next, missing));
-      return;
-    }
-    this.leaveFor('jungle', { fromIsland: true });
-  }
-
   private leaveFor(scene: string, data: object): void {
     this.leaving = true;
     this.steeringSince = undefined;
@@ -269,22 +225,10 @@ export class IslandScene extends FieldScene {
     this.time.delayedCall(320, () => this.scene.start(scene, data));
   }
 
-  // What to do next: bring the egg home, tame a dino, visit the castle or collect sausages
+  // The way to the next gang. Without gangs it leads to the castle.
   private goal(): Spot | undefined {
-    if (journey.carryingEgg) return NEST;
-    const next = nextDino();
-    if (next && state.sausages >= DINOS[next].cost) return DINO_PLACES[next];
-    if (state.tamed.length >= BOSS.dinosNeeded && state.eggs === 0) return CASTLE_GATE;
-    return [...this.gangs].sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
-  }
-
-  private sayGoal(): void {
-    const next = nextDino();
-    if (journey.carryingEgg) this.say(t().bringEgg);
-    else if (next && state.sausages >= DINOS[next].cost) this.say(t().dinoWaits(next));
-    else if (state.tamed.length >= BOSS.dinosNeeded && state.eggs === 0) this.say(t().eggInCastle);
-    else if (next) this.say(t().findSausages);
-    else this.say(t().allFriends);
+    const nearest = [...this.gangs].sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
+    return nearest ?? (state.tamed.length >= BOSS.dinosNeeded ? CASTLE_GATE : undefined);
   }
 
   private pointToGoal(): void {
@@ -297,11 +241,9 @@ export class IslandScene extends FieldScene {
   }
 
   private drawMap(): void {
-    const next = nextDino();
     this.map.draw(journey, this.heading, [
       { spot: NEST, color: 0xffffff, size: 8 },
       { spot: CASTLE, color: COLORS.castle, size: 12 },
-      ...(next ? [{ spot: DINO_PLACES[next], color: COLORS.mustard, size: 9 }] : []),
       ...this.gangs.map((spot) => ({ spot, color: 0xb5278f, size: 6 })),
     ]);
   }
@@ -315,20 +257,14 @@ export class IslandScene extends FieldScene {
   private addNest(): void {
     const straw = this.add.graphics({ x: 0, y: -45 }).setScale(1.5, 1.3);
     drawStraw(straw);
-    this.nest = this.stand(NEST, [straw]);
-    this.drawNestEggs();
-  }
-
-  // The egg that rolled away lies here as soon as a dino walks with you, plus all rescued ones
-  private drawNestEggs(): void {
-    for (const egg of this.nestEggs) egg.destroy();
-    const amount = (state.companion ? 1 : 0) + state.eggs - (journey.carryingEgg ? 1 : 0);
-    this.nestEggs = Array.from({ length: amount }, (_, i) => {
+    // The egg that rolled away lies here as soon as a dino walks with you, and some of the eggs from the levels
+    const amount = Math.min(4, (state.companion ? 1 : 0) + quest.done);
+    const eggs = Array.from({ length: amount }, (_, i) => {
       const egg = this.add.graphics({ x: (i - (amount - 1) / 2) * 80, y: -77 }).setScale(0.8);
       drawEgg(egg);
       return egg;
     });
-    this.nest.addAt(this.nestEggs, 0);
+    this.stand(NEST, [...eggs, straw]);
   }
 
   private addCastle(): void {
@@ -336,14 +272,5 @@ export class IslandScene extends FieldScene {
     drawCastle(castle, true);
     this.stand(CASTLE, [castle]);
     this.stand({ x: CASTLE.x - 60, y: CASTLE.y + 60 }, [this.add.image(0, 0, 'knight').setOrigin(0.5, 0.88).setScale(0.5)]);
-  }
-
-  private addWildDino(): void {
-    const next = nextDino();
-    if (!next) return;
-    const wild = new Dino(this, 0, 0, next).disableInteractive();
-    const size = wild.scaleX * 0.7;
-    wild.setScale(size).setPosition(0, -134 * size);
-    this.stand(DINO_PLACES[next], [wild, this.priceSign(DINOS[next].cost).setPosition(0, -wild.tallness * 0.7 - 60).setScale(0.6)]);
   }
 }

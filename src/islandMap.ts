@@ -1,6 +1,5 @@
 import * as Phaser from 'phaser';
 import { curve, type Point } from './draw';
-import type { DinoId } from './state';
 
 // Where everything is on the island, in pixels from the top left
 export const MAP = { width: 4000, height: 2400 };
@@ -11,15 +10,16 @@ export const NEST = { x: 620, y: 1180 };
 export const CASTLE = { x: 3380, y: 1130 };
 export const CASTLE_GATE = { x: 3380, y: 1240 };
 
-export const DINO_PLACES: Record<DinoId, { x: number; y: number }> = {
-  microraptor: { x: 1250, y: 620 },
-  velociraptor: { x: 1450, y: 1850 },
-  deinonychus: { x: 2300, y: 560 },
-  babyGiganotosaurus: { x: 2300, y: 1950 },
-  spinosaurus: { x: 3000, y: 1780 },
-  giganotosaurus: { x: 2900, y: 640 },
-  tyrannosaurus: { x: 2050, y: 1000 },
-};
+// Open places without trees
+const CLEARINGS = [
+  { x: 1250, y: 620 },
+  { x: 1450, y: 1850 },
+  { x: 2300, y: 560 },
+  { x: 2300, y: 1950 },
+  { x: 3000, y: 1780 },
+  { x: 2900, y: 640 },
+  { x: 2050, y: 1000 },
+];
 
 export const GANG_PLACES = [
   { x: 1150, y: 1330 },
@@ -54,7 +54,7 @@ export function treePlaces(): { x: number; y: number; size: number }[] {
   const random = new Phaser.Math.RandomDataGenerator(['dino-island']);
   const free: [{ x: number; y: number }, number][] = [
     [NEST, 260], [CASTLE, 430], [CASTLE_GATE, 330],
-    ...Object.values(DINO_PLACES).map((place): [typeof place, number] => [place, 250]),
+    ...CLEARINGS.map((place): [typeof place, number] => [place, 250]),
     ...GANG_PLACES.map((place): [typeof place, number] => [place, 230]),
     ...PATH.map(([x, y]): [{ x: number; y: number }, number] => [{ x, y }, 130]),
   ];

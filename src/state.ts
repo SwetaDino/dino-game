@@ -23,8 +23,6 @@ export const state = {
   },
   // The dino that fights with you
   companion: null as DinoId | null,
-  // Dino eggs saved from bosses
-  eggs: 0,
   // Charge of the dino ability, not saved
   charge: 0,
   introSeen: false,
@@ -39,8 +37,6 @@ export const journey = {
   y: START.y,
   // Where you look to, in radians. Unknown means towards the next goal.
   heading: undefined as number | undefined,
-  // True while you bring a rescued egg home
-  carryingEgg: false,
   // When each beaten gang comes back, in milliseconds since 1970
   gangsBack: [] as number[],
 };
@@ -78,11 +74,11 @@ const readSave = (): Record<string, unknown> => {
   }
 };
 
-// Older saves also hold sausages and dinos of the first game. They stay untouched.
+// Older saves also hold sausages, dinos and eggs of the first game. They stay untouched.
 export function save(): void {
-  const { companion, eggs, introSeen } = state;
+  const { companion, introSeen } = state;
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...readSave(), friend: companion, eggs, introSeen }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...readSave(), friend: companion, introSeen }));
   } catch {
     // Storage can be blocked, the game then simply runs without saving
   }
@@ -92,15 +88,14 @@ export function save(): void {
 // Forgets everything, the game starts from the very beginning
 export function resetProgress(): void {
   resetQuest();
-  Object.assign(state, { slot: 'axe', companion: null, eggs: 0, charge: 0, introSeen: false });
-  Object.assign(journey, { x: START.x, y: START.y, heading: undefined, carryingEgg: false, gangsBack: [] });
+  Object.assign(state, { slot: 'axe', companion: null, charge: 0, introSeen: false });
+  Object.assign(journey, { x: START.x, y: START.y, heading: undefined, gangsBack: [] });
   save();
 }
 
 // Needs the dinos from loadQuest()
 export function load(): void {
   const data = readSave();
-  if (Number.isInteger(data.eggs) && (data.eggs as number) >= 0) state.eggs = data.eggs as number;
   state.introSeen = data.introSeen === true;
   state.companion = state.tamed.find((id) => id === data.friend) ?? state.tamed.at(-1) ?? null;
   if (state.companion) state.slot = 'dino';

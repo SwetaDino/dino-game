@@ -317,16 +317,6 @@ export function drawAxe(g: G, handleLength: number, line: number): void {
   marker(g, curve([-103, -166], [-166, -20], [-88, 84], 24), line * 0.8, COLORS.ink);
 }
 
-export function drawDinoHead(g: G): void {
-  const c = COLORS.dino;
-  g.fillStyle(c);
-  g.fillRoundedRect(-38, -34, 72, 46, 20);
-  g.fillRoundedRect(-4, -30, 38, 80, 12);
-  g.fillStyle(COLORS.dinoEye);
-  g.fillCircle(-3, -18, 6);
-  marker(g, [[-34, 0], [-26, -6], [-18, 0], [-10, -6], [-2, 0]], 4, COLORS.ink);
-}
-
 // Line that gets thinner (or thicker) towards its end
 export function taper(g: G, points: Point[], from: number, to: number, color: number): void {
   points.slice(1).forEach((point, i) => {

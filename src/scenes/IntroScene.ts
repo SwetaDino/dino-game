@@ -174,7 +174,7 @@ export class IntroScene extends Phaser.Scene {
       setLanguage(other);
       this.showTitle();
     });
-    const somethingToLose = quest.sausages > 0 || state.eggs > 0 || quest.dinos.length > 0 || quest.done > 0;
+    const somethingToLose = quest.sausages > 0 || quest.dinos.length > 0 || quest.done > 0;
     if (somethingToLose) this.button(WIDTH / 2, 1035, t().startOver, 30, COLORS.hpSoft, () => this.askReset());
   }
 

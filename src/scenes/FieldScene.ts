@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { drawSausageBody, drawSausageFace } from '../draw';
 import { playMusic } from '../music';
 import { save, state, type DinoId } from '../state';
-import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { FONT } from '../theme';
 import { Hud } from '../ui/Hud';
 import { addDinoSlots, openField, type Field } from '../ui/panels';
 import { t } from '../texts';
@@ -103,30 +103,5 @@ export abstract class FieldScene extends Phaser.Scene {
     const face = this.add.graphics();
     drawSausageFace(face, 'defeated');
     return this.add.container(0, 0, [outline, face]).setScale(0.28);
-  }
-
-  protected priceSign(cost: number): Phaser.GameObjects.Container {
-    const box = this.add.graphics();
-    box.fillStyle(0xffffff).fillRoundedRect(-145, -65, 290, 130, 30);
-    box.lineStyle(6, COLORS.ink).strokeRoundedRect(-145, -65, 290, 130, 30);
-    const text = this.add
-      .text(35, 0, String(cost), { fontFamily: FONT, fontSize: '72px', color: '#2b2b2b', fontStyle: 'bold' })
-      .setOrigin(0.5);
-    return this.add.container(0, 0, [box, this.miniSausage().setX(-88), text]);
-  }
-
-  protected drawGround(): void {
-    const g = this.add.graphics();
-    g.fillStyle(COLORS.grassFill);
-    g.fillPoints(
-      [
-        new Phaser.Math.Vector2(0, groundAt(0)),
-        new Phaser.Math.Vector2(WIDTH, groundAt(WIDTH)),
-        new Phaser.Math.Vector2(WIDTH, HEIGHT),
-        new Phaser.Math.Vector2(0, HEIGHT),
-      ],
-      true,
-    );
-    g.lineStyle(8, COLORS.grass).lineBetween(0, groundAt(0), WIDTH, groundAt(WIDTH));
   }
 }
