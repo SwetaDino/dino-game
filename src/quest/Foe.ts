@@ -49,6 +49,8 @@ export class Foe {
   private readonly barLabel: Phaser.GameObjects.Text;
   private readonly shoutText: Phaser.GameObjects.Text;
   private readonly lootPicture?: Phaser.GameObjects.Image;
+  private readonly treeEyes?: Phaser.GameObjects.Graphics;
+  private nextGiggle = 1.5;
   private mode: Mode = 'hiding';
   private modeLeft = 0;
   private shoutLeft = 0;
@@ -105,6 +107,15 @@ export class Foe {
       .setOrigin(0.5)
       .setLineSpacing(-14);
     this.stand = scene.add.container(0, 0, [this.picture, this.bush, this.bar, this.shoutText]);
+    if (kind === 'm' && !loot && (Math.floor(spot.x) + Math.floor(spot.y)) % 2 === 0) {
+      this.bush.setTexture('tree-big').setScale(0.75).setOrigin(0.5, 0.96);
+      this.treeEyes = scene.add.graphics({ y: -296 });
+      for (const x of [-27, 27]) {
+        this.treeEyes.fillStyle(COLORS.ink).fillEllipse(x, 0, 52, 65).fillStyle(0xffffff).fillEllipse(x, 0, 41, 54);
+        this.treeEyes.fillStyle(COLORS.ink).fillCircle(x + 5, 4, 13);
+      }
+      this.stand.add(this.treeEyes);
+    }
     if (loot) {
       this.lootPicture = scene.add.image(125, -215, loot).setScale(0.8).setVisible(false);
       this.stand.addAt(this.lootPicture, 1);
@@ -150,6 +161,17 @@ export class Foe {
     const shouting = this.shoutLeft > 0;
     this.shoutText.setVisible(shouting);
     if (!this.awake) {
+      if (this.treeEyes) {
+        this.treeEyes.setScale(1, this.clock % 2.4 < 0.17 ? 0.09 : 1);
+        if (this.place && this.distanceTo(you) < 8 && maze.sees(this, you)) {
+          this.nextGiggle -= delta / 1000;
+          if (this.nextGiggle <= 0) {
+            this.nextGiggle = 5 + Math.random() * 3;
+            this.shout(t().quest.giggle, 950);
+            sounds.laugh(false);
+          }
+        }
+      }
       this.bush.setAngle(Math.sin(this.clock * 9) * (Math.sin(this.clock * 0.9) > 0.6 ? 4 : 0));
     } else if (this.alive && this.tease && this.mode === 'blocking') {
       this.showTease(this.tease);
@@ -275,11 +297,12 @@ export class Foe {
     this.picture.setVisible(true);
     this.bar.setVisible(true);
     this.scene.tweens.add({ targets: this, jump: { from: 0, to: 240 }, duration: 230, yoyo: true, ease: 'Sine.Out' });
+    this.treeEyes?.setVisible(false);
     // The bush is torn apart
     this.scene.tweens.add({ targets: this.bush, scaleX: 1.7, scaleY: 0.4, alpha: 0, duration: 380, onComplete: () => this.bush.setVisible(false) });
     sounds.boo();
     if (!this.lootPicture) {
-      this.shout(this.words?.boo ?? t().quest.boo, 900);
+      this.shout(this.treeEyes ? t().quest.tree : this.words?.boo ?? t().quest.boo, 1100);
       return;
     }
     this.lootPicture.setVisible(true);

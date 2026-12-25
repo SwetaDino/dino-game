@@ -45,7 +45,7 @@ export class QuestHud {
   constructor(private readonly scene: Phaser.Scene, theme: Theme, private readonly onWeapon: () => void, onPower: () => void, onView: () => void) {
     addMuteButton(scene);
     addHomeButton(scene, () => scene.scene.start('questMap'));
-    addFieldTabs(scene, undefined, (field) => openField(scene, field, () => this.say(t().bossNotYet)));
+    addFieldTabs(scene, undefined, (field) => openField(scene, field));
     const heart = scene.add.graphics({ x: 75, y: 250 }).setScale(1.15).setDepth(20);
     drawHeart(heart);
     this.bar = scene.add.graphics().setDepth(20);
@@ -166,7 +166,7 @@ export class QuestHud {
     this.powerRing.strokePath();
   }
 
-  // The knight in the mini-game may have given you a new one
+  // Refresh after opening a chest or beating the island knight
   showHearts(): void {
     for (let i = this.hearts.length; i < quest.hearts; i++) {
       const spare = this.scene.add.graphics({ x: 155 + i * 70, y: 325 }).setScale(0.8).setDepth(20);

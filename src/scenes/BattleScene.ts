@@ -15,7 +15,7 @@ import { countXxlTime, journey, nextDino, save, state, starterSausageHp, xxlHasC
 import { FONT, HEIGHT, WIDTH } from '../theme';
 import { AbilityButton } from '../ui/AbilityButton';
 import { DinoPov } from '../quest/DinoPov';
-import { MOST_HEARTS, quest, saveQuest } from '../quest/progress';
+import { addHeart, quest, saveQuest } from '../quest/progress';
 import { addEyeButton } from '../ui/panels';
 import { FieldScene } from './FieldScene';
 import { t } from '../texts';
@@ -353,8 +353,7 @@ export class BattleScene extends FieldScene {
     this.sausages[place] = undefined;
     // Save right away, so the sausage is not lost when leaving the field
     const amount = { normal: 1, xxl: XXL_SAUSAGE.reward, knight: BOSS.reward }[sausage.look];
-    const heart = sausage.look === 'knight' && quest.hearts < MOST_HEARTS;
-    if (heart) quest.hearts++;
+    const heart = sausage.look === 'knight' && addHeart();
     state.sausages += amount;
     save();
     this.hud.flying += amount;

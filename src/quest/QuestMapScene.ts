@@ -9,15 +9,15 @@ import { COLORS, FONT } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
 import { addFieldTabs, addSlotBox, AXE_SLOT, miniSausage, openField } from '../ui/panels';
-import { CASTLE_AFTER, LEVELS, NEIGHBORS, type Theme } from './level';
+import { COUNTRIES, LEVELS, NEIGHBORS, type Theme } from './level';
 import { drawMapLand, PLACES } from './mapArt';
-import { eggsHome, isOpen, quest } from './progress';
+import { eggsHome, isOpen, quest, unfinished } from './progress';
 import { prepareBossPicture, preparePlant } from './questArt';
 import { isCountry, prepareCountryArt } from './tourArt';
 
 const SIZE = 0.6;
 
-export interface Result { finished?: number; first?: boolean; score?: [number, number, number, number] }
+export interface Result { portal?: Theme; finished?: number; first?: boolean; score?: [number, number, number, number] }
 
 // Between the levels you see all the lands, your way so far and where the exit leads
 export class QuestMapScene extends Phaser.Scene {
@@ -51,6 +51,20 @@ export class QuestMapScene extends Phaser.Scene {
     for (let i = 1; i < way.length; i++) this.drawWay(way[i - 1], way[i], first === true && i === way.length - 1);
     this.addPanels();
     this.addWardrobe();
+    const cottage = this.add.graphics();
+    cottage.fillStyle(COLORS.bunLine).fillRoundedRect(-41, -15, 82, 62, 7);
+    cottage.fillStyle(0xffdf96).fillRect(-34, -12, 68, 51);
+    marker(cottage, [[-51, -9], [0, -49], [51, -9]], 17, COLORS.hp);
+    cottage.fillStyle(COLORS.dino).fillCircle(0, 15, 17).fillRect(-17, 15, 34, 28);
+    cottage.fillStyle(COLORS.mustard).fillCircle(9, 21, 4);
+    addSlotBox(this, { x: 1805, y: 326 }, cottage, () => this.scene.start('house'));
+    this.text(1805, 433, t().quest.house, 40);
+    const camera = this.add.graphics();
+    camera.fillStyle(COLORS.ink).fillRoundedRect(-52, -32, 104, 76, 13).fillRoundedRect(-26, -45, 52, 24, 8);
+    camera.fillStyle(COLORS.mustard).fillCircle(0, 5, 28).fillStyle(COLORS.ink).fillCircle(0, 5, 20);
+    camera.fillStyle(0xffffff).fillCircle(-6, -2, 7).fillCircle(39, -19, 5);
+    addSlotBox(this, { x: 115, y: 355 }, camera, () => this.scene.start('album', { victory: false }));
+    this.text(115, 465, t().quest.album, 40);
     this.buttons = LEVELS.map(({ theme }, i) => this.addPlace(PLACES[theme], i));
     const next = this.buttons[this.current];
     this.tweens.add({ targets: next, scale: SIZE * 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -86,7 +100,7 @@ export class QuestMapScene extends Phaser.Scene {
 
   // The mini-games at the top left and your sausages at the bottom right, like everywhere
   private addPanels(): void {
-    addFieldTabs(this, undefined, (field) => openField(this, field, () => this.message.setText(t().bossNotYet)));
+    addFieldTabs(this, undefined, (field) => openField(this, field));
     this.text(45, 215, t().quest.miniGames, 42).setOrigin(0, 0.5);
     addSlotBox(this, AXE_SLOT, miniSausage(this, 0.33), () => this.message.setText(t().quest.sausagesFor));
     this.text(AXE_SLOT.x + 62, AXE_SLOT.y + 66, String(quest.sausages), 48).setOrigin(1, 1).setDepth(13);
@@ -142,7 +156,7 @@ export class QuestMapScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
         if (open) this.scene.start('quest', { level: i });
-        else this.message.setText(theme === 'castle' ? t().quest.castleShut(CASTLE_AFTER) : this.howToGetTo(theme));
+        else this.message.setText(theme === 'castle' ? t().quest.castleShut(COUNTRIES.length - unfinished().length, COUNTRIES.length) : this.howToGetTo(theme));
       });
   }
 

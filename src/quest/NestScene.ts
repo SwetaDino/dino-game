@@ -150,6 +150,10 @@ export class NestScene extends Phaser.Scene {
   private leave(): void {
     if (this.leaving) return;
     this.leaving = true;
+    if (this.result.portal) {
+      this.scene.start('quest', { level: LEVELS.findIndex(l => l.theme === this.result.portal), portal: true });
+      return;
+    }
     const last = this.result.finished === LAST_LEVEL;
     this.scene.start(last ? 'questEnd' : 'questMap', this.result);
   }

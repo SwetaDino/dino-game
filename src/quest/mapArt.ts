@@ -127,7 +127,7 @@ function drawDetails(g: G): void {
     marker(g, [[1080, 998], [1125, 1006]], 5, 0xffffff);
   });
   at('volcano', () => {
-    // Rivers of ketchup
+    // Rivers of chili sauce
     for (const river of [curve([1190, 430], [1235, 500], [1170, 560]), curve([1430, 360], [1480, 450], [1440, 530]), curve([1300, 610], [1360, 640], [1410, 625])]) {
       marker(g, river, 24, 0xb8322d);
       marker(g, river, 12, 0xf28b3c);

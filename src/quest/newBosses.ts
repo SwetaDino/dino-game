@@ -89,7 +89,7 @@ function sulk(g: G, mood: Mood): void {
     [23, -33, 24, 40, 23, -22],
   ];
   for (const [x, y, wide, high, pupilX, pupilY] of eyes) {
-    if (mood === 'laugh' || mood === 'defeated') {
+    if (mood === 'blink' || mood === 'laugh' || mood === 'defeated') {
       // Eyes shut: up when laughing, down when beaten
       pen(g, [[x - 12, y + 4], [x, y + (mood === 'laugh' ? -8 : 14)], [x + 12, y + 4]], 6);
       continue;

@@ -134,6 +134,10 @@ function ha(at: number, pitch: number, volume: number): void {
 }
 
 export const sounds = {
+  shutter: () => {
+    hiss('highpass', 2400, 900, { length: 0.045, volume: 0.42 });
+    hiss('bandpass', 3000, 600, { at: 0.09, length: 0.075, volume: 0.5 });
+  },
   // First the belly rumbles, then it happens
   rumble: () => {
     for (let i = 0; i < 5; i++) tone('sine', 70 + (i % 2) * 25, 55, { at: i * 0.15, length: 0.16, volume: 0.4, attack: 0.04 });

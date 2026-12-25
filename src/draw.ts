@@ -245,11 +245,19 @@ export function drawEgg(g: G): void {
 }
 
 // 'tongue' and 'silly' are for teasing
-export type Mood = 'angry' | 'laugh' | 'defeated' | 'tongue' | 'silly';
+export type Mood = 'blink' | 'angry' | 'laugh' | 'defeated' | 'tongue' | 'silly';
 
 export function drawSausageFace(g: G, mood: Mood): void {
   const c = COLORS.sausage;
   g.clear();
+  if (mood === 'blink') {
+    for (const x of [-24, 20]) {
+      marker(g, curve([x - 13, -43], [x, -32], [x + 13, -43]), 8, c);
+      marker(g, curve([x - 11, -63], [x, -72], [x + 11, -63]), 6, c);
+    }
+    marker(g, curve([-21, -6], [-2, 14], [17, -6]), 8, c);
+    return;
+  }
   if (mood === 'defeated') {
     for (const x of [-24, 20]) {
       marker(g, [[x - 11, -56], [x + 11, -34]], 8, c);

@@ -22,6 +22,7 @@ export interface RemoteScene extends Phaser.Scene {
   remoteSelects?(): boolean;
   // OK while the arrows walk. Without it OK opens the menu.
   remoteOk?(): void;
+  remoteArrow?(direction: 'up' | 'down' | 'left' | 'right'): void;
   // Opens or closes the way to all buttons at the top and bottom
   remoteMenu?(open: boolean): void;
   // Returns false when the app should be closed
@@ -101,6 +102,12 @@ function onKey(event: KeyboardEvent): void {
   if (!scene) return;
   const arrow = key === 'up' || key === 'down' || key === 'left' || key === 'right';
   const selects = scene.remoteSelects?.() ?? true;
+  if (arrow && scene.remoteArrow) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!event.repeat) scene.remoteArrow(key);
+    return;
+  }
   // The island reads the arrows itself
   if (arrow && !selects) return;
   event.preventDefault();

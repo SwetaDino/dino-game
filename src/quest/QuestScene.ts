@@ -15,14 +15,14 @@ import { Foe, type FoeKind } from './Foe';
 import {
   AXE_ATTACK, AXE_DAMAGE, DINO_ATTACKS, ENERGY, LEVELS, ROCK_BREAKER_DAMAGE, SAUSAGE_HP, strengthOf, SUPER, THINGS, TREASURE_SAUSAGES, type Attack, type Level, type Theme,
 } from './level';
-import { addExits, type Exit } from './exits';
+import { addExits, portalPicture, type Exit } from './exits';
 import { LAND } from './mapArt';
 import { addGatePortrait, portraitSpot, type GatePortrait } from './gatePortrait';
 import { shuffled } from './shuffle';
 import { addSignposts, turnBoards, type Signpost } from './signposts';
 import { isCountry } from './tourArt';
 import { Maze, type Spot } from './Maze';
-import { quest, saveQuest, unfinished } from './progress';
+import { addHeart, quest, saveQuest, takePhoto, unfinished } from './progress';
 import { SAUSAGE_SLOT } from '../ui/panels';
 import { DinoPov } from './DinoPov';
 import { damageOf, QuestHud } from './QuestHud';
@@ -101,7 +101,7 @@ export class QuestScene extends Phaser.Scene {
     super('quest');
   }
 
-  create({ level = 0 }: { level?: number }): void {
+  create({ level = 0, portal = false }: { level?: number; portal?: boolean }): void {
     this.index = level;
     this.level = LEVELS[level];
     Object.assign(this, {
@@ -126,7 +126,7 @@ export class QuestScene extends Phaser.Scene {
     this.heading = Math.atan2(ahead.y - start.y, ahead.x - start.x);
 
     this.gates = this.maze.find('DRX').map((gate) => ({ ...gate, moving: false }));
-    this.items = this.maze.find('fFprTES').map((spot) => ({ ...spot, picture: this.add.image(0, 0, spot.letter === 'r' ? this.thing : `item-${spot.letter}`).setOrigin(0.5, 0.85), backAt: 0, gone: spot.letter === 'E' }));
+    this.items = this.maze.find('fFphrTES').map((spot) => ({ ...spot, picture: this.add.image(0, 0, spot.letter === 'r' ? this.thing : `item-${spot.letter}`).setOrigin(0.5, 0.85), backAt: 0, gone: spot.letter === 'E' }));
     const hides = Phaser.Math.RND.shuffle<DigSpot['hides']>(['thing', 'sock', 'duck']);
     this.digs = this.maze.find('x').map((spot, i) => ({ x: spot.x, y: spot.y, hides: hides[i], dug: false, picture: this.add.image(0, 0, 'dig') }));
     this.exits = theme === 'castle' ? [] : addExits(this, this.maze, theme);
@@ -188,6 +188,12 @@ export class QuestScene extends Phaser.Scene {
       this.events.off(SLEEP, leave).off(WAKE, comeBack);
     });
     this.hud.say(`${t().quest.level(before + 1)}: ${t().quest.places[level]}\n${t().quest.start(t().quest.things[level][0])}`);
+    if (portal) {
+      const arrival = portalPicture(this, theme, false).setPosition(960, 1160).setScale(3.2).setDepth(10);
+      this.tweens.add({ targets: arrival, y: 1900, duration: 1050, ease: 'Cubic.In', onComplete: () => arrival.destroy() });
+      this.hud.say(theme === 'japan' ? t().quest.soup : theme === 'italy' ? t().quest.pot : t().quest.portalArrival(this.nameOf(theme)));
+      sounds.whoosh();
+    }
     // And right after that, where to look
     this.time.delayedCall(4500, () => !this.showing && this.hud.explainThings());
     if (theme === 'australia') turnWorld(this, 1500, true);
@@ -365,7 +371,7 @@ export class QuestScene extends Phaser.Scene {
           gate.moving = true;
           sounds.crack();
           if (gate.letter === 'R') this.dropPortrait();
-        } else this.sayOnce(gate.letter, gate.letter === 'R' ? t().quest.redGate(t().quest.things[this.index][0], this.found) : t().quest.rock);
+        } else this.sayOnce(gate.letter, gate.letter === 'R' ? t().quest.redGate(t().quest.things[this.index][0], this.found) : t().quest.rock(ROCK_BREAKER_DAMAGE));
       }
       if (gate.moving) this.maze.setOpenness(gate.x, gate.y, Math.min(1, this.maze.openness(gate.x, gate.y) + step / 700));
     }
@@ -455,6 +461,26 @@ export class QuestScene extends Phaser.Scene {
     }
   }
 
+  private sneeze(): void {
+    if (this.leaving) return;
+    sounds.whoosh();
+    this.hud.say(t().quest.sneeze);
+    this.cameras.main.shake(310, 0.008);
+    const target = this.foes.filter(foe => foe.alive && !foe.isBoss && foe.place && foe.distanceTo(this.you) < 8 &&
+      this.maze.sees(this.you, foe)).sort((a, b) => a.distanceTo(this.you) - b.distanceTo(this.you))[0];
+    const x = target?.place?.x ?? WIDTH / 2;
+    const y = target?.place ? target.place.y - target.place.size * 0.3 : 490;
+    for (let i = 0; i < 22; i++) {
+      const spark = this.add.circle(this.dino ? this.dino.x + 130 : 960, this.dino ? this.dino.y - 65 : 960,
+        46 + Math.random() * 45, [0xff5824, 0xff9621, 0xffe256][i % 3], 0.9).setDepth(9.4);
+      this.tweens.add({ targets: spark, x: x + Phaser.Math.Between(-85, 85), y: y + Phaser.Math.Between(-90, 45),
+        scale: 0.25, alpha: 0, delay: i * 14, duration: 480, onComplete: () => spark.destroy() });
+    }
+    this.time.delayedCall(310, () => {
+      if (target?.alive && !this.leaving && this.maze.sees(this.you, target)) this.hitFoe(target, target.hp, false);
+    });
+  }
+
   // Everybody near you runs away
   private fart(): void {
     if (this.leaving) return;
@@ -495,10 +521,10 @@ export class QuestScene extends Phaser.Scene {
     for (const exit of this.exits) {
       const distance = this.distanceTo(exit);
       if (this.hasEgg && distance < 0.8) {
-        this.finish(exit.to);
+        this.finish(exit.to, exit.portal);
         return;
       }
-      if (!this.hasEgg && distance < 1.8 && this.maze.sees(this.you, exit)) this.sayOnce('exit', exit.secret ? t().quest.secretExit : t().quest.eggFirst);
+      if (!this.hasEgg && distance < 1.8 && this.maze.sees(this.you, exit)) this.sayOnce(exit.portal ? 'portal' : 'exit', exit.secret ? t().quest.secretExit : t().quest.eggFirst);
     }
     const boss = this.foes.find((foe) => foe.isBoss);
     if (boss?.alive) {
@@ -515,7 +541,15 @@ export class QuestScene extends Phaser.Scene {
 
   private take(item: Item): void {
     const { letter } = item;
-    if (letter === 'p') {
+    if (letter === 'h') {
+      if (quest.weapon === 'axe') {
+        this.sayOnce('pepper', t().quest.needDino);
+        return;
+      }
+      sounds.munch();
+      this.hud.say(t().quest.pepper);
+      this.time.delayedCall(950, () => this.sneeze());
+    } else if (letter === 'p') {
       this.energy = Math.min(ENERGY.full, this.energy + ENERGY.food.p);
       sounds.munch();
       this.hud.say(t().quest.peas);
@@ -538,8 +572,10 @@ export class QuestScene extends Phaser.Scene {
       this.hud.say(`${t().quest.things[this.index][1]}! ${this.found}/${THINGS}\n${this.hasBone ? t().quest.allFound : hint}`);
     } else if (letter === 'T') {
       this.treasures++;
+      const heart = addHeart();
+      if (heart) this.hud.showHearts();
       this.earn(TREASURE_SAUSAGES);
-      this.hud.say(t().quest.treasure(TREASURE_SAUSAGES));
+      this.hud.say(t().quest.treasure(TREASURE_SAUSAGES, heart));
     } else this.takeEgg();
     item.gone = true;
   }
@@ -796,23 +832,25 @@ export class QuestScene extends Phaser.Scene {
     rumble(130);
     this.loseEnergy(ENERGY.hit[quest.weapon]);
     this.charge = Math.min(SUPER.hits, this.charge + 1);
-    for (const foe of targets) {
-      if (foe.place && quest.weapon === 'axe') panHit(this, foe.place.x, foe.place.y - foe.place.size * 0.62, foe.place.size * 0.55);
-      if (foe.place) this.floatNumber(foe.place.x, foe.place.y - foe.place.size * 0.75, damage);
-      if (!foe.hit(damage, this.you, this.maze)) {
-        if (quest.weapon === 'axe' && Math.random() < 0.4) foe.fearPan();
-        continue;
-      }
-      this.beaten++;
-      rumble(350);
-      const amount = foe.isBoss ? 10 : this.sausagesEach + (foe.kind === 'b' ? 1 : 0);
-      quest.sausages += amount;
-      this.hud.flying += amount;
-      saveQuest();
-      foe.onLeave = () => this.collect(foe, amount);
-      if (foe.isBoss) this.bossFalls();
-      if (foe.loot) this.dropThing(foe);
+    for (const foe of targets) this.hitFoe(foe, damage, quest.weapon === 'axe');
+  }
+
+  private hitFoe(foe: Foe, damage: number, pan: boolean): void {
+    if (foe.place && pan) panHit(this, foe.place.x, foe.place.y - foe.place.size * 0.62, foe.place.size * 0.55);
+    if (foe.place) this.floatNumber(foe.place.x, foe.place.y - foe.place.size * 0.75, damage);
+    if (!foe.hit(damage, this.you, this.maze)) {
+      if (pan && Math.random() < 0.4) foe.fearPan();
+      return;
     }
+    this.beaten++;
+    rumble(350);
+    const amount = foe.isBoss ? 10 : this.sausagesEach + (foe.kind === 'b' ? 1 : 0);
+    quest.sausages += amount;
+    this.hud.flying += amount;
+    saveQuest();
+    foe.onLeave = () => this.collect(foe, amount);
+    if (foe.isBoss) this.bossFalls();
+    if (foe.loot) this.dropThing(foe);
   }
 
   private dropThing({ x, y }: Spot): void {
@@ -852,6 +890,9 @@ export class QuestScene extends Phaser.Scene {
     sounds.win();
     this.hud.say(`${t().quest.bosses[this.level.boss].bye}\n${t().quest.bossBeaten}`);
     for (const item of this.items) if (item.letter === 'E') item.gone = false;
+    takePhoto(this.level.theme);
+    this.steering = undefined;
+    this.scene.pause().launch('album', { victory: true });
   }
 
   // Strong dinos break the cracked rock in front of you
@@ -918,7 +959,7 @@ export class QuestScene extends Phaser.Scene {
     this.hud.say(`${t().eggRescued}\n${t().quest.chooseExit}`);
   }
 
-  private finish(to?: Theme): void {
+  private finish(to?: Theme, portal = false): void {
     this.leaving = true;
     sounds.win();
     this.hud.say(to ? t().quest.goingTo(this.nameOf(to)) : t().eggRescued);
@@ -927,9 +968,14 @@ export class QuestScene extends Phaser.Scene {
     saveQuest();
     const first = this.firstTime;
     this.time.delayedCall(1200, () => {
+      if (portal && !first) {
+        this.scene.restart({ level: LEVELS.findIndex(l => l.theme === to), portal: true });
+        return;
+      }
       // Its egg is already in the nest when you play a level again
       const next = first ? 'nest' : this.level.theme === 'castle' ? 'questEnd' : 'questMap';
       this.scene.start(next, {
+        portal: portal ? to : undefined,
         finished: this.index,
         first,
         score: [this.beaten, this.foes.length, this.treasures, this.maze.find('T').length],
@@ -951,7 +997,7 @@ export class QuestScene extends Phaser.Scene {
   }
 
   private lookAround(): void {
-    for (const spot of [...this.wild, ...this.digs, ...this.items, ...this.foes.filter((foe) => foe.awake)]) {
+    for (const spot of [...this.exits.filter(exit => exit.portal), ...this.wild, ...this.digs, ...this.items, ...this.foes.filter((foe) => foe.awake)]) {
       if (!this.known.has(spot) && this.distanceTo(spot) < 9 && this.view.find(spot) && this.maze.sees(this.you, spot)) this.known.add(spot);
     }
   }
@@ -973,6 +1019,7 @@ export class QuestScene extends Phaser.Scene {
     this.hud.drawMap(this.maze, this.you, this.heading, [
       ...this.digs.filter((dig) => !dig.dug && this.known.has(dig)).map((dig) => ({ x: dig.x, y: dig.y, color: 0x7d5230 })),
       ...this.items.filter((item) => !item.gone && this.known.has(item)).map((item) => ({ ...item, color: item.letter === 'r' ? COLORS.hp : item.letter === 'S' ? COLORS.bunLine : COLORS.mustard })),
+      ...this.exits.filter(exit => exit.portal && this.known.has(exit)).map(({ x, y }) => ({ x, y, color: 0xb645ff, size: 9 })),
       ...open.flatMap(({ x, y, to }) => [{ x, y, color: COLORS.ink, size: 8 }, { x, y, color: LAND[to] }]),
       ...this.wild.filter((dino) => this.known.has(dino)).map((dino) => ({ x: dino.x, y: dino.y, color: COLORS.battleTab })),
       ...this.foes.filter((foe) => foe.alive && foe.awake).map((foe) => ({ x: foe.x, y: foe.y, color: COLORS.sausage })),

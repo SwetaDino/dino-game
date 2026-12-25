@@ -5,7 +5,7 @@ import { state, type DinoId, type Slot } from '../state';
 import { COLORS, FONT } from '../theme';
 import { addBackButton, addHomeButton, backToAdventure } from './homeButton';
 import { addMuteButton } from './muteButton';
-import { addFieldTabs, addSlotBox, AXE_SLOT, DINO_SLOT, frameSlot, miniSausage, SAUSAGE_SLOT, type Field } from './panels';
+import { addFieldTabs, addSlotBox, AXE_SLOT, DINO_SLOT, frameSlot, miniSausage, SAUSAGE_SLOT, type Field, type MiniGame } from './panels';
 
 // Field buttons at the top left, inventory at the bottom right
 export class Hud {
@@ -20,7 +20,7 @@ export class Hud {
   private readonly selection: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
 
-  constructor(private readonly scene: Phaser.Scene, private readonly active: Field, onField: (field: Field) => void) {
+  constructor(private readonly scene: Phaser.Scene, private readonly active: Field, onField: (field: MiniGame) => void) {
     addFieldTabs(scene, active, onField);
 
     addMuteButton(scene);

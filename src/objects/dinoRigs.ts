@@ -29,18 +29,48 @@ function claw(g: G, toeX: number): void {
   marker(g, curve([toeX + 4, 116], [toeX - 8, 108], [toeX - 6, 96]), 6, COLORS.ink);
 }
 
+// The same pen paths define the flat drawings and the 3D figures in the house.
+export const profiles = {
+  microraptor: {
+    feathers: [
+      curve([70, 40], [130, 10], [185, 35]),
+      curve([70, 45], [130, 35], [175, 75]),
+      curve([70, 50], [115, 60], [140, 100]),
+    ],
+    body: curve([-62, -88], [-70, 70], [62, 42], 30),
+    snout: [[-66, -98], [-112, -88]] as Point[],
+    jaw: [[-72, -66], [-108, -62]] as Point[],
+    wing: [[-22, 16], [20, 2], [92, 0], [82, 28], [56, 32], [46, 54], [20, 52], [4, 64], [-16, 46], [-22, 16]] as Point[],
+  },
+  raptor: {
+    tail: curve([50, 5], [140, 0], [225, 45], 30),
+    neck: curve([-72, -92], [-78, 20], [45, 15], 30),
+    snout: [[-78, -102], [-134, -98]] as Point[],
+    jaw: [[-84, -72], [-128, -68]] as Point[],
+    thigh: curve([45, 25], [30, 60], [62, 84]),
+  },
+  giant: {
+    tail: curve([50, 15], [135, 20], [205, 62], 30),
+    body: curve([-48, -70], [-40, 35], [48, 25], 30),
+    thigh: curve([45, 35], [32, 66], [60, 88]),
+    shin: [[58, 88], [52, 120], [12, 122]] as Point[],
+  },
+  spinosaurus: {
+    tail: curve([50, 8], [140, 5], [230, 55], 30),
+    neck: curve([-70, -88], [-74, 22], [46, 18], 30),
+    snout: [[-74, -98], [-186, -92]] as Point[],
+    jaw: [[-82, -74], [-178, -68]] as Point[],
+    thigh: curve([45, 28], [30, 60], [62, 86]),
+    sail: [
+      [-20, -20], [-26, -72], [-8, -112], [6, -106], [22, -136], [38, -124], [58, -134], [70, -108], [90, -98], [96, -66], [112, -50], [110, 0],
+    ] as Point[],
+  },
+};
+
 function microraptor(): Rig {
   const line = COLORS.microraptor;
   const fill = COLORS.microraptorFill;
-  const feathers = [
-    curve([70, 40], [130, 10], [185, 35]),
-    curve([70, 45], [130, 35], [175, 75]),
-    curve([70, 50], [115, 60], [140, 100]),
-  ];
-  const body = curve([-62, -88], [-70, 70], [62, 42], 30);
-  const snout: Point[] = [[-66, -98], [-112, -88]];
-  const jaw: Point[] = [[-72, -66], [-108, -62]];
-  const wing: Point[] = [[-22, 16], [20, 2], [92, 0], [82, 28], [56, 32], [46, 54], [20, 52], [4, 64], [-16, 46], [-22, 16]];
+  const { feathers, body, snout, jaw, wing } = profiles.microraptor;
   const drawWing = (g: G): void => {
     polygon(g, fill, wing);
     marker(g, wing, 11, line);
@@ -82,11 +112,7 @@ function microraptor(): Rig {
 
 // Slim hunters with the big claw: Velociraptor and Deinonychus
 function raptor(line: number, fill: number, size: number, extra: Rig['layers'] = []): Rig {
-  const tail = curve([50, 5], [140, 0], [225, 45], 30);
-  const neck = curve([-72, -92], [-78, 20], [45, 15], 30);
-  const snout: Point[] = [[-78, -102], [-134, -98]];
-  const jaw: Point[] = [[-84, -72], [-128, -68]];
-  const thigh = curve([45, 25], [30, 60], [62, 84]);
+  const { tail, neck, snout, jaw, thigh } = profiles.raptor;
   return {
     size,
     jawAngle: 34,
@@ -132,10 +158,7 @@ function raptor(line: number, fill: number, size: number, extra: Rig['layers'] =
 
 // Heavy hunters with a big head: both Giganotosaurus and the T-Rex
 function giant(line: number, fill: number, size: number, extra: Rig['layers'] = []): Rig {
-  const tail = curve([50, 15], [135, 20], [205, 62], 30);
-  const body = curve([-48, -70], [-40, 35], [48, 25], 30);
-  const thigh = curve([45, 35], [32, 66], [60, 88]);
-  const shin: Point[] = [[58, 88], [52, 120], [12, 122]];
+  const { tail, body, thigh, shin } = profiles.giant;
   return {
     size,
     jawAngle: 26,
@@ -183,14 +206,7 @@ function spinosaurus(): Rig {
   const line = COLORS.spinosaurus;
   const fill = COLORS.spinosaurusFill;
   const navy = COLORS.sail;
-  const tail = curve([50, 8], [140, 5], [230, 55], 30);
-  const neck = curve([-70, -88], [-74, 22], [46, 18], 30);
-  const snout: Point[] = [[-74, -98], [-186, -92]];
-  const jaw: Point[] = [[-82, -74], [-178, -68]];
-  const thigh = curve([45, 28], [30, 60], [62, 86]);
-  const sail: Point[] = [
-    [-20, -20], [-26, -72], [-8, -112], [6, -106], [22, -136], [38, -124], [58, -134], [70, -108], [90, -98], [96, -66], [112, -50], [110, 0],
-  ];
+  const { tail, neck, snout, jaw, thigh, sail } = profiles.spinosaurus;
   return {
     size: 1.35,
     jawAngle: 24,
@@ -254,7 +270,7 @@ const tyrannosaurusSpots: Rig['layers'] = [
   ['tail', (g) => spots(g, [[[66, -26], [84, -20]], [[116, -6], [130, 2]], [[164, 26], [174, 34]]])],
 ];
 
-const RIGS: Record<DinoId, Rig> = {
+export const RIGS: Record<DinoId, Rig> = {
   microraptor: microraptor(),
   velociraptor: raptor(COLORS.velociraptor, COLORS.velociraptorFill, 1.15),
   deinonychus: raptor(COLORS.deinonychus, COLORS.deinonychusFill, 1.25, deinonychusFeathers),

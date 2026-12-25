@@ -6,7 +6,7 @@ import { TRYOUT } from './progress';
 // Gates, the boss, the egg and the secret room keep their places.
 const WALLS = '#=DRX';
 // How far apart things of one kind should be, and how far from the start
-const APART: Record<string, [number, number]> = { P: [0, 0], r: [8, 10], V: [8, 9], x: [7, 5], W: [6, 7], F: [7, 4], p: [5, 8], f: [6, 3], S: [5, 3], C: [5, 5], b: [2.5, 6], m: [2, 5], s: [1.6, 4] };
+const APART: Record<string, [number, number]> = { P: [0, 0], h: [6, 3], r: [8, 10], V: [8, 9], x: [7, 5], W: [6, 7], F: [7, 4], p: [5, 8], f: [6, 3], S: [5, 3], C: [5, 5], b: [2.5, 6], m: [2, 5], s: [1.6, 4] };
 
 type Cell = [number, number];
 

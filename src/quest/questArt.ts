@@ -329,13 +329,19 @@ const PLANTS: Partial<Record<Theme, (g: G) => void>> = {
       g.fillStyle(0xffffff).fillTriangle(-half * 0.45, y - 82, half * 0.45, y - 82, 0, y - 150);
     }
   },
-  // Small volcanoes that spit ketchup
+  // Small volcanoes that spit chili peppers
   volcano: (g) => {
     const hill = (grow: number): Phaser.Math.Vector2[] => [[-128, 174], [-44, -40], [44, -40], [128, 174]].map(([x, y]) => new Phaser.Math.Vector2(x * grow, y));
     g.fillStyle(0x4a3038).fillPoints(hill(1), true).fillStyle(0x8a5a5c).fillPoints(hill(0.87), true);
     g.fillStyle(COLORS.hp).fillEllipse(0, -38, 90, 32);
     for (const [x, y] of [[-26, 50], [6, 104], [30, 26]]) marker(g, [[x, -34], [x * 1.4, y]], 21, COLORS.hp);
-    for (const [x, y, r] of [[-44, -92, 13], [2, -130, 17], [46, -96, 12], [-16, -76, 10]]) g.fillStyle(COLORS.hp).fillCircle(x, y, r);
+    for (const side of [-1, 1]) {
+      const y = side < 0 ? -127 : -97;
+      const pepper = curve([side * 60, y], [side * 55, y + 35], [side * 12, y + 39]);
+      marker(g, [[side * 60, y], [side * 65, y - 16], [side * 78, y - 20]], 10, 0x398343);
+      pepper.forEach(([x, py], i) => g.fillStyle(COLORS.hp).fillCircle(x, py, 17 - i * 15 / (pepper.length - 1)));
+      marker(g, [[side * 65, y + 1], [side * 62, y + 10]], 5, 0xffbaa1);
+    }
   },
   disco: (g) => {
     leafy(g, [0x3b2f6b, 0x3b2f6b, 0x7a63c9, 0xa893ee]);
@@ -447,6 +453,15 @@ export function preparePlant(scene: Phaser.Scene, theme: Theme): void {
   if (theme === 'beach') bake(scene, 'palm', 600, 760, 2, palm);
 }
 
+// The dance stage only needs the resting pose and two dance poses, without the level scenery.
+export function prepareDancer(scene: Phaser.Scene, theme: Theme): string {
+  const key = isCountry(theme) ? `sausage-${theme}-m` : `sausage-${theme}`;
+  const figure = isCountry(theme) ? COUNTRY_SAUSAGES[theme].m : { width: 310, body: drawSausageBody, top: CLOTHES[theme] };
+  bakeFigure(scene, key, figure, ['laugh']);
+  bakeMoves(scene, key, figure, theme);
+  return key;
+}
+
 export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
   prepareFigures(scene);
   if (isCountry(theme)) {
@@ -479,6 +494,14 @@ export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
   };
   bakeFigure(scene, 'sausage-thief', thief);
   bakeNose(scene, 'sausage-thief', thief);
+  if (theme === 'volcano') bake(scene, 'item-h', 210, 220, 1, g => {
+    marker(g, [[38, -41], [45, -78], [70, -89]], 22, COLORS.grass);
+    const pepper = curve([37, -34], [46, 44], [-78, 76], 32);
+    for (const border of [7, 0]) pepper.forEach(([x, y], i) =>
+      g.fillStyle(border ? COLORS.ink : COLORS.hp).fillCircle(x, y, 42 - i * 1.21 + border));
+    marker(g, curve([20, -48], [5, -31], [12, -14]), 10, 0xffc7aa);
+    marker(g, [[22, -72], [44, -68], [62, -60]], 14, COLORS.grass);
+  });
   bake(scene, 'item-p', 180, 180, 1, drawPeas);
   bake(scene, 'stink', 240, 200, 1, (g) => {
     const puffs = [[-52, 14, 40], [50, 16, 42], [-22, -24, 46], [30, -26, 42], [0, 22, 48]];
@@ -525,4 +548,13 @@ export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
     g.fillStyle(COLORS.bunLine).fillRoundedRect(-118, -104, 236, 120, 14).fillStyle(COLORS.bun).fillRoundedRect(-107, -93, 214, 98, 8);
     for (const [y, half] of [[-66, 76], [-44, 62], [-22, 80]]) marker(g, [[-half, y], [half, y]], 8, COLORS.bunLine);
   });
+}
+
+// An album page only needs the pose caught by the camera.
+export function preparePhoto(scene: Phaser.Scene, boss: Boss, gag: number): string {
+  const mood: Mood = gag === 0 ? 'blink' : gag === 1 ? 'tongue' : 'silly';
+  const bald = gag === 3 && BALD[boss];
+  const key = bald ? boss + '-bald' : boss;
+  bakeFigure(scene, key, bald || BOSSES[boss], [mood]);
+  return key + '-' + mood;
 }

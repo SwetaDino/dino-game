@@ -41,7 +41,7 @@ export const LOOKS: Record<Theme, Look> = {
     air: { colors: [0xffffff], fall: 130, size: 9 },
   },
   volcano: {
-    wall: (pen) => bricks(pen, '#4a3038', ['#8a5a5c', '#7b4e52', '#96666a'], ketchup),
+    wall: (pen) => bricks(pen, '#4a3038', ['#8a5a5c', '#7b4e52', '#96666a'], chiliSauce),
     sky: [0xf29b7f, 0xffd8b0], ground: [0xa87a72, 0xc79c8f], trail: [0xd9a514, 0xf7d44a], sun: 0xf28b3c,
     air: { colors: [0xf7c81e, 0xf28b3c, 0xffe27a], fall: -150, size: 7 },
   },
@@ -201,7 +201,7 @@ function icicles(pen: Pen): void {
   for (const [x, y] of [[30, 150], [96, 200]]) stroke(pen, [[x, y], [x + 16, y - 16]], 6, '#ffffff');
 }
 
-function ketchup(pen: Pen): void {
+function chiliSauce(pen: Pen): void {
   pen.fillStyle = '#e8413c';
   pen.fillRect(0, 26, STRIPS, 18);
   for (const [x, long, r] of [[14, 60, 10], [44, 120, 13], [78, 40, 9], [106, 90, 12]]) {

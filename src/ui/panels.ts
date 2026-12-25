@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
-import { BOSS, DINOS } from '../config';
-import { drawKnightBody, drawSausageBody, drawSausageFace } from '../draw';
+import { DINOS } from '../config';
+import { drawSausageBody, drawSausageFace } from '../draw';
 import { state, type DinoId } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 import { dinoPortrait, portraitColor, portraitHat } from './dinoPortraits';
@@ -8,8 +8,8 @@ import { dinoPortrait, portraitColor, portraitHat } from './dinoPortraits';
 // The parts of the panels that look the same everywhere: mini-games at the top left,
 // your dinos at the bottom left and the inventory at the bottom right
 
-export type Field = 'battle' | 'boss' | 'island';
-export type Tabs = Record<Field, Phaser.GameObjects.Container>;
+export type Field = 'battle' | 'boss' | 'island' | 'dance';
+export type MiniGame = Exclude<Field, 'boss'>;
 
 const SLOT_SIZE = 150;
 export const SAUSAGE_SLOT = { x: WIDTH - 290, y: HEIGHT - 110 };
@@ -24,31 +24,25 @@ export function miniSausage(scene: Phaser.Scene, scale: number): Phaser.GameObje
   return scene.add.container(0, 0, [outline, face]).setScale(scale);
 }
 
-// `refuse` is called when the boss does not let you in yet
-export function openField(scene: Phaser.Scene, field: Field, refuse: () => void): void {
-  if (field === 'boss' && state.tamed.length < BOSS.dinosNeeded) {
-    refuse();
-    return;
-  }
-  const [key, data] = field === 'island' ? ['island', {}] : ['battle', { boss: field === 'boss' }];
+export function openField(scene: Phaser.Scene, field: MiniGame): void {
   // A level is not lost, it waits for you
-  if (scene.scene.key === 'quest') scene.scene.launch(key, data).sleep();
-  else scene.scene.start(key, data);
+  if (scene.scene.key === 'quest') scene.scene.launch(field, {}).sleep();
+  else scene.scene.start(field, {});
 }
 
-export function addFieldTabs(scene: Phaser.Scene, active: Field | undefined, onField: (field: Field) => void): Tabs {
-  const knight = scene.add.graphics();
-  drawKnightBody(knight);
-  const knightFace = scene.add.graphics({ y: 22 });
-  drawSausageFace(knightFace, 'angry');
-  const boss = scene.add.container(-6, 6, [knight, knightFace]).setScale(0.27);
+export function addFieldTabs(scene: Phaser.Scene, active: Field | undefined, onField: (field: MiniGame) => void): void {
   const map = scene.add.graphics();
   map.fillStyle(0xf6e6b8).fillEllipse(0, 14, 104, 66);
   map.fillStyle(COLORS.grass).fillEllipse(0, 12, 84, 48);
   map.fillStyle(COLORS.bunLine).fillRect(-5, -28, 10, 40);
   map.fillStyle(COLORS.dino).fillCircle(-16, -28, 17).fillCircle(16, -28, 17).fillCircle(0, -41, 17);
 
-  const tab = (field: Field, x: number, color: number, icon: Phaser.GameObjects.GameObject): Phaser.GameObjects.Container => {
+  const notes = scene.add.graphics();
+  notes.fillStyle(COLORS.ink).fillEllipse(-32, 32, 40, 30).fillEllipse(24, 20, 40, 30);
+  notes.fillRect(-24, -33, 12, 65).fillRect(32, -45, 12, 65);
+  notes.lineStyle(17, COLORS.ink).lineBetween(-24, -30, 44, -44);
+
+  const tab = (field: MiniGame, x: number, color: number, icon: Phaser.GameObjects.GameObject): Phaser.GameObjects.Container => {
     const box = scene.add.graphics();
     if (field === active) box.fillStyle(0xffffff).fillRoundedRect(-75, -75, 150, 150, 28);
     box.fillStyle(color).fillRoundedRect(-62, -62, 124, 124, 22);
@@ -60,13 +54,9 @@ export function addFieldTabs(scene: Phaser.Scene, active: Field | undefined, onF
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => onField(field));
   };
-  const tabs = {
-    battle: tab('battle', 110, COLORS.battleTab, miniSausage(scene, 0.33)),
-    boss: tab('boss', 280, COLORS.hpSoft, boss),
-    island: tab('island', 450, 0x8fd0ea, map),
-  };
-  if (state.tamed.length < BOSS.dinosNeeded) tabs.boss.setAlpha(0.35);
-  return tabs;
+  tab('battle', 110, COLORS.battleTab, miniSausage(scene, 0.33));
+  tab('island', 280, 0x8fd0ea, map);
+  tab('dance', 450, 0xdaa6ff, notes);
 }
 
 export function addSlotBox(scene: Phaser.Scene, at: { x: number; y: number }, icon: Phaser.GameObjects.GameObject, onTap: () => void): Phaser.GameObjects.Container {

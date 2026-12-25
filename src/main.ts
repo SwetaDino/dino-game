@@ -1,4 +1,7 @@
 import * as Phaser from 'phaser';
+import { HouseScene } from './quest/HouseScene';
+import { AlbumScene } from './quest/AlbumScene';
+import { DanceScene } from './scenes/DanceScene';
 import { BattleScene } from './scenes/BattleScene';
 import { IntroScene } from './scenes/IntroScene';
 import { IslandScene } from './scenes/IslandScene';
@@ -31,7 +34,7 @@ const game = new Phaser.Game({
   backgroundColor: COLORS.paper,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // The first one starts by itself
-  scene: [IntroScene, IslandScene, BattleScene, QuestMapScene, QuestScene, NestScene, WardrobeScene, EndScene],
+  scene: [IntroScene, IslandScene, BattleScene, QuestMapScene, QuestScene, NestScene, WardrobeScene, EndScene, AlbumScene, DanceScene, HouseScene],
 });
 
 startRemote(game);

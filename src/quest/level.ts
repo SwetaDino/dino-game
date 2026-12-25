@@ -5,7 +5,7 @@ export type Boss = 'tarzan' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chi
 
 // A level seen from above. Every letter is one step wide:
 // # hedge or grove   . meadow   P start   D gate   R red gate   = fence of the boss   r thing to find   X cracked rock   T treasure   S sign with a joke
-// s m b small, middle and big sausages   W wild dino   K boss   E stolen egg   V thief with a thing to find   x place to dig   Z dancer   f berries   F big meal   p peas (added by chance)   C Santa
+// s m b small, middle and big sausages   W wild dino   K boss   E stolen egg   V thief with a thing to find   x place to dig   Z dancer   f berries   F big meal   h hot pepper   p peas (added by chance)   C Santa
 export interface Level {
   theme: Theme;
   boss: Boss;
@@ -192,12 +192,12 @@ export const LEVELS: Level[] = [
       '#...m...##....m..........=.........#',
       '#.......#................=.........#',
       '#......##........###.....=.........#',
-      '#.s.........s............=.........#',
+      '#.s...h.....s............=.........#',
       '##..............m......m.=.F....#..#',
       '###....f.....#...#.......=.........#',
       '##.......m..###..#...#.b.=.......E.#',
       '##....S.......#......#...=.........#',
-      '##.P................##...R.........#',
+      '##.P....h...........##...R.........#',
       '##.........#...s......m..=....K....#',
       '#..........#.........x...=.........#',
       '##.........###....#....f.=.........#',
@@ -206,7 +206,7 @@ export const LEVELS: Level[] = [
       '##.....#...##............=......#..#',
       '##......W.###..###..s....=.........#',
       '##....................s..=.........#',
-      '#...x.........b.b........=.........#',
+      '#...x......h..b.b........=.........#',
       '#................##X##...=.........#',
       '#..##.......##.r.#TZT#...=...##....#',
       '########...####..#######.=.######.##',
@@ -534,8 +534,8 @@ export const NEIGHBORS: Record<Theme, Theme[]> = {
   australia: ['desert', 'volcano', 'castle'],
 };
 
-// The king opens when so many eggs are back in the nest
-export const CASTLE_AFTER = 7;
+// Each country guards one egg. The king always comes last.
+export const COUNTRIES = LEVELS.filter(level => level.theme !== 'castle').map(level => level.theme);
 
 // Multiplies the HP of all sausages. It gets harder with every level you finish, no matter in which order.
 const STRENGTHS = [1, 2, 3, 3.5, 4.5, 5, 6, 6.5];

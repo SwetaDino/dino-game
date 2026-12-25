@@ -7,7 +7,7 @@ import { t } from '../texts';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 import { addMuteButton } from '../ui/muteButton';
 import { LAST_LEVEL, LEVELS } from './level';
-import { eggsHome, quest } from './progress';
+import { castleOpen, eggsHome, quest } from './progress';
 import { prepareBoss, prepareQuestArt } from './questArt';
 
 // The king explains himself, then everybody dances
@@ -77,6 +77,10 @@ export class EndScene extends Phaser.Scene {
   }
 
   private next(): void {
+    if (!castleOpen()) {
+      this.scene.start('questMap', {});
+      return;
+    }
     this.line++;
     const lines = t().quest.end;
     if (this.line >= lines.length) {

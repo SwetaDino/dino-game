@@ -21,7 +21,7 @@ export function addSignposts(scene: Phaser.Scene, maze: Maze, exits: Exit[]): Si
   if (open.length === 0 || !gate || !egg) return [];
   const far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
   // Nothing to collect or fight may hide behind it
-  const busy = [...maze.find('fFrTESxsmbVWCZ'), ...exits];
+  const busy = [...maze.find('fFhrTESxsmbVWCZ'), ...exits];
   const [best] = maze
     .find('.')
     .filter((cell) => maze.isFree(cell.x, cell.y, 0.7) && busy.every((thing) => far(cell, thing) > 1.3) && far(cell, boss) > 1.5 && maze.wayTo(egg, cell, false))

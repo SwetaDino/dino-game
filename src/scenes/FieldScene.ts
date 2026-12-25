@@ -20,7 +20,7 @@ export abstract class FieldScene extends Phaser.Scene {
   private canChooseDino: () => boolean = () => true;
   private message!: Phaser.GameObjects.Text;
 
-  protected addInterface(active: Field): void {
+  protected addInterface(active: Exclude<Field, 'dance'>): void {
     this.menuOpen = false;
     playMusic(active === 'island' ? 'jungle' : active);
     const before = new Set(this.children.list);
@@ -31,7 +31,7 @@ export abstract class FieldScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(20);
     this.hud = new Hud(this, active, (field) => {
-      if (field !== active) openField(this, field, () => this.say(t().bossNotYet));
+      if (field !== active) openField(this, field);
     });
     // The interface stays on the screen while the island moves
     for (const child of this.children.list) {
