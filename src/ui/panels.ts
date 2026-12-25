@@ -89,20 +89,23 @@ export function frameSlot(g: Phaser.GameObjects.Graphics, { x, y }: { x: number;
   g.lineStyle(FRAME.width, COLORS.ink).strokeRoundedRect(x - size / 2, y - size / 2, size, size, 26);
 }
 
-// One button per tamed dino, the chosen one has a frame and stands a bit higher
+// One button per tamed dino, the chosen one is bigger and has a thick frame
 export function addDinoSlots(scene: Phaser.Scene, chosen: DinoId | undefined | null, onTap: (id: DinoId) => void): Phaser.GameObjects.Container[] {
   // Many dinos stand closer together, so more of the paws stays free
-  const scale = state.tamed.length > 4 ? 0.86 : 1;
-  const step = state.tamed.length > 4 ? 145 : 175;
+  const [small, big, step] = state.tamed.length > 4 ? [0.78, 0.95, 137] : [0.86, 1.04, 158];
+  const at = state.tamed.findIndex((id) => id === chosen);
+  // The big one pushes its neighbors aside
+  const push = ((big - small) * SLOT_SIZE) / 2 + 4;
   return state.tamed.map((id, i) => {
     const half = SLOT_SIZE / 2;
+    const aside = at < 0 || i < at ? 0 : i === at ? push : push * 2;
     const box = scene.add.graphics().fillStyle(portraitColor(id)).fillRoundedRect(-half, -half, SLOT_SIZE, SLOT_SIZE, 22);
     const edge = scene.add.graphics();
     if (id === chosen) frameSlot(edge, { x: 0, y: 0 });
     else edge.lineStyle(6, COLORS.ink).strokeRoundedRect(-half, -half, SLOT_SIZE, SLOT_SIZE, 22);
     return scene.add
-      .container(40 + half * scale + i * step, HEIGHT - 35 - half * scale - (id === chosen ? 16 : 0), [box, dinoPortrait(scene, id), edge])
-      .setScale(scale)
+      .container(40 + half * small + i * step + aside, HEIGHT - 110, [box, dinoPortrait(scene, id), edge])
+      .setScale(id === chosen ? big : small)
       .setDepth(11)
       .setScrollFactor(0)
       .setSize(SLOT_SIZE, SLOT_SIZE)
