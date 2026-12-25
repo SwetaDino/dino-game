@@ -1,5 +1,5 @@
 import { BOSS, DINOS, ISLAND } from './config';
-import { usingRemote } from './inputMode';
+import { usingRemote, usingWii } from './inputMode';
 import type { DinoId } from './state';
 
 // Everything the game says, in every language
@@ -108,6 +108,18 @@ const de = {
   eggInCastle: 'Im Schloss vom Hotdog-Ritter ist ein Dino-Ei!',
   findSausages: 'Tippe, wohin du laufen willst. Finde die bösen Würstchen!',
   allFriends: 'Alle Dinos sind deine Freunde!',
+  menuHint: 'Menü: Pfeile wählen, OK drückt, Zurück schließt.',
+  // The picture of the Wii Remote
+  wiiButtons: {
+    title: 'So spielst du mit der Wii-Fernbedienung. Halte sie senkrecht!',
+    cross: 'Laufen und auswählen',
+    a: 'Hauen, füttern, drücken',
+    b: 'Zurück (Taste hinten)',
+    menu: '+ oder −: Menü',
+    one: 'Superkraft',
+    two: 'Axt oder Dino',
+    swing: 'Schwingen:\nAxthieb!',
+  },
 };
 
 const ru: typeof de = {
@@ -170,6 +182,17 @@ const ru: typeof de = {
   eggInCastle: 'В замке Хотдог-рыцаря лежит яйцо динозавра!',
   findSausages: 'Нажми туда, куда хочешь идти. Найди злые сосиски!',
   allFriends: 'Все динозавры теперь твои друзья!',
+  menuHint: 'Меню: стрелки выбирают, OK нажимает, «Назад» закрывает.',
+  wiiButtons: {
+    title: 'Так играют с Wii Remote. Держи его вертикально!',
+    cross: 'Ходить и выбирать',
+    a: 'Бить, кормить, нажимать',
+    b: 'Назад (кнопка сзади)',
+    menu: '+ или −: меню',
+    one: 'Суперсила',
+    two: 'Топор или динозавр',
+    swing: 'Взмах:\nудар топором!',
+  },
 };
 
 // Said instead when you play with a remote control or a gamepad
@@ -193,8 +216,33 @@ const REMOTE: Record<Language, Partial<typeof de>> = {
   },
 };
 
+// Said instead when you play with a Wii Remote
+const WII: Record<Language, Partial<typeof de>> = {
+  de: {
+    tapToStart: 'Drücke A!',
+    howToWalk: () => 'Laufen: mit dem Steuerkreuz. Der gelbe Pfeil zeigt dir den Weg! Mit + öffnest du das Menü mit allen Knöpfen.',
+    howToFight: 'Kämpfen: Das Steuerkreuz wählt ein Würstchen. Drücke A oder schwing die Axt! 2: Axt oder Dino, 1: Superkraft.',
+    howToTame: 'Zähmen: Drücke 2, bis die Würstchen gewählt sind. Dann drücke A beim wilden Dino!',
+    whoFights: () => 'Wer kämpft? Mit 2 wechselst du zwischen Axt und Dino!',
+    tapSausages: 'Drücke A oder schwing die Axt!',
+    findSausages: 'Lauf mit dem Steuerkreuz. Finde die bösen Würstchen!',
+    menuHint: 'Menü: Das Steuerkreuz wählt, A drückt, B schließt.',
+  },
+  ru: {
+    tapToStart: 'Нажми A!',
+    howToWalk: () => 'Ходьба: крестовиной. Жёлтая стрелка покажет путь! Кнопка + открывает меню со всеми кнопками.',
+    howToFight: 'Бой: крестовиной выбери сосиску. Нажми A или взмахни топором! 2: топор или динозавр, 1: суперсила.',
+    howToTame: 'Приручение: нажимай 2, пока не выберешь сосиски. Потом нажми A на диком динозавре!',
+    whoFights: () => 'Кто дерётся? Кнопка 2 меняет топор и динозавра!',
+    tapSausages: 'Нажимай A или взмахни топором!',
+    findSausages: 'Иди крестовиной. Найди злые сосиски!',
+    menuHint: 'Меню: крестовина выбирает, A нажимает, B закрывает.',
+  },
+};
+
 const TEXTS = { de, ru };
 const REMOTE_TEXTS = { de: { ...de, ...REMOTE.de }, ru: { ...ru, ...REMOTE.ru } };
+const WII_TEXTS = { de: { ...REMOTE_TEXTS.de, ...WII.de }, ru: { ...REMOTE_TEXTS.ru, ...WII.ru } };
 
 let language: Language = readLanguage();
 
@@ -210,6 +258,7 @@ function readLanguage(): Language {
 
 // The texts in the chosen language
 export function t(): typeof de {
+  if (usingWii()) return WII_TEXTS[language];
   return (usingRemote() ? REMOTE_TEXTS : TEXTS)[language];
 }
 

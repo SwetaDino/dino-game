@@ -105,7 +105,7 @@ export class BattleScene extends FieldScene {
   }
 
   // Your own dino only shows hearts, it would be in the way.
-  // The buttons at the top would end the fight by accident, the back button does that.
+  // The buttons at the top would end the fight by accident, they are only in the menu.
   remoteIgnores(target: Phaser.GameObjects.Container): boolean {
     return target === this.companion || (target.depth >= 10 && target.y < 200);
   }

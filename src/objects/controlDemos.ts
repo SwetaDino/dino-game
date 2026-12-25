@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { drawAxe, drawSausageBody, drawSausageFace } from '../draw';
+import { usingRemote } from '../inputMode';
 import { PATH } from '../islandMap';
 import { feetAt } from '../perspective';
 import { sounds } from '../sound';
@@ -48,7 +49,9 @@ export function walkDemo(scene: Phaser.Scene): Demo {
   const { trees, small } = addPlants(scene);
   const dino = new WalkingDino(scene, 'microraptor');
   const hand = new HintHand(scene, WIDTH / 2, 620);
-  const keys = scene.sys.game.device.input.touch ? undefined : arrowKeys(scene);
+  // Without a finger the cross shows where to go
+  if (usingRemote()) hand.hide();
+  const keys = scene.sys.game.device.input.touch && !usingRemote() ? undefined : arrowKeys(scene);
   let way = 0;
   let heading = 0;
   let sinceRipple = 0;

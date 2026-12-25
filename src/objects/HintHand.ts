@@ -1,12 +1,21 @@
 import * as Phaser from 'phaser';
+import { usingRemote } from '../inputMode';
 import { COLORS } from '../theme';
 
 // A hand that shows where to touch. The finger tip is at its position.
+// With a remote it is the yellow frame instead.
 export class HintHand {
   private readonly hand: Phaser.GameObjects.Graphics;
 
   constructor(private readonly scene: Phaser.Scene, x: number, y: number) {
-    this.hand = scene.add.graphics({ x, y }).setDepth(30).setAngle(-14).setScale(1.15);
+    this.hand = scene.add.graphics({ x, y }).setDepth(30);
+    if (usingRemote()) {
+      for (const [width, color] of [[18, COLORS.ink], [10, COLORS.mustard]]) {
+        this.hand.lineStyle(width, color).strokeRoundedRect(-100, -100, 200, 200, 30);
+      }
+      return;
+    }
+    this.hand.setAngle(-14).setScale(1.15);
     // Outline first, then a slightly smaller white hand on top
     for (const [grow, color] of [[7, COLORS.ink], [0, 0xffffff]]) {
       this.hand.fillStyle(color);
@@ -26,12 +35,17 @@ export class HintHand {
     this.hand.setPosition(x, y);
   }
 
+  hide(): void {
+    this.hand.setVisible(false);
+  }
+
   tap(): void {
     this.ripple();
-    this.scene.tweens.add({ targets: this.hand, scale: 0.95, duration: 90, yoyo: true });
+    this.scene.tweens.add({ targets: this.hand, scale: this.hand.scale * 0.83, duration: 90, yoyo: true });
   }
 
   ripple(): void {
+    if (!this.hand.visible) return;
     const ring = this.scene.add.graphics({ x: this.hand.x, y: this.hand.y }).setDepth(29);
     ring.lineStyle(9, COLORS.mustard).strokeCircle(0, 0, 34);
     this.scene.tweens.add({ targets: ring, scale: 2.4, alpha: 0, duration: 520, onComplete: () => ring.destroy() });

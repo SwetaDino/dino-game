@@ -1,23 +1,26 @@
 import * as Phaser from 'phaser';
-import { setUsingRemote, usingRemote } from './inputMode';
+import { setUsingRemote, usingRemote, type Controller } from './inputMode';
 import { unlockSound } from './sound';
 import { COLORS } from './theme';
 
 // Playing with a TV remote, a gamepad or the keyboard.
 // Arrows move a yellow frame from button to button, OK presses what is inside.
 
-type Key = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'ability' | 'switch';
+type Key = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'ability' | 'switch' | 'menu';
 type Target = Phaser.GameObjects.Container;
 
 // What a scene can decide by itself
 export interface RemoteScene extends Phaser.Scene {
   // Where the frame starts, without one OK is a tap on the picture
   remoteDefault?(): Target | undefined;
-  // Things the frame should not stop at
+  // True while you choose among the buttons at the edges, see remoteMenu
+  readonly menuOpen?: boolean;
+  remoteMenuDefault?(): Target | undefined;
+  // Things the frame should not stop at while the menu is closed
   remoteIgnores?(target: Target): boolean;
   // False while the arrows walk
   remoteSelects?(): boolean;
-  // OK while the arrows walk
+  // Opens or closes the way to all buttons at the top and bottom
   remoteMenu?(open: boolean): void;
   // Returns false when the app should be closed
   remoteBack?(): boolean;
@@ -29,20 +32,21 @@ export interface RemoteScene extends Phaser.Scene {
 
 const KEYS: Record<string, Key> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-  Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back', KeyX: 'ability', KeyC: 'switch',
+  Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back', KeyX: 'ability', KeyC: 'switch', KeyM: 'menu',
 };
 const CODES: Record<Key, [string, number]> = {
   up: ['ArrowUp', 38], down: ['ArrowDown', 40], left: ['ArrowLeft', 37], right: ['ArrowRight', 39],
-  ok: ['Enter', 13], back: ['Escape', 27], ability: ['KeyX', 88], switch: ['KeyC', 67],
+  ok: ['Enter', 13], back: ['Escape', 27], ability: ['KeyX', 88], switch: ['KeyC', 67], menu: ['KeyM', 77],
 };
 // Buttons of a normal gamepad, in the order browsers number them
 const PAD_BUTTONS: Record<number, Key> = {
-  0: 'ok', 1: 'back', 2: 'ability', 3: 'switch', 4: 'switch', 5: 'switch', 12: 'up', 13: 'down', 14: 'left', 15: 'right',
+  0: 'ok', 1: 'back', 2: 'ability', 3: 'switch', 4: 'switch', 5: 'switch', 8: 'menu', 9: 'menu', 12: 'up', 13: 'down', 14: 'left', 15: 'right',
 };
 
 let game: Phaser.Game;
 let focus: Target | undefined;
 let focusScene: Phaser.Scene | undefined;
+let focusInMenu = false;
 let frame: Phaser.GameObjects.Graphics | undefined;
 let backHandled = true;
 let lastScene: Phaser.Scene | undefined;
@@ -61,7 +65,8 @@ export function startRemote(theGame: Phaser.Game): void {
   Object.assign(window, { dinoKey: sendKey, dinoSwing: swing });
 }
 
-function sendKey(key: Key, down: boolean): string {
+function sendKey(key: Key, down: boolean, controller: Controller = 'remote'): string {
+  setUsingRemote(true, controller);
   const [code, keyCode] = CODES[key];
   backHandled = true;
   const event = new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, bubbles: true, cancelable: true });
@@ -73,7 +78,7 @@ function sendKey(key: Key, down: boolean): string {
 
 function swing(): void {
   const scene = activeScene();
-  if (!scene?.remoteSwing) return;
+  if (!scene?.remoteSwing || scene.menuOpen) return;
   const target = scene.remoteSwing(currentFocus(scene));
   if (target !== null) tap(scene, target);
 }
@@ -81,7 +86,8 @@ function swing(): void {
 function onKey(event: KeyboardEvent): void {
   const key = KEYS[event.code];
   if (!key || event.ctrlKey || event.metaKey || event.altKey) return;
-  setUsingRemote(true);
+  // A real keyboard, everything else came through sendKey
+  if (event.isTrusted) setUsingRemote(true, 'remote');
   unlockSound();
   const scene = activeScene();
   if (!scene) return;
@@ -96,6 +102,7 @@ function onKey(event: KeyboardEvent): void {
   if (arrow && performance.now() - sceneSince < 1000) return;
   if (arrow) moveFocus(scene, key);
   else if (key === 'ok') press(scene, selects);
+  else if (key === 'menu') scene.remoteMenu?.(!scene.menuOpen);
   else if (key === 'back') backHandled = scene.remoteBack?.() ?? true;
   else if (key === 'ability') scene.remoteAbility?.();
   else scene.remoteSwitch?.();
@@ -109,15 +116,18 @@ function targets(scene: Phaser.Scene): Target[] {
   const all = scene.children.list as Target[];
   // A question in front of everything blocks the buttons behind it
   const wall = Math.max(-1, ...all.filter((o) => o instanceof Phaser.GameObjects.Zone && o.input?.enabled).map((o) => o.depth));
-  const lowest = (scene as RemoteScene).remoteMenu ? 10 : wall;
-  return all.filter((o) => o.input?.enabled && o.visible && o.width > 0 && o.depth >= lowest && o.depth > wall && o.listenerCount('pointerdown') > 0 && !(scene as RemoteScene).remoteIgnores?.(o));
+  const { menuOpen } = scene as RemoteScene;
+  const lowest = menuOpen ? 10 : wall;
+  return all.filter((o) => o.input?.enabled && o.visible && o.width > 0 && o.depth >= lowest && o.depth > wall && o.listenerCount('pointerdown') > 0 && (menuOpen || !(scene as RemoteScene).remoteIgnores?.(o)));
 }
 
 function currentFocus(scene: RemoteScene): Target | undefined {
   if (scene.remoteSelects?.() === false) return undefined;
-  if (focusScene !== scene || !focus || !targets(scene).includes(focus)) {
+  const inMenu = scene.menuOpen === true;
+  if (focusScene !== scene || focusInMenu !== inMenu || !focus || !targets(scene).includes(focus)) {
     focusScene = scene;
-    focus = scene.remoteDefault?.();
+    focusInMenu = inMenu;
+    focus = inMenu ? scene.remoteMenuDefault?.() : scene.remoteDefault?.();
   }
   return focus;
 }

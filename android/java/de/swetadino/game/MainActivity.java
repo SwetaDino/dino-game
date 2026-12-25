@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
         swings = new SwingSensor(this, () -> runOnUiThread(() -> web.evaluateJavascript("window.dinoSwing && dinoSwing()", null)));
         UiModeManager mode = (UiModeManager) getSystemService(UI_MODE_SERVICE);
         boolean tv = mode.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
-        web.loadUrl("https://" + HOST + "/index.html" + (tv ? "?tv" : ""));
+        web.loadUrl("https://" + HOST + "/index.html" + (wiiConnected() ? "?tv=wii" : tv ? "?tv" : ""));
     }
 
     private WebResourceResponse open(Uri url) {
@@ -116,6 +116,9 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_BUTTON_L1:
             case KeyEvent.KEYCODE_BUTTON_R1:
             case KeyEvent.KEYCODE_BUTTON_Y: return "switch";
+            case KeyEvent.KEYCODE_MENU:
+            case KeyEvent.KEYCODE_BUTTON_START:
+            case KeyEvent.KEYCODE_BUTTON_SELECT: return "menu";
             default: return null;
         }
     }
@@ -132,6 +135,12 @@ public class MainActivity extends Activity {
         else motor.vibrate(length);
     }
 
+    // So the game explains the right buttons from the beginning
+    private static boolean wiiConnected() {
+        for (int id : InputDevice.getDeviceIds()) if (fromWiiRemote(InputDevice.getDevice(id))) return true;
+        return false;
+    }
+
     private static boolean fromWiiRemote(InputDevice device) {
         return device != null && device.getName().startsWith("Nintendo Wii Remote");
     }
@@ -140,11 +149,13 @@ public class MainActivity extends Activity {
     private static String wiiButton(int scanCode) {
         switch (scanCode) {
             case 257: // 1
-            case 412: // minus
                 return "ability";
             case 258: // 2
-            case 407: // plus
                 return "switch";
+            case 412: // minus
+            case 407: // plus
+            case 316: // home
+                return "menu";
             default: return null;
         }
     }
@@ -192,7 +203,7 @@ public class MainActivity extends Activity {
         if (down) held.add(key);
         // The press happened somewhere else, for example in the menu of the TV
         else if (!held.remove(key)) return;
-        web.evaluateJavascript("window.dinoKey ? dinoKey('" + key + "'," + down + ") : '" + (key.equals("back") ? "exit" : "") + "'", answer -> {
+        web.evaluateJavascript("window.dinoKey ? dinoKey('" + key + "'," + down + ",'" + (fromWiiRemote(InputDevice.getDevice(lastDevice)) ? "wii" : "remote") + "') : '" + (key.equals("back") ? "exit" : "") + "'", answer -> {
             if (down && "\"exit\"".equals(answer)) finish();
         });
     }

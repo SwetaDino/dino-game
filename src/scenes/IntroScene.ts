@@ -1,12 +1,14 @@
 import * as Phaser from 'phaser';
 import { drawAxe, drawCrown, drawEgg, drawHeart, drawSausageBody, drawSausageFace, drawStraw, marker } from '../draw';
 import { playMusic } from '../music';
+import { usingWii } from '../inputMode';
 import { fightDemo, tameDemo, walkDemo, type Demo } from '../objects/controlDemos';
 import { Dino } from '../objects/Dino';
 import { isSoundUnlocked, sounds } from '../sound';
 import { resetProgress, save, state } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 import { addMuteButton } from '../ui/muteButton';
+import { drawWiiRemote } from '../objects/wiiRemotePicture';
 import { getLanguage, setLanguage, t } from '../texts';
 
 const GROUND_Y = 760;
@@ -69,7 +71,13 @@ export class IntroScene extends Phaser.Scene {
   }
 
   private controls(): Page[] {
+    const buttons = (): void => {
+      this.background(false);
+      drawWiiRemote(this);
+      this.caption(t().wiiButtons.title, true);
+    };
     return [
+      ...(usingWii() ? [buttons] : []),
       () => {
         this.demo = walkDemo(this);
         this.caption(t().howToWalk(!this.sys.game.device.input.touch), true);

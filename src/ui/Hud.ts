@@ -19,6 +19,7 @@ export class Hud {
   readonly sausageSlot = { x: WIDTH - 290, y: HEIGHT - 110 };
   private readonly axeSlot = { x: WIDTH - 115, y: HEIGHT - 110 };
   private readonly dinoSlot = { x: WIDTH - 465, y: HEIGHT - 110 };
+  private readonly slots = {} as Record<Slot, Phaser.GameObjects.Container>;
   private readonly selection: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
   private readonly tabs: Record<Field, Phaser.GameObjects.Container>;
@@ -60,6 +61,10 @@ export class Hud {
       .setOrigin(1, 1)
       .setDepth(13);
     this.refresh();
+  }
+
+  get chosenSlot(): Phaser.GameObjects.Container {
+    return this.slots[state.slot] ?? this.slots.axe;
   }
 
   get shownCount(): number {
@@ -137,7 +142,7 @@ export class Hud {
     const box = this.scene.add.graphics();
     box.fillStyle(0xffffff).fillRoundedRect(-SLOT_SIZE / 2, -SLOT_SIZE / 2, SLOT_SIZE, SLOT_SIZE, 22);
     box.lineStyle(4, COLORS.ink).strokeRoundedRect(-SLOT_SIZE / 2, -SLOT_SIZE / 2, SLOT_SIZE, SLOT_SIZE, 22);
-    this.scene.add
+    this.slots[slot] = this.scene.add
       .container(at.x, at.y, [box, icon])
       .setDepth(11)
       .setSize(SLOT_SIZE, SLOT_SIZE)

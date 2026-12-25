@@ -13,12 +13,15 @@ export const groundAt = (x: number): number => 850 - x * 0.04;
 // Everything both play fields have in common
 export abstract class FieldScene extends Phaser.Scene {
   protected hud!: Hud;
+  // With a remote: true while you choose among the buttons at the top and bottom
+  menuOpen = false;
   private dinoSlots: Phaser.GameObjects.Container[] = [];
   private chooseDino: (id: DinoId) => void = () => {};
   private canChooseDino: () => boolean = () => true;
   private message!: Phaser.GameObjects.Text;
 
   protected addInterface(active: Field): void {
+    this.menuOpen = false;
     playMusic(active === 'island' ? 'jungle' : active);
     const before = new Set(this.children.list);
     this.message = this.add
@@ -42,9 +45,24 @@ export abstract class FieldScene extends Phaser.Scene {
     }
   }
 
+  remoteMenu(open: boolean): void {
+    if (open && !this.menuOpen) this.say(t().menuHint);
+    this.menuOpen = open;
+  }
+
+  remoteMenuDefault(): Phaser.GameObjects.Container | undefined {
+    return this.hud.chosenSlot;
+  }
+
+  // First out of the menu, then out of the field
   remoteBack(): boolean {
-    this.scene.start('island');
+    if (this.menuOpen) this.menuOpen = false;
+    else this.leaveField();
     return true;
+  }
+
+  protected leaveField(): void {
+    this.scene.start('island');
   }
 
   // The next thing in the inventory

@@ -38,8 +38,6 @@ export class IslandScene extends FieldScene {
   // Places you already stand at. They only react again after you left them.
   private visited = new Set<string>();
   private leaving = false;
-  // With a remote: true while you choose a button instead of walking
-  private menuOpen = false;
   private plants: { trees: Plant[]; small: Plant[] } = { trees: [], small: [] };
   // Everything else that stands on the island
   private standing: { thing: Phaser.GameObjects.Container; spot: Spot }[] = [];
@@ -133,19 +131,17 @@ export class IslandScene extends FieldScene {
     return this.menuOpen;
   }
 
-  remoteMenu(open: boolean): void {
-    this.menuOpen = open && !this.leaving;
+  override remoteMenu(open: boolean): void {
+    super.remoteMenu(open && !this.leaving);
     this.input.keyboard?.resetKeys();
   }
 
-  remoteDefault(): Phaser.GameObjects.Container | undefined {
+  override remoteMenuDefault(): Phaser.GameObjects.Container | undefined {
     return this.chosenDinoSlot ?? this.hud.homeButton;
   }
 
-  override remoteBack(): boolean {
-    if (this.menuOpen) this.menuOpen = false;
-    else this.scene.start('intro');
-    return true;
+  protected override leaveField(): void {
+    this.scene.start('intro');
   }
 
   private addPlayer(): void {
