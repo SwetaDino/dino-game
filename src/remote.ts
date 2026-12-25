@@ -43,6 +43,8 @@ let focus: Target | undefined;
 let focusScene: Phaser.Scene | undefined;
 let frame: Phaser.GameObjects.Graphics | undefined;
 let backHandled = true;
+let lastScene: Phaser.Scene | undefined;
+let sceneSince = 0;
 
 export function startRemote(theGame: Phaser.Game): void {
   game = theGame;
@@ -81,6 +83,8 @@ function onKey(event: KeyboardEvent): void {
   event.preventDefault();
   event.stopImmediatePropagation();
   if (event.repeat) return;
+  // You were still walking when the fight began. That must not move the frame away from the sausages.
+  if (arrow && performance.now() - sceneSince < 1000) return;
   if (arrow) moveFocus(scene, key);
   else if (key === 'ok') press(scene, selects);
   else if (key === 'back') backHandled = scene.remoteBack?.() ?? true;
@@ -147,6 +151,10 @@ function press(scene: RemoteScene, selects: boolean): void {
 function drawFrame(): void {
   const scene = activeScene();
   if (!scene) return;
+  if (scene !== lastScene) {
+    lastScene = scene;
+    sceneSince = performance.now();
+  }
   if (!frame?.scene || frame.scene !== scene || !frame.active) frame = scene.add.graphics().setDepth(60).setScrollFactor(0);
   frame.clear();
   const target = usingRemote() ? currentFocus(scene) : undefined;
