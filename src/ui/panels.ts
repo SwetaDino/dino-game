@@ -89,7 +89,7 @@ export function frameSlot(g: Phaser.GameObjects.Graphics, { x, y }: { x: number;
   g.lineStyle(FRAME.width, COLORS.ink).strokeRoundedRect(x - size / 2, y - size / 2, size, size, 26);
 }
 
-// A little star with the damage that a dino does with one hit. Has the same size under every button.
+// A little star with the damage that a dino does with one hit, in the lower corner of its picture
 function damageLabel(scene: Phaser.Scene, id: DinoId, scale: number, chosen: boolean): Phaser.GameObjects.Container {
   const text = scene.add
     .text(0, 0, `${DINOS[id].damage}`, { fontFamily: FONT, fontSize: chosen ? '38px' : '33px', color: '#2b2b2b', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8 })
@@ -101,11 +101,9 @@ function damageLabel(scene: Phaser.Scene, id: DinoId, scale: number, chosen: boo
   const left = -(text.width + 26) / 2;
   star.x = left + 13;
   text.x = left + 26;
-  return scene.add.container(0, (LABEL_Y - DINO_ROW_Y) / scale, [star, text]).setScale(1 / scale);
+  // Ends at the right edge of the picture
+  return scene.add.container(SLOT_SIZE / 2 - 9 + left / scale, SLOT_SIZE / 2 - 25, [star, text]).setScale(1 / scale);
 }
-
-const DINO_ROW_Y = HEIGHT - 134;
-const LABEL_Y = HEIGHT - 24;
 
 // One button per tamed dino, the chosen one is bigger and has a thick frame
 export function addDinoSlots(scene: Phaser.Scene, chosen: DinoId | undefined | null, onTap: (id: DinoId) => void): Phaser.GameObjects.Container[] {
@@ -122,7 +120,7 @@ export function addDinoSlots(scene: Phaser.Scene, chosen: DinoId | undefined | n
     if (id === chosen) frameSlot(edge, { x: 0, y: 0 });
     else edge.lineStyle(6, COLORS.ink).strokeRoundedRect(-half, -half, SLOT_SIZE, SLOT_SIZE, 22);
     return scene.add
-      .container(40 + half * small + i * step + aside, DINO_ROW_Y, [box, dinoPortrait(scene, id), edge, ...portraitHat(scene, id), damageLabel(scene, id, id === chosen ? big : small, id === chosen)])
+      .container(40 + half * small + i * step + aside, HEIGHT - 110, [box, dinoPortrait(scene, id), edge, ...portraitHat(scene, id), damageLabel(scene, id, id === chosen ? big : small, id === chosen)])
       .setScale(id === chosen ? big : small)
       .setDepth(11)
       .setScrollFactor(0)
