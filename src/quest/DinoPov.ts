@@ -1,81 +1,131 @@
 import * as Phaser from 'phaser';
-import { curve, drawHeart, marker, type G, type Point } from '../draw';
+import { curve, drawHeart, marker, taper, type G, type Point } from '../draw';
 import type { DinoId } from '../state';
-import { COLORS, HEIGHT, WIDTH } from '../theme';
+import { t } from '../texts';
+import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 
-const PAINT: Record<DinoId, { line: number; fill: number; spots?: number; wide: number }> = {
-  microraptor: { line: COLORS.microraptor, fill: COLORS.microraptorFill, wide: 0.72 },
-  velociraptor: { line: COLORS.velociraptor, fill: COLORS.velociraptorFill, wide: 0.82 },
-  deinonychus: { line: COLORS.deinonychus, fill: COLORS.deinonychusFill, wide: 0.9 },
-  babyGiganotosaurus: { line: COLORS.giganotosaurus, fill: COLORS.giganotosaurusFill, wide: 1 },
-  spinosaurus: { line: COLORS.spinosaurus, fill: COLORS.spinosaurusFill, wide: 0.92 },
-  giganotosaurus: { line: COLORS.giganotosaurus, fill: COLORS.giganotosaurusFill, wide: 1.2 },
-  tyrannosaurus: { line: COLORS.tyrannosaurus, fill: COLORS.tyrannosaurusFill, spots: COLORS.tyrannosaurusSpots, wide: 1.25 },
+interface Look {
+  line: number;
+  fill: number;
+  // Distance of the paws from the middle and their size. The T-Rex has tiny arms.
+  arms: [number, number];
+}
+
+const LOOKS: Record<DinoId, Look> = {
+  microraptor: { line: COLORS.microraptor, fill: COLORS.microraptorFill, arms: [330, 0.95] },
+  velociraptor: { line: COLORS.velociraptor, fill: COLORS.velociraptorFill, arms: [330, 1] },
+  deinonychus: { line: COLORS.deinonychus, fill: COLORS.deinonychusFill, arms: [340, 1.05] },
+  babyGiganotosaurus: { line: COLORS.giganotosaurus, fill: COLORS.giganotosaurusFill, arms: [290, 0.68] },
+  spinosaurus: { line: COLORS.spinosaurus, fill: COLORS.spinosaurusFill, arms: [370, 1.2] },
+  giganotosaurus: { line: COLORS.giganotosaurus, fill: COLORS.giganotosaurusFill, arms: [345, 0.85] },
+  tyrannosaurus: { line: COLORS.tyrannosaurus, fill: COLORS.tyrannosaurusFill, arms: [310, 0.7] },
 };
 
-const REST = { x: WIDTH / 2, y: HEIGHT + 20 };
+// The tips of the claws, above the buttons of the dinos
+const TIPS_Y = 775;
 
-// You are the dino: the top of your own head at the lower edge, and your mouth when you bite
+// You look out of the dino's eyes and only see your own paws, like the hands in Doom
 export class DinoPov {
-  private readonly head: Phaser.GameObjects.Container;
-  private readonly jaws: Phaser.GameObjects.Graphics[];
+  private readonly paws: Phaser.GameObjects.Graphics[];
+  private readonly scratch: Phaser.GameObjects.Graphics;
+  private readonly burst: Phaser.GameObjects.Container;
+  private readonly burstText: Phaser.GameObjects.Text;
+  private readonly look: Look;
+  // Where the paws rest
+  private readonly restY: number;
   private clock = 0;
   private walk = 0;
+  private nextPaw = 1;
 
   constructor(private readonly scene: Phaser.Scene, id: DinoId) {
-    const { line, fill, spots, wide } = PAINT[id];
-    const g = scene.add.graphics();
-    this.drawHead(g, line, fill, spots, id);
-    this.head = scene.add.container(REST.x, REST.y, [g]).setDepth(9).setScale(wide, 1);
-    this.jaws = [1, -1].map((side) => this.drawJaw(side, line, fill).setDepth(9.1).setVisible(false));
+    this.look = LOOKS[id];
+    const size = this.look.arms[1];
+    this.restY = TIPS_Y + 298 * size;
+    this.paws = [-1, 1].map((side) => {
+      const paw = scene.add.graphics().setDepth(9).setScale(-side * size, size);
+      if (id === 'microraptor') drawWingTip(paw, this.look);
+      else drawPaw(paw, this.look);
+      return paw;
+    });
+    this.scratch = scene.add.graphics().setDepth(9.1).setVisible(false);
+    for (const x of [-52, 0, 52]) {
+      const line = curve([x + 46, -105], [x + 34, 20], [x - 46, 105], 20);
+      marker(this.scratch, line, 20, COLORS.ink);
+      marker(this.scratch, line, 11, 0xffffff);
+    }
+    this.burstText = scene.add.text(0, 0, '', { fontFamily: FONT, fontSize: '54px', color: '#2b2b2b', fontStyle: 'bold' }).setOrigin(0.5);
+    const star = scene.add.graphics();
+    const spikes = (r: number): Phaser.Math.Vector2[] =>
+      Array.from({ length: 24 }, (_, i) => new Phaser.Math.Vector2(Math.cos(i * 0.2618) * r * (i % 2 ? 1 : 0.76) * 1.45, Math.sin(i * 0.2618) * r * (i % 2 ? 1 : 0.76)));
+    star.fillStyle(COLORS.ink).fillPoints(spikes(104), true).fillStyle(0xfff3b0).fillPoints(spikes(93), true);
+    this.burst = scene.add.container(0, 0, [star, this.burstText]).setDepth(9.2).setVisible(false);
+    this.update(0, false);
   }
 
   update(delta: number, walking: boolean): void {
     this.clock += delta / 1000;
     this.walk = Phaser.Math.Linear(this.walk, walking ? 1 : 0, Math.min(1, delta / 120));
-    if (this.scene.tweens.isTweening(this.head)) return;
-    const wave = this.clock * 9;
-    this.head.setPosition(
-      REST.x + Math.sin(wave / 2) * 26 * this.walk,
-      REST.y + Math.abs(Math.sin(wave / 2)) * 22 * this.walk + Math.sin(this.clock * 2) * 5,
-    ).setAngle(Math.sin(wave / 2) * 2.5 * this.walk);
-  }
-
-  // The mouth opens in front of you and snaps shut on the target after `duration`
-  bite(x: number, y: number, size: number, duration: number): void {
-    const { tweens } = this.scene;
-    const scale = Phaser.Math.Clamp(size, 0.45, 1.5);
-    this.nod(duration);
-    this.jaws.forEach((jaw, i) => {
-      const side = i === 0 ? -1 : 1;
-      tweens.killTweensOf(jaw);
-      jaw.setVisible(true).setAlpha(1).setScale(scale * 1.5).setPosition(Phaser.Math.Linear(REST.x, x, 0.4), Phaser.Math.Linear(HEIGHT, y, 0.4) + side * 330 * scale);
-      tweens.chain({
-        targets: jaw,
-        tweens: [
-          { x, y: y + side * 34 * scale, scale, duration, ease: 'Quad.In' },
-          { alpha: 0, delay: 110, duration: 130, onComplete: () => jaw.setVisible(false) },
-        ],
-      });
+    const wave = this.clock * 4.5;
+    this.paws.forEach((paw, i) => {
+      if (this.scene.tweens.isTweening(paw)) return;
+      const side = i ? 1 : -1;
+      paw
+        .setPosition(WIDTH / 2 + side * this.look.arms[0], this.restY + Math.sin(wave) * side * 48 * this.walk + Math.sin(this.clock * 2 + i) * 7)
+        .setAngle(side * -8 + Math.sin(wave) * 5 * this.walk);
     });
   }
 
-  // The whole head goes down for a stomp or bite
-  nod(duration: number): void {
-    this.scene.tweens.killTweensOf(this.head);
-    this.scene.tweens.chain({
-      targets: this.head,
+  // One paw after the other reaches for the target and scratches it after `duration`
+  hit(x: number, y: number, size: number, duration: number): void {
+    const { tweens } = this.scene;
+    const near = Phaser.Math.Clamp(size, 0.45, 1.2);
+    const side = this.nextPaw ? 1 : -1;
+    const paw = this.paws[this.nextPaw];
+    this.nextPaw = 1 - this.nextPaw;
+    const [away, scale] = this.look.arms;
+    // The arm must not end above the lower edge of the screen
+    const reachY = Math.max(y + 190 * scale, HEIGHT - 430 * scale);
+    const reachX = Phaser.Math.Linear(WIDTH / 2, x, 0.85);
+    tweens.killTweensOf([paw, this.scratch, this.burst]);
+    tweens.chain({
+      targets: paw,
       tweens: [
-        { x: REST.x, y: REST.y - 95, angle: 0, duration, ease: 'Quad.Out' },
-        { y: REST.y + 60, duration: 90 },
-        { y: REST.y, duration: 170, ease: 'Sine.Out' },
+        { x: reachX + side * 110, y: reachY - 40, angle: side * 14, duration, ease: 'Quad.In' },
+        { x: reachX - side * 90, y: reachY + 30, angle: side * -34, duration: 100 },
+        { x: WIDTH / 2 + side * away, y: this.restY, angle: side * -8, duration: 220, ease: 'Sine.InOut' },
+      ],
+    });
+    this.scratch.setPosition(x, y).setScale(side * near, near).setAlpha(1).setVisible(false);
+    tweens.add({ targets: this.scratch, alpha: 0, delay: duration + 150, duration: 170, onComplete: () => this.scratch.setVisible(false) });
+    this.burstText.setText(Phaser.Utils.Array.GetRandom(t().quest.pawHits));
+    this.burst.setPosition(Phaser.Math.Clamp(x - side * 175 * near, 220, WIDTH - 220), y - 95 * near).setScale(0).setAlpha(1).setAngle(Phaser.Math.Between(-12, 12)).setVisible(true);
+    tweens.chain({
+      targets: this.burst,
+      tweens: [
+        { scale: 0.6 + near * 0.35, delay: duration, duration: 110, ease: 'Back.Out', onStart: () => this.scratch.setVisible(true) },
+        { alpha: 0, delay: 230, duration: 130, onComplete: () => this.burst.setVisible(false) },
       ],
     });
   }
 
+  // Both paws go up and slam down for a stomp or a roar
+  slam(duration: number): void {
+    this.scene.tweens.killTweensOf(this.paws);
+    for (const paw of this.paws) {
+      this.scene.tweens.chain({
+        targets: paw,
+        tweens: [
+          { y: this.restY - 150, duration, ease: 'Quad.Out' },
+          { y: this.restY + 90, duration: 90 },
+          { y: this.restY, duration: 190, ease: 'Sine.Out' },
+        ],
+      });
+    }
+  }
+
   showHearts(amount: number): void {
     for (let i = 0; i < amount; i++) {
-      const heart = this.scene.add.graphics({ x: REST.x + Phaser.Math.Between(-260, 260), y: HEIGHT - 260 }).setDepth(10).setScale(0);
+      const heart = this.scene.add.graphics({ x: WIDTH / 2 + Phaser.Math.Between(-260, 260), y: HEIGHT - 260 }).setDepth(10).setScale(0);
       drawHeart(heart);
       this.scene.tweens.add({ targets: heart, scale: 1.4, duration: 250, delay: i * 120 });
       this.scene.tweens.add({ targets: heart, y: heart.y - 260, alpha: 0, duration: 1400, delay: i * 120, onComplete: () => heart.destroy() });
@@ -83,47 +133,41 @@ export class DinoPov {
   }
 
   destroy(): void {
-    this.scene.tweens.killTweensOf([this.head, ...this.jaws]);
-    this.head.destroy();
-    for (const jaw of this.jaws) jaw.destroy();
+    const parts = [this.scratch, this.burst, ...this.paws];
+    this.scene.tweens.killTweensOf(parts);
+    for (const part of parts) part.destroy();
   }
+}
 
-  // Seen from behind and above: skull in front, the snout points away from you
-  private drawHead(g: G, line: number, fill: number, spots: number | undefined, id: DinoId): void {
-    const shape = (grow: number): Phaser.Math.Vector2[] => {
-      const half: Point[] = [[0, -300], [52, -292], [84, -250], [96, -190], [150, -150], [196, -90], [214, 0], [210, 90]];
-      const points = [...half, ...half.slice(1).reverse().map(([x, y]): Point => [-x, y])];
-      return points.map(([x, y]) => new Phaser.Math.Vector2(x * grow, y * grow));
-    };
-    g.fillStyle(line).fillPoints(shape(1), true);
-    g.fillStyle(fill).fillPoints(shape(0.93), true);
-    // Eyes bulge out on both sides
-    for (const side of [-1, 1]) {
-      g.fillStyle(line).fillEllipse(side * 158, -124, 88, 74);
-      g.fillStyle(0xffffff).fillEllipse(side * 160, -128, 66, 52);
-      g.fillStyle(COLORS.dinoEye).fillCircle(side * 164, -138, 16);
-      marker(g, curve([side * 112, -150], [side * 140, -178], [side * 192, -160]), 14, line);
-      g.fillStyle(line).fillEllipse(side * 26, -266, 16, 22);
-    }
-    for (const y of [-190, -130, -70]) marker(g, curve([-38, y], [0, y - 20], [38, y]), 9, line);
-    if (spots) for (const [x, y, r] of [[-90, -50, 22], [84, -70, 18], [-40, -20, 14], [120, -20, 20]]) g.fillStyle(spots).fillCircle(x, y, r);
-    if (id === 'microraptor' || id === 'velociraptor' || id === 'deinonychus') {
-      // Little feathers
-      for (const lean of [-50, -25, 0, 25, 50]) marker(g, curve([lean * 0.7, -10], [lean, -60], [lean * 1.6, -100 + Math.abs(lean) * 0.5]), 13, line);
-    }
-  }
+const mix = (a: number, b: number, share: number): number => {
+  const part = (shift: number): number => Math.round(((a >> shift) & 255) * (1 - share) + ((b >> shift) & 255) * share);
+  return (part(16) << 16) | (part(8) << 8) | part(0);
+};
 
-  // side -1 is the lower jaw. Teeth point to the middle of the mouth.
-  private drawJaw(side: number, line: number, fill: number): Phaser.GameObjects.Graphics {
-    const g = this.scene.add.graphics();
-    const y = (value: number): number => value * -side;
-    g.fillStyle(line).fillPoints(curve([-230, y(20)], [0, y(250)], [230, y(20)], 24).map(([px, py]) => new Phaser.Math.Vector2(px, py)), true);
-    g.fillStyle(fill).fillPoints(curve([-205, y(26)], [0, y(222)], [205, y(26)], 24).map(([px, py]) => new Phaser.Math.Vector2(px, py)), true);
-    marker(g, [[-222, y(20)], [222, y(20)]], 20, line);
-    for (let x = -180; x <= 180; x += 60) {
-      g.fillStyle(line).fillTriangle(x - 30, y(14), x + 30, y(14), x, y(-54));
-      g.fillStyle(0xffffff).fillTriangle(x - 21, y(12), x + 21, y(12), x, y(-38));
-    }
-    return g;
-  }
+function feather(g: G, from: Point, to: Point, width: number, line: number, fill: number): void {
+  taper(g, curve(from, [(from[0] + to[0]) / 2 + (to[0] - from[0]) * 0.1, (from[1] + to[1]) / 2 - 14], to, 12), width, width * 0.4, line);
+  taper(g, curve(from, [(from[0] + to[0]) / 2 + (to[0] - from[0]) * 0.1, (from[1] + to[1]) / 2 - 14], to, 12), width - 18, Math.max(2, width * 0.4 - 14), fill);
+}
+
+// The left paw, its palm looks to the middle. The right one is mirrored.
+function drawPaw(g: G, { line, fill }: Look): void {
+  const arm: Point[] = [[-60, 500], ...curve([-34, 60], [-34, -80], [0, -150], 20)];
+  const fingers: Point[][] = [curve([-26, -160], [-52, -205], [-42, -244]), curve([2, -168], [-2, -224], [18, -262]), curve([28, -152], [58, -186], [78, -212])];
+  const claws = fingers.map((finger): [Point, Point] => [finger[finger.length - 1], [finger[finger.length - 1][0] + 13, finger[finger.length - 1][1] - 36]]);
+  for (const [from, to] of claws) taper(g, curve(from, [(from[0] + to[0]) / 2 - 4, (from[1] + to[1]) / 2], to, 8), 32, 9, COLORS.ink);
+  for (const [from, to] of claws) taper(g, curve(from, [(from[0] + to[0]) / 2 - 4, (from[1] + to[1]) / 2], to, 8), 19, 2, 0xffffff);
+  taper(g, arm, 118, 92, line);
+  for (const finger of fingers) marker(g, finger, 44, line);
+  taper(g, arm, 98, 72, fill);
+  for (const finger of fingers) marker(g, finger, 25, fill);
+  g.fillStyle(mix(fill, 0xffffff, 0.45)).fillEllipse(-26, -110, 26, 60);
+}
+
+function drawWingTip(g: G, { line, fill }: Look): void {
+  const light = mix(fill, 0xffffff, 0.45);
+  const tips: Point[] = [[112, -128], [94, -186], [58, -232], [12, -262], [-38, -272]];
+  for (const tip of tips) feather(g, [-20, -20], tip, 74, line, light);
+  const arm: Point[] = [[-60, 500], ...curve([-46, 70], [-50, -60], [-36, -170], 20)];
+  taper(g, arm, 116, 50, line);
+  taper(g, arm, 94, 28, fill);
 }

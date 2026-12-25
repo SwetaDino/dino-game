@@ -150,7 +150,7 @@ export class BattleScene extends FieldScene {
 
   // Your mouth snaps at a sausage
   private biteFromView(sausage: Sausage, duration: number): void {
-    this.pov?.bite(sausage.x, sausage.y - 40 * sausage.scale, sausage.scale * 1.1, duration);
+    this.pov?.hit(sausage.x, sausage.y - 40 * sausage.scale, sausage.scale * 1.1, duration);
   }
 
   override update(_time: number, delta: number): void {
@@ -291,7 +291,7 @@ export class BattleScene extends FieldScene {
     if (targets.length === 0) return;
     const { power, kind } = dino.info.ability;
     const bites = kind === 'combo' || kind === 'slash' || kind === 'flight';
-    if (!bites) this.pov?.nod(300);
+    if (!bites) this.pov?.slam(300);
     state.charge = 0;
     // The axe goes down, so it does not hit the dino
     state.slot = 'dino';

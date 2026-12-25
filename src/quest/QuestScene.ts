@@ -481,8 +481,8 @@ export class QuestScene extends Phaser.Scene {
     sounds.whoosh();
     const at = targets[0]?.place ?? { x: aim, y: 800, size: ZOOM / 2.5 };
     if (this.pov) {
-      if (attack.kind === 'single' || attack.kind === 'arc') this.pov.bite(at.x, at.y - at.size * 0.3, (at.size / ZOOM) * 1.6, BITE_MS);
-      else this.pov.nod(BITE_MS);
+      if (attack.kind === 'single' || attack.kind === 'arc') this.pov.hit(at.x, at.y - at.size * 0.3, (at.size / ZOOM) * 1.6, BITE_MS);
+      else this.pov.slam(BITE_MS);
     } else if (!this.dino) this.axe.swing(at.x, at.y - at.size * 0.3, (at.size / ZOOM) * 1.6);
     else if (attack.kind === 'single' || attack.kind === 'arc') {
       this.dino.jumpAt(this.dino.spotAt(at.x - at.size * 0.1, at.y, Phaser.Math.Clamp((at.size / ZOOM) * 2, 0.25, 1.5)), BITE_MS);
