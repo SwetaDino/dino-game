@@ -31,6 +31,10 @@ export function setMuted(value: boolean): void {
   }
 }
 
+export function isSoundUnlocked(): boolean {
+  return context !== undefined;
+}
+
 // Browsers only allow sound after the first tap
 export function unlockSound(): void {
   if (!context) {

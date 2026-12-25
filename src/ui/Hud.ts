@@ -2,9 +2,9 @@ import * as Phaser from 'phaser';
 import { BOSS } from '../config';
 import { drawAxe, drawDinoHead, drawKnightBody, drawSausageBody, drawSausageFace } from '../draw';
 import { DinoFigure } from '../objects/dinoRigs';
-import { isMuted, setMuted } from '../sound';
 import { state, type Slot } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { addMuteButton } from './muteButton';
 
 export type Field = 'battle' | 'jungle' | 'boss' | 'island';
 
@@ -43,7 +43,7 @@ export class Hud {
     const islandTab = this.addTab(620, 0x8fd0ea, active === 'island', map, () => onField('island'));
     this.tabs = { battle: battleTab, jungle: dinoTab, boss: bossTab, island: islandTab };
 
-    this.addMuteButton();
+    addMuteButton(scene);
     this.addHomeButton();
 
     const axe = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
@@ -85,35 +85,6 @@ export class Hud {
 
   pulseTab(field: Field): void {
     this.scene.tweens.add({ targets: this.tabs[field], scale: 1.15, duration: 350, yoyo: true, repeat: 5 });
-  }
-
-  private addMuteButton(): void {
-    const icon = this.scene.add.graphics();
-    const draw = (): void => {
-      icon.clear();
-      icon.fillStyle(0xffffff).fillRoundedRect(-50, -50, 100, 100, 20);
-      icon.lineStyle(4, COLORS.ink).strokeRoundedRect(-50, -50, 100, 100, 20);
-      icon.fillStyle(COLORS.ink).fillRect(-32, -12, 16, 24).fillTriangle(-24, 0, 2, -28, 2, 28);
-      if (isMuted()) {
-        icon.lineStyle(8, COLORS.hp).lineBetween(12, -14, 36, 14).lineBetween(36, -14, 12, 14);
-        return;
-      }
-      for (const radius of [16, 32]) {
-        icon.lineStyle(6, COLORS.ink).beginPath();
-        icon.arc(4, 0, radius, -0.8, 0.8);
-        icon.strokePath();
-      }
-    };
-    draw();
-    this.scene.add
-      .container(WIDTH - 85, 85, [icon])
-      .setDepth(21)
-      .setSize(110, 110)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => {
-        setMuted(!isMuted());
-        draw();
-      });
   }
 
   // Back to the title screen, where the story and the controls are explained too

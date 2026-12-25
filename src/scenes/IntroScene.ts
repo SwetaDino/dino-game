@@ -3,9 +3,10 @@ import { drawAxe, drawCrown, drawEgg, drawHeart, drawSausageBody, drawSausageFac
 import { playMusic } from '../music';
 import { fightDemo, tameDemo, walkDemo, type Demo } from '../objects/controlDemos';
 import { Dino } from '../objects/Dino';
-import { sounds } from '../sound';
+import { isSoundUnlocked, sounds } from '../sound';
 import { resetProgress, save, state } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { addMuteButton } from '../ui/muteButton';
 
 const GROUND_Y = 760;
 
@@ -30,7 +31,8 @@ export class IntroScene extends Phaser.Scene {
     this.slot = state.slot;
     this.pages = [];
     playMusic('intro');
-    this.showTitle();
+    if (isSoundUnlocked()) this.showTitle();
+    else this.waitForFirstTap();
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: unknown[]) => {
       if (this.pages.length === 0 || over.length > 0) return;
       if (this.finishText) this.finishText();
@@ -101,8 +103,21 @@ export class IntroScene extends Phaser.Scene {
     this.pages[this.page]();
   }
 
+  // Without a tap the browser plays no music, so the title only starts after one
+  private waitForFirstTap(): void {
+    this.clear();
+    this.background(false);
+    const egg = this.egg(WIDTH / 2, 430, 3);
+    this.tweens.add({ targets: egg, angle: { from: -9, to: 9 }, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const hint = this.button(WIDTH / 2, 885, 'Tippe zum Starten!', 76, COLORS.dino, () => {});
+    this.tweens.add({ targets: hint, scale: 1.07, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    // On release, otherwise the same tap would already press a button of the title
+    this.input.once('pointerup', () => this.showTitle());
+  }
+
   private showTitle(): void {
     this.clear();
+    addMuteButton(this);
     this.background(false);
     this.chase();
     this.titleLine('DINOS', 215, 210, '#2f9e3f', 26);
