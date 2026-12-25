@@ -94,7 +94,8 @@ export class IntroScene extends Phaser.Scene {
     state.slot = this.slot;
     this.tweens.killAll();
     this.time.removeAllEvents();
-    this.children.removeAll(true);
+    // removeAll() would only hide the old buttons, they could still be tapped
+    for (const thing of [...this.children.list]) thing.destroy();
     this.cameras.main.fadeIn(280, 255, 255, 255);
   }
 
@@ -138,7 +139,8 @@ export class IntroScene extends Phaser.Scene {
         fontFamily: FONT, fontSize: '30px', color: '#2b2b2b', lineSpacing: 4,
       })
       .setOrigin(0, 1);
-    if (state.introSeen) this.button(WIDTH / 2, 1035, 'Neu anfangen', 30, COLORS.hpSoft, () => this.askReset());
+    const somethingToLose = state.sausages > 0 || state.tamed.length > 0 || state.eggs > 0;
+    if (somethingToLose) this.button(WIDTH / 2, 1035, 'Neu anfangen', 30, COLORS.hpSoft, () => this.askReset());
   }
 
   // Asks first, because the progress cannot be brought back
