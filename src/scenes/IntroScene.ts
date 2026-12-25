@@ -26,12 +26,11 @@ export class IntroScene extends Phaser.Scene {
     super('intro');
   }
 
-  create(data: { help?: boolean }): void {
+  create(): void {
     this.slot = state.slot;
     this.pages = [];
     playMusic('intro');
-    if (data.help) this.open(this.controls());
-    else this.showTitle();
+    this.showTitle();
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: unknown[]) => {
       if (this.pages.length === 0 || over.length > 0) return;
       if (this.finishText) this.finishText();
