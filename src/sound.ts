@@ -152,6 +152,12 @@ export const sounds = {
     hiss('bandpass', 2600, 4200, { length: 2.2, volume: 0.1, attack: 0.9 });
   },
   whoosh: () => hiss('bandpass', 500, 2200, { length: 0.16, volume: 0.25, attack: 0.05 }),
+  // A frying pan on a sausage
+  bong: () => {
+    const pitch = 0.94 + Math.random() * 0.12;
+    [[330, 0.4, 1.1], [523, 0.24, 0.8], [871, 0.2, 0.55], [1390, 0.12, 0.35]].forEach(([note, volume, length]) => tone('sine', note * pitch, note * pitch * 0.985, { length, volume, attack: 0.003 }));
+    hiss('bandpass', 2400, 900, { length: 0.05, volume: 0.4 });
+  },
   chop: () => {
     tone('triangle', 260, 70, { length: 0.12, volume: 0.45 });
     hiss('lowpass', 2600, 400, { length: 0.08, volume: 0.35 });

@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { DINOS } from '../config';
-import { drawAxe, drawHeart } from '../draw';
+import { drawPan, drawHeart } from '../draw';
 import { t } from '../texts';
 import { COLORS, FONT, WIDTH } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
@@ -51,8 +51,8 @@ export class QuestHud {
     this.bar = scene.add.graphics().setDepth(20);
     this.showHearts();
     this.foodSlot = addSlotBox(scene, SAUSAGE_SLOT, miniSausage(scene, 0.33), () => this.takeFood());
-    const axe = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
-    drawAxe(axe, 270, 22);
+    const axe = scene.add.graphics({ x: -9, y: -11 }).setScale(0.235).setAngle(-40);
+    drawPan(axe, 270, 22);
     this.axeSlot = addSlotBox(scene, AXE_SLOT, axe, () => this.choose('axe'));
     this.selection = scene.add.graphics().setDepth(12);
     this.count = this.text(SAUSAGE_SLOT.x + 62, SAUSAGE_SLOT.y + 66, 48).setOrigin(1, 1);

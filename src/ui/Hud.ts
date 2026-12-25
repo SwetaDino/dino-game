@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { drawAxe } from '../draw';
+import { drawPan } from '../draw';
 import { dinoWithHat } from './dinoPortraits';
 import { state, type DinoId, type Slot } from '../state';
 import { COLORS, FONT } from '../theme';
@@ -27,8 +27,8 @@ export class Hud {
     this.homeButton = addHomeButton(scene, () => backToAdventure(scene));
     addBackButton(scene);
 
-    const axe = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
-    drawAxe(axe, 270, 22);
+    const axe = scene.add.graphics({ x: -9, y: -11 }).setScale(0.235).setAngle(-40);
+    drawPan(axe, 270, 22);
     this.addSlot('sausage', this.sausageSlot, miniSausage(scene, 0.33));
     this.addSlot('axe', AXE_SLOT, axe);
     if (this.fighting) {

@@ -4,6 +4,7 @@ import { playMusic } from '../music';
 import { Dino } from '../objects/Dino';
 import { DinoFigure } from '../objects/dinoRigs';
 import { FirstPersonAxe } from '../objects/FirstPersonAxe';
+import { panHit } from '../objects/panHit';
 import { playSuperShow } from '../objects/superShow';
 import { rumble } from '../rumble';
 import { sounds } from '../sound';
@@ -790,14 +791,18 @@ export class QuestScene extends Phaser.Scene {
   private strike(targets: Foe[], power: number): void {
     const damage = damageOf(quest.weapon, AXE_DAMAGE) * power * (this.energy === 0 ? 0.5 : 1);
     if (targets.length === 0) return;
-    if (quest.weapon === 'axe') sounds.chop();
+    if (quest.weapon === 'axe') sounds.bong();
     else sounds.bite();
     rumble(130);
     this.loseEnergy(ENERGY.hit[quest.weapon]);
     this.charge = Math.min(SUPER.hits, this.charge + 1);
     for (const foe of targets) {
+      if (foe.place && quest.weapon === 'axe') panHit(this, foe.place.x, foe.place.y - foe.place.size * 0.62, foe.place.size * 0.55);
       if (foe.place) this.floatNumber(foe.place.x, foe.place.y - foe.place.size * 0.75, damage);
-      if (!foe.hit(damage, this.you, this.maze)) continue;
+      if (!foe.hit(damage, this.you, this.maze)) {
+        if (quest.weapon === 'axe' && Math.random() < 0.4) foe.fearPan();
+        continue;
+      }
       this.beaten++;
       rumble(350);
       const amount = foe.isBoss ? 10 : this.sausagesEach + (foe.kind === 'b' ? 1 : 0);

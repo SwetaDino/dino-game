@@ -298,21 +298,38 @@ export function drawSausageFace(g: G, mood: Mood): void {
   marker(g, curve([-18, 2], [-2, -14], [14, 2]), 8, c);
 }
 
-// Traced from the sketch: a flared blade with a double line along the edge, the handle comes out below.
-// The head sits around (0, 0), the handle points straight down.
-export function drawAxe(g: G, handleLength: number, line: number): void {
-  const handle = curve([4, -10], [12, handleLength / 2], [0, handleLength], 24);
-  marker(g, handle, 40 + line, COLORS.ink);
-  marker(g, handle, 40 - line, 0xa8713c);
-  const head: Point[] = [
-    ...curve([-135, -192], [-50, -118], [51, -144], 14),
-    [86, -123], [81, 20], [-9, 6],
-    ...curve([-9, 6], [-62, 28], [-110, 115], 14),
-    ...curve([-110, 115], [-215, -10], [-135, -192], 24),
-  ];
-  g.fillStyle(0xe3e8ed).fillPoints(head.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
-  marker(g, head, line, COLORS.ink);
-  marker(g, curve([-103, -166], [-166, -20], [-88, 84], 24), line * 0.8, COLORS.ink);
+// A black frying pan: white rim, dots like rays and a red spot in the middle.
+// The handle points straight down, the middle of the pan is at PAN_MIDDLE.
+export const PAN_MIDDLE = -60;
+export function drawPan(g: G, handleLength: number, line: number): void {
+  const y = PAN_MIDDLE;
+  // Thick lines are for little pictures
+  const small = line > 15;
+  // Gets wider towards its round end
+  const handle: Point[] = curve([0, 90], [0, (90 + handleLength) / 2], [0, handleLength], 16);
+  taper(g, handle, 40 + line, 62 + line, COLORS.ink);
+  taper(g, handle, 40 - line, 62 - line, 0x4a4e55);
+  marker(g, [[-10, 130], [-12, handleLength - 50]], 7, 0x858b94);
+  // The hole to hang it up
+  marker(g, [[0, handleLength - 24], [0, handleLength]], 26, COLORS.ink);
+  marker(g, [[0, handleLength - 24], [0, handleLength]], 15, 0xffffff);
+  g.fillStyle(COLORS.ink).fillCircle(0, y, 162 + line / 2);
+  g.fillStyle(0xffffff).fillCircle(0, y, 162 - line / 2);
+  g.fillStyle(0x2f3237).fillCircle(0, y, 153 - line / 2);
+  g.fillStyle(0x6d727a).fillCircle(0, y, 116);
+  // Light on the inner side
+  g.lineStyle(11, 0x7d838c).beginPath();
+  g.arc(0, y, 131, -2.75, -1.7).strokePath();
+  // Fewer dots on the little picture, there they would only be a blur
+  const [rays, rings] = small ? [14, [62, 90]] : [26, [52, 66, 80, 94, 107]];
+  for (const r of rings) {
+    for (let i = 0; i < rays; i++) {
+      const angle = (i * Math.PI * 2) / rays;
+      g.fillStyle(0xd5dae0).fillCircle(Math.cos(angle) * r, y + Math.sin(angle) * r, small ? 6 : 1.4 + r / 45);
+    }
+  }
+  g.fillStyle(0xa8322c).fillCircle(0, y, 37).fillStyle(COLORS.hp).fillCircle(0, y, 31);
+  g.lineStyle(4, 0xa8322c).strokeCircle(0, y, 20);
 }
 
 // Line that gets thinner (or thicker) towards its end

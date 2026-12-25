@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { drawAxe, drawCrown, drawEgg, drawHeart, drawSausageBody, drawSausageFace, drawStraw, marker } from '../draw';
+import { drawPan, drawCrown, drawEgg, drawHeart, drawSausageBody, drawSausageFace, drawStraw, marker } from '../draw';
 import { playMusic } from '../music';
 import { usingWii } from '../inputMode';
 import { fightDemo, tameDemo, walkDemo, type Demo } from '../objects/controlDemos';
@@ -150,8 +150,8 @@ export class IntroScene extends Phaser.Scene {
     this.chase();
     this.titleLine(t().title[0], 215, 210, '#2f9e3f', 26);
     this.titleLine(t().title[1], 400, 112, '#e0488a', 18);
-    const axe = this.add.graphics({ x: 1560, y: 215 }).setScale(0.75).setAngle(28);
-    drawAxe(axe, 270, 12);
+    const axe = this.add.graphics({ x: 1600, y: 190 }).setScale(0.68).setAngle(28);
+    drawPan(axe, 270, 12);
     this.tweens.add({ targets: axe, angle: 12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     const egg = this.egg(345, 225, 1.5);
     this.tweens.add({ targets: egg, angle: { from: -9, to: 9 }, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });

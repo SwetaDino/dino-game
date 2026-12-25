@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { drawAxe, drawSausageBody, drawSausageFace } from '../draw';
+import { drawPan, drawSausageBody, drawSausageFace } from '../draw';
 import { usingRemote } from '../inputMode';
 import { PATH } from '../islandMap';
 import { feetAt } from '../perspective';
@@ -104,8 +104,8 @@ export function fightDemo(scene: Phaser.Scene): Demo {
   const dino = new Dino(scene, 250, feetAt(1 / DINO_CLOSENESS), 'velociraptor').faceRight();
   dino.disableInteractive();
   const axe = new FirstPersonAxe(scene);
-  const icon = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
-  drawAxe(icon, 270, 22);
+  const icon = scene.add.graphics({ x: -9, y: -11 }).setScale(0.235).setAngle(-40);
+  drawPan(icon, 270, 22);
   slotBox(scene, DINO_SLOT, new DinoFigure(scene, 'velociraptor').setScale(0.3));
   slotBox(scene, SAUSAGE_SLOT, sausagePicture(scene, 'angry').setScale(0.33));
   slotBox(scene, AXE_SLOT, icon);
@@ -131,7 +131,7 @@ export function fightDemo(scene: Phaser.Scene): Demo {
     if (!sausage) return;
     hand.tap();
     axe.swing(sausage.x, sausage.y, sausage.closeness * 1.2);
-    sounds.chop();
+    sounds.bong();
     damage(5);
   };
   const bite = (): void => {

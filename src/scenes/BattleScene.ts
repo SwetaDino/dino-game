@@ -5,6 +5,7 @@ import { useAbility } from '../objects/abilities';
 import { Dino } from '../objects/Dino';
 import { drawFightView } from '../objects/fightView';
 import { FirstPersonAxe } from '../objects/FirstPersonAxe';
+import { panHit } from '../objects/panHit';
 import { DINO_CLOSENESS, Sausage, type SausageLook } from '../objects/Sausage';
 import { feetAt } from '../perspective';
 import { playSuperShow } from '../objects/superShow';
@@ -157,6 +158,7 @@ export class BattleScene extends FieldScene {
 
   override update(_time: number, delta: number): void {
     this.axe.update(delta);
+    if (this.pov) this.pov.away = state.slot !== 'dino' && !this.usingAbility;
     this.pov?.update(delta, false);
     for (const sausage of this.sausages) sausage?.walk(Math.min(delta, 50));
     const middle = this.sausages[XXL_PLACE];
@@ -239,7 +241,8 @@ export class BattleScene extends FieldScene {
       this.showText(pointer.worldX, pointer.worldY, t().tooFar);
       return;
     }
-    sounds.chop();
+    sounds.bong();
+    panHit(this, pointer.worldX, pointer.worldY - 90 * sausage.closeness, 260 * sausage.closeness);
     this.strike(sausage, AXE.damage, pointer.worldX, pointer.worldY);
     this.chargeAbility();
   }

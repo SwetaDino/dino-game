@@ -37,6 +37,9 @@ export class DinoPov {
   private clock = 0;
   private walk = 0;
   private nextPaw = 1;
+  // The paws sink out of the picture while you hold something else
+  away = false;
+  private lowered = 0;
 
   constructor(private readonly scene: Phaser.Scene, id: DinoId) {
     this.look = LOOKS[id];
@@ -74,12 +77,13 @@ export class DinoPov {
   update(delta: number, walking: boolean): void {
     this.clock += delta / 1000;
     this.walk = Phaser.Math.Linear(this.walk, walking ? 1 : 0, Math.min(1, delta / 120));
+    this.lowered = Phaser.Math.Linear(this.lowered, this.away ? 1 : 0, Math.min(1, delta / 110));
     const wave = this.clock * 4.5;
     this.paws.forEach((paw, i) => {
       if (this.scene.tweens.isTweening(paw)) return;
       const side = i ? 1 : -1;
       paw
-        .setPosition(WIDTH / 2 + side * this.look.arms[0], this.restY + Math.sin(wave) * side * 48 * this.walk + Math.sin(this.clock * 2 + i) * 7)
+        .setPosition(WIDTH / 2 + side * this.look.arms[0], this.restY + Math.sin(wave) * side * 48 * this.walk + Math.sin(this.clock * 2 + i) * 7 + this.lowered * 420)
         .setAngle(side * -8 + Math.sin(wave) * 5 * this.walk);
     });
   }

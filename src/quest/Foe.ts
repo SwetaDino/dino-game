@@ -246,6 +246,11 @@ export class Foe {
     });
   }
 
+  // Bosses keep their own words
+  fearPan(): void {
+    if (!this.isBoss && this.mode !== 'lying') this.shout(Phaser.Math.RND.pick(t().quest.panFear), 1300);
+  }
+
   // Somebody has eaten peas. Returns false when it does not smell anything.
   smell(ms: number): boolean {
     if (!this.alive || this.away > 0 || this.hat || this.mode === 'lying' || this.mode === 'dancing') return false;
