@@ -106,9 +106,10 @@ export class BattleScene extends FieldScene {
     return this.sausages.filter((s): s is Sausage => s !== undefined && s.hp > 0).sort((a, b) => b.closeness - a.closeness)[0];
   }
 
-  // Your own dino only shows hearts, it would be in the way
-  remoteIgnores(target: unknown): boolean {
-    return target === this.companion;
+  // Your own dino only shows hearts, it would be in the way.
+  // The buttons at the top would end the fight by accident, the back button does that.
+  remoteIgnores(target: Phaser.GameObjects.Container): boolean {
+    return target === this.companion || (target.depth >= 10 && target.y < 200);
   }
 
   remoteAbility(): void {
