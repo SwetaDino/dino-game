@@ -132,8 +132,8 @@ const doctor = (mirror: boolean): Figure => ({
       return;
     }
     filled(g, [[-60, -120], [-68, -172], [74, -172], [66, -120]], 0xffffff, 0x8fa3b5);
-    marker(g, [[2, -160], [2, -132]], 10, 0x4fb3e8);
-    marker(g, [[-12, -146], [16, -146]], 10, 0x4fb3e8);
+    marker(g, [[2, -160], [2, -132]], 10, COLORS.hp);
+    marker(g, [[-12, -146], [16, -146]], 10, COLORS.hp);
   },
 });
 

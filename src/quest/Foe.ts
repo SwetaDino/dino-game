@@ -85,8 +85,9 @@ export class Foe {
       .setOrigin(0.5, 1);
     this.bar = scene.add.container(0, BAR_Y, [this.barFill, this.barLabel]);
     this.shoutText = scene.add
-      .text(0, -510, '', { fontFamily: FONT, fontSize: '64px', color: '#e0488a', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 10 })
-      .setOrigin(0.5);
+      .text(0, -510, '', { fontFamily: FONT, fontSize: '64px', color: '#e0488a', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 10, align: 'center' })
+      .setOrigin(0.5)
+      .setLineSpacing(-14);
     this.stand = scene.add.container(0, 0, [this.picture, this.bush, this.bar, this.shoutText]);
     if (loot) {
       this.lootPicture = scene.add.image(125, -215, loot).setScale(0.8).setVisible(false);
@@ -149,11 +150,15 @@ export class Foe {
     const size = this.stand.scaleY;
     // On the left it also stays below the energy and the things to find
     const left = this.stand.x - Math.min(780, this.shoutText.width * size) / 2;
-    const highest = ((left < 880 ? 345 : 100) - this.stand.y) / size;
-    this.shoutText.setY(Math.max(-550, highest)).setScale(Math.min(1, 780 / (this.shoutText.width * size)));
+    // Two lines are a bit smaller, so the face stays free
+    const scale = Math.min(this.shoutText.height > 120 ? 0.72 : 1, 780 / (this.shoutText.width * size));
+    // A second line grows upwards
+    const more = Math.max(0, this.shoutText.height * scale - 90) / 2;
+    const highest = ((left < 880 ? 345 : 100) - this.stand.y) / size + more;
+    this.shoutText.setY(Math.max(-550 - more, highest)).setScale(scale);
     // The HP too: below the upper edge and below what it says
     const barScale = Phaser.Math.Clamp(1, 0.4 / size, 1.15 / size);
-    const top = this.shoutText.visible ? this.shoutText.y + 40 * this.shoutText.scaleY : (60 - this.stand.y) / size;
+    const top = this.shoutText.visible ? this.shoutText.y + (this.shoutText.height / 2 - 4) * scale : (60 - this.stand.y) / size;
     this.bar.setScale(barScale).setY(Math.max(BAR_Y, top + 66 * barScale)).setVisible(this.alive && this.away <= 0 && (this.awake || this.isBoss));
     if (this.hat) view.place(this.hat.picture, this.hat, 2.4);
   }
@@ -197,7 +202,7 @@ export class Foe {
 
   // Nobody stays lying there: dizzy with stars around the head it gives up and flies into the inventory
   private giveUp(): void {
-    this.shout(Phaser.Math.RND.pick(t().quest.givesUp), 1500);
+    this.shout(Phaser.Math.RND.pick(this.isDoctor ? t().quest.doctorWords.givesUp : t().quest.givesUp), 1500);
     const stars = Array.from({ length: 5 }, () => this.scene.add.image(0, 0, 'star'));
     this.stand.add(stars);
     const spin = { turn: 0 };
@@ -249,7 +254,7 @@ export class Foe {
   private startTease(others: Foe[]): void {
     const tease = Phaser.Math.RND.pick(TEASES);
     this.join(tease);
-    this.shout(this.isBoss ? t().quest.bosses[this.figure as Boss].tease : Phaser.Math.RND.pick(t().quest.teases[tease]), TEASE_MS);
+    this.shout(this.isBoss ? t().quest.bosses[this.figure as Boss].tease : Phaser.Math.RND.pick((this.isDoctor ? t().quest.doctorWords : t().quest).teases[tease]), TEASE_MS);
     sounds.tease(this.isBoss);
     // Friends dance along
     for (const other of others) if (other !== this && other.alive && other.mode === 'blocking') other.join(tease);
@@ -271,7 +276,10 @@ export class Foe {
   }
 
   private shout(text: string, duration: number, laughing = false): void {
-    this.shoutText.setText(text);
+    this.shoutText.setWordWrapWidth(null).setText(text);
+    // Long jokes get two lines of about the same length
+    const { width } = this.shoutText;
+    if (width > 1250) this.shoutText.setWordWrapWidth(width * 0.58);
     this.shoutLeft = duration;
     this.laughing = laughing;
   }
@@ -310,7 +318,11 @@ export class Foe {
         }
         if (this.mode === 'blocking' && (!this.hasTeased || chance < 0.55)) this.startTease(others);
         // Now and then it has something to say instead
-        else if (!this.isBoss && chance < 0.8) this.shout(Phaser.Math.RND.pick(this.words?.shouts ?? t().quest.shouts), 1900);
+        else if (!this.isBoss && chance < 0.8) {
+          const joke = Phaser.Math.RND.pick(this.words?.shouts ?? t().quest.shouts);
+          // Long jokes stay long enough to read
+          this.shout(joke, Math.max(1900, joke.length * 65));
+        }
         else this.laugh();
       }
     } else if (this.mode === 'dancing') {
@@ -391,10 +403,14 @@ export class Foe {
     sounds.slip();
   }
 
+  // The ones in white coats say who they are: in Russia "doctor's sausage" is a real kind of sausage
+  private get isDoctor(): boolean {
+    return this.theme === 'russia' && 'mb'.includes(this.kind) && !this.loot;
+  }
+
   // Every place has its own jokes
   private get words(): { boo: string; shouts: string[] } | undefined {
-    // The ones in white coats say who they are: in Russia "doctor's sausage" is a real kind of sausage
-    if (this.theme === 'russia' && 'mb'.includes(this.kind) && !this.loot) return t().quest.doctorWords;
+    if (this.isDoctor) return t().quest.doctorWords;
     return (t().quest.words as Partial<Record<Theme, { boo: string; shouts: string[] }>>)[this.theme ?? 'jungle'];
   }
 
