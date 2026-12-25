@@ -157,9 +157,10 @@ export function drawBush(g: G): void {
   }
 }
 
-export function drawPuddle(g: G): void {
-  g.fillStyle(COLORS.hp).fillEllipse(0, 0, 330, 74).fillEllipse(-120, 18, 120, 40).fillEllipse(130, -12, 130, 44);
-  g.fillStyle(COLORS.hpSoft).fillEllipse(-50, -14, 90, 16);
+export function drawBananaPeel(g: G): void {
+  const flaps = [curve([0, -34], [-90, -40], [-140, 26]), curve([0, -34], [90, -40], [140, 26]), curve([0, -34], [-30, 0], [-34, 34]), curve([0, -34], [44, 0], [48, 32])];
+  for (const [width, color] of [[36, COLORS.bunLine], [22, COLORS.mustard]]) for (const flap of flaps) marker(g, flap, width, color);
+  marker(g, [[0, -34], [6, -48]], 16, COLORS.bunLine);
 }
 
 // Drawn on top of the face

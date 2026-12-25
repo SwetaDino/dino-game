@@ -389,6 +389,26 @@ export class QuestScene extends Phaser.Scene {
     this.hud.bump();
   }
 
+  // The beaten ones fly to the counter one after the other
+  private collect(foe: Foe, amount: number): void {
+    const { x, y, size } = foe.place ?? { x: WIDTH / 2, y: 700, size: 300 };
+    for (let i = 0; i < amount; i++) {
+      const sausage = this.add.image(x, y - size * 0.35, 'sausage-defeated').setScale(Math.min(1, size / 480)).setDepth(21).setAlpha(0);
+      const delay = i * 90;
+      this.tweens.add({ targets: sausage, alpha: 1, delay, duration: 60 });
+      this.tweens.add({ targets: sausage, x: 75, ease: 'Sine.In', delay, duration: 650 });
+      this.tweens.add({
+        targets: sausage, y: 170, scale: 0.22, angle: -720, ease: 'Back.In', delay, duration: 650,
+        onComplete: () => {
+          sausage.destroy();
+          this.hud.flying--;
+          this.hud.bump();
+          sounds.collect();
+        },
+      });
+    }
+  }
+
   private loseEnergy(amount: number): void {
     if (this.leaving || this.energy === 0) return;
     this.energy = Math.max(0, this.energy - amount);
@@ -489,7 +509,11 @@ export class QuestScene extends Phaser.Scene {
       if (!foe.hit(damage, this.you, this.maze)) continue;
       this.beaten++;
       rumble(350);
-      this.earn(foe.kind === 'b' ? 2 : foe.isBoss ? 10 : 1);
+      const amount = foe.kind === 'b' ? 2 : foe.isBoss ? 10 : 1;
+      quest.sausages += amount;
+      this.hud.flying += amount;
+      saveQuest();
+      foe.onLeave = () => this.collect(foe, amount);
       if (foe.isBoss) this.bossFalls();
     }
   }

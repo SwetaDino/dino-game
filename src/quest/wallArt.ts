@@ -42,8 +42,8 @@ export const LOOKS: Record<Theme, Look> = {
   },
   volcano: {
     wall: (pen) => bricks(pen, '#4a3038', ['#8a5a5c', '#7b4e52', '#96666a'], ketchup),
-    sky: [0xf29b7f, 0xffd8b0], ground: [0xa87a72, 0xc79c8f], trail: [0xb8322d, 0xe8413c], sun: 0xe8413c,
-    air: { colors: [0xf7c81e, 0xf28b3c, 0xe8413c], fall: -150, size: 7 },
+    sky: [0xf29b7f, 0xffd8b0], ground: [0xa87a72, 0xc79c8f], trail: [0xd9a514, 0xf7d44a], sun: 0xf28b3c,
+    air: { colors: [0xf7c81e, 0xf28b3c, 0xffe27a], fall: -150, size: 7 },
   },
   disco: {
     wall: (pen) => thicket(pen, '#3b2f6b', ['#5a4a9c', '#6b58b3', '#4d3f88'], '#8f7ddb', ['#ff6ec7', '#5fe3ff', '#f7e23c']),
@@ -52,7 +52,7 @@ export const LOOKS: Record<Theme, Look> = {
   },
   castle: {
     wall: (pen) => bricks(pen, '#6f6385', ['#cfc4dd', '#c2b6d3', '#dad0e6'], banner),
-    sky: [0xc9b2e6, 0xf6e4f2], ground: [0xc8c0d4, 0xe0d9ea], trail: [0x9c2340, 0xd0445f], sun: 0xf7c81e,
+    sky: [0xc9b2e6, 0xf6e4f2], ground: [0xc8c0d4, 0xe0d9ea], trail: [0xd9a514, 0x8f6fd6], sun: 0xf7c81e,
   },
 };
 
@@ -181,7 +181,7 @@ function ketchup(pen: Pen): void {
 
 // The king has his own face hung up everywhere
 function banner(pen: Pen): void {
-  pen.fillStyle = '#9c2340';
+  pen.fillStyle = '#6a4fb0';
   pen.beginPath();
   for (const [x, y] of [[32, 62], [96, 62], [96, 200], [64, 176], [32, 200]]) pen.lineTo(x, y);
   pen.fill();

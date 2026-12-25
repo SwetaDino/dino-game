@@ -8,7 +8,7 @@ import type { Place, QuestView } from './QuestView';
 
 const SPEED = 1.35;
 const LAUGH_EVERY_MS = 3200;
-// How often a sausage that was hit runs off and slips on ketchup
+// How often a sausage that was hit runs off and slips on a banana peel
 const SLIP_CHANCE = 0.22;
 
 export type FoeKind = 's' | 'm' | 'b' | 'K';
@@ -25,12 +25,14 @@ export class Foe {
   x: number;
   y: number;
   hp: number;
+  // Called when it leaves for the inventory
+  onLeave?: () => void;
   // Where it is on the screen right now
   place?: Place;
   private readonly stand: Phaser.GameObjects.Container;
   private readonly picture: Phaser.GameObjects.Image;
   private readonly bush: Phaser.GameObjects.Image;
-  private readonly puddle: Phaser.GameObjects.Image;
+  private readonly banana: Phaser.GameObjects.Image;
   private readonly bar: Phaser.GameObjects.Graphics;
   private readonly shoutText: Phaser.GameObjects.Text;
   private mode: Mode = 'hiding';
@@ -60,14 +62,14 @@ export class Foe {
     this.x = spot.x;
     this.y = spot.y;
     this.hp = maxHp;
-    this.puddle = scene.add.image(0, 0, 'puddle').setVisible(false);
+    this.banana = scene.add.image(0, 0, 'banana').setVisible(false);
     this.picture = scene.add.image(0, 0, this.look('angry')).setOrigin(0.5, 0.96);
     this.bush = scene.add.image(0, 0, 'bush').setOrigin(0.5, 0.9);
     this.bar = scene.add.graphics({ y: -430 });
     this.shoutText = scene.add
       .text(0, -510, '', { fontFamily: FONT, fontSize: '64px', color: '#e0488a', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 10 })
       .setOrigin(0.5);
-    this.stand = scene.add.container(0, 0, [this.puddle, this.picture, this.bush, this.bar, this.shoutText]);
+    this.stand = scene.add.container(0, 0, [this.banana, this.picture, this.bush, this.bar, this.shoutText]);
     // Only the bush with two eyes can be seen at first. Bosses do not hide.
     this.picture.setVisible(this.isBoss);
     this.bar.setVisible(this.isBoss);
@@ -104,7 +106,7 @@ export class Foe {
     this.teaseLeft -= delta;
     if (this.teaseLeft < 0) this.tease = undefined;
     const shouting = this.shoutLeft > 0;
-    this.shoutText.setVisible(shouting && this.alive);
+    this.shoutText.setVisible(shouting);
     if (!this.awake) {
       this.bush.setAngle(Math.sin(this.clock * 9) * (Math.sin(this.clock * 0.9) > 0.6 ? 4 : 0));
     } else if (this.alive && this.tease && this.mode === 'blocking') {
@@ -149,13 +151,36 @@ export class Foe {
       return false;
     }
     this.scene.tweens.killTweensOf(this.picture);
-    this.puddle.setVisible(false);
+    this.banana.setVisible(false);
     this.hat?.picture.destroy();
     this.hat = undefined;
     this.picture.setTexture(this.look('defeated')).setX(0);
     this.bar.setVisible(false);
-    this.scene.tweens.add({ targets: this.picture, angle: -85, y: -60, duration: 350, ease: 'Bounce.Out' });
+    this.giveUp();
     return true;
+  }
+
+  // Nobody stays lying there: dizzy with stars around the head it gives up and flies into the inventory
+  private giveUp(): void {
+    this.shout(Phaser.Math.RND.pick(t().quest.givesUp), 1500);
+    const stars = Array.from({ length: 5 }, () => this.scene.add.image(0, 0, 'star'));
+    this.stand.add(stars);
+    const spin = { turn: 0 };
+    this.scene.tweens.add({
+      targets: spin, turn: 9, duration: 1000,
+      onUpdate: () => {
+        this.picture.setAngle(Math.sin(spin.turn * 2) * 12).setY(0);
+        stars.forEach((star, i) => star.setPosition(Math.cos(spin.turn + i * 1.257) * 120, -390 + Math.sin(spin.turn + i * 1.257) * 32));
+      },
+      onComplete: () => {
+        this.picture.setVisible(false);
+        this.onLeave?.();
+        stars.forEach((star, i) => {
+          const angle = i * 1.257;
+          this.scene.tweens.add({ targets: star, x: Math.cos(angle) * 230, y: -240 + Math.sin(angle) * 200, angle: 300, alpha: 0, delay: 250, duration: 550, onComplete: () => star.destroy() });
+        });
+      },
+    });
   }
 
   private jumpOut(): void {
@@ -271,7 +296,7 @@ export class Foe {
   private slip(): void {
     this.mode = 'lying';
     this.modeLeft = 1700;
-    this.puddle.setVisible(true);
+    this.banana.setVisible(true);
     this.picture.setTexture(this.look('defeated')).setX(0);
     this.scene.tweens.add({ targets: this.picture, angle: { from: 0, to: 450 }, y: { from: -160, to: -50 }, duration: 420, ease: 'Quad.In' });
     this.shout(t().quest.slip, 1300);
@@ -281,7 +306,7 @@ export class Foe {
   private standUp(): void {
     this.scene.tweens.killTweensOf(this.picture);
     this.picture.setAngle(0);
-    this.puddle.setVisible(false);
+    this.banana.setVisible(false);
     this.mode = 'coming';
     this.modeLeft = LAUGH_EVERY_MS;
   }

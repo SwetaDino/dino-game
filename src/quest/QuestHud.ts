@@ -17,6 +17,8 @@ export class QuestHud {
   private readonly bar: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
   private readonly bone: Phaser.GameObjects.Image;
+  // Already yours, but still on their way to the counter
+  flying = 0;
   private readonly message: Phaser.GameObjects.Text;
   // Below the faces, so nobody's jokes and grimaces are covered
   private readonly plate: Phaser.GameObjects.Graphics;
@@ -128,7 +130,7 @@ export class QuestHud {
     this.bar.clear().fillStyle(0xffffff).fillRoundedRect(125, 50, 400, 50, 16);
     if (share > 0) this.bar.fillStyle(share > 0.3 ? COLORS.grass : COLORS.hp).fillRoundedRect(125, 50, Math.max(32, 400 * share), 50, 16);
     this.bar.lineStyle(6, COLORS.ink).strokeRoundedRect(125, 50, 400, 50, 16);
-    this.count.setText(String(quest.sausages));
+    this.count.setText(String(Math.max(0, quest.sausages - this.flying)));
     this.bone.setVisible(hasBone);
     const loaded = Math.min(1, charge / SUPER.hits);
     this.power.setAlpha(loaded === 1 ? 1 : 0.6);

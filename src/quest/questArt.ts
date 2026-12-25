@@ -329,7 +329,7 @@ export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
     g.fillStyle(0x8d8577).fillEllipse(0, 6, 48, 28).fillStyle(0xc9c1b2).fillEllipse(0, 5, 40, 21).fillStyle(0xe9e3d6).fillEllipse(-7, 1, 13, 6);
   });
   bake(scene, 'mound', 220, 90, 2, (g) => g.fillStyle(0xb9d9ec).fillEllipse(0, 14, 104, 38).fillStyle(0xffffff).fillEllipse(0, 11, 96, 31));
-  bake(scene, 'splash', 160, 70, 2, (g) => g.fillStyle(COLORS.hp).fillEllipse(0, 6, 66, 16).fillCircle(-32, 0, 5).fillCircle(34, 10, 4));
+  bake(scene, 'splash', 160, 70, 2, (g) => g.fillStyle(COLORS.mustard).fillEllipse(0, 6, 66, 16).fillCircle(-32, 0, 5).fillCircle(34, 10, 4));
   bake(scene, 'starfish', 120, 100, 2, (g) => {
     for (const [width, color] of [[17, 0xc9574f], [10, COLORS.hpSoft]]) for (let i = 0; i < 5; i++) marker(g, [[0, 4], [Math.sin(i * 1.257) * 20, 4 - Math.cos(i * 1.257) * 14]], width, color);
   });
