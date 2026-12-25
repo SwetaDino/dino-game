@@ -150,7 +150,6 @@ const liver: Figure = {
     patch(g, [...neck, ...round], SUIT_DARK);
     patch(g, [...neck, ...hem], SUIT);
     for (const x of [-44, -30, -15, 15, 30, 44]) g.fillStyle(SUIT_LIGHT, 0.6).fillRect(x - 1, -44, 2, 134);
-    marker(g, [[0, 98], [0, 138]], 3, COLORS.ink);
     marker(g, curve([-43, -132], [-40, -158], [-22, -166], 10), 7, SHINE);
     // Folds below the clip
     for (const lean of [-2, -1, 0, 1, 2]) marker(g, [[lean * 6, -176], [lean * 11, -160 + Math.abs(lean) * 2]], 3, SKIN_LINE);
