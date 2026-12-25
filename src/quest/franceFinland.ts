@@ -42,7 +42,7 @@ export const FRANCE = {
       },
     },
     // Carries a baguette and will not share it
-    b: { width: 310, body: (g: G) => { drawSausageBody(g); stripes(g); baguette(g, [66, 104], [128, -96]); }, top: (g: G) => drawBeret(g, 4, -112) },
+    b: { width: 310, holds: true, body: (g: G) => { drawSausageBody(g); stripes(g); baguette(g, [66, 104], [128, -96]); }, top: (g: G) => drawBeret(g, 4, -112) },
   } satisfies Record<'s' | 'm' | 'b', Figure>,
 
   // A small bakery with a striped awning
@@ -116,6 +116,7 @@ export const FINLAND = {
     // Straight out of the sauna: towel, felt hat and steam
     m: {
       width: 310,
+      holds: true,
       body: (g: G) => {
         plainBody(g, COLORS.sausage, 0xf9b3bd);
         marker(g, [[-2, 82], [0, 112]], 154, 0x8fa3b5);

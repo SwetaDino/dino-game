@@ -232,46 +232,93 @@ const seppel = (g: G, feather: number): void => {
   marker(g, curve([46, -138], [82, -160], [84, -192]), 7, feather);
 };
 
+// Checked shirt, leather trousers and braces
+function lederhosen(g: G, checks: number): void {
+  marker(g, [[-3, 66], [0, 100]], 134, COLORS.ink);
+  marker(g, [[-3, 66], [0, 100]], 120, 0xffffff);
+  for (const y of [28, 48, 68]) marker(g, [[y < 40 ? -40 : -54, y], [y < 40 ? 36 : 52, y]], 6, checks);
+  for (const x of [-38, -13, 12, 37]) marker(g, [[x, Math.abs(x) > 20 ? 26 : 14], [x, 84]], 6, checks);
+  g.fillStyle(COLORS.ink).fillRoundedRect(-72, 78, 144, 96, { tl: 6, tr: 6, bl: 54, br: 54 });
+  g.fillStyle(WOOD).fillRoundedRect(-64, 86, 128, 80, { tl: 2, tr: 2, bl: 47, br: 47 });
+  // The flap with two buttons
+  marker(g, curve([-32, 92], [0, 142], [32, 92]), 5, 0x6b4428);
+  for (const side of [-1, 1]) {
+    marker(g, [[side * 38, 92], [side * 44, 18]], 17, COLORS.ink);
+    marker(g, [[side * 38, 92], [side * 44, 18]], 8, FELT);
+    g.fillStyle(COLORS.mustard).fillCircle(side * 38, 94, 7);
+  }
+  marker(g, [[-40, 54], [40, 54]], 21, COLORS.ink);
+  marker(g, [[-40, 54], [40, 54]], 12, FELT);
+  g.fillStyle(0xffffff);
+  for (let i = 0; i < 6; i++) g.fillCircle(Math.cos(i * 1.047) * 8, 54 + Math.sin(i * 1.047) * 8, 5);
+  g.fillStyle(COLORS.mustard).fillCircle(0, 54, 5);
+}
+
+const heart = (g: G, x: number, y: number, r: number, color: number): void => {
+  g.fillStyle(color).fillCircle(x - r * 0.9, y, r).fillCircle(x + r * 0.9, y, r).fillTriangle(x - r * 1.8, y + r * 0.42, x + r * 1.8, y + r * 0.42, x, y + r * 2.3);
+};
+
+// Dressed up for the big folk festival
 const GERMAN: Record<Kind, Figure> = {
-  // Bratwurst from the grill
+  // Bratwurst from the grill in leather trousers
   s: {
     width: 310,
     body: (g) => {
       plainBody(g, 0x8f5427, 0xdf9f60);
-      for (const y of [40, 68, 96]) marker(g, [[-34, y + 8], [30, y - 8]], 9, 0x9c5f30);
+      lederhosen(g, COLORS.hp);
     },
-    face: [0, -6, 1],
+    face: [0, -30, 1],
     top: (g) => seppel(g, 0xffffff),
   },
-  // The white one from Bavaria with a pretzel around the neck
+  // The white one from Bavaria in a dirndl, with plaits and a pretzel
   m: {
     width: 310,
     body: (g) => {
+      for (const side of [-1, 1]) for (const y of [-52, -26, 0]) oval(g, side * 82, y, 25, 26, 0xf2c14e, COLORS.ink, 5);
       plainBody(g, 0x9aa0a0, 0xf8f5ea, 14);
-      for (const [x, y] of [[-38, -96], [30, -106], [-44, 118], [40, 112], [2, 130]]) marker(g, [[x, y], [x + 7, y + 4]], 6, 0x7fa860);
-      marker(g, curve([-58, 20], [0, 48], [58, 20]), 8, 0x4f86c9);
+      for (const side of [-1, 1]) oval(g, side * 70, 20, 44, 38, 0xffffff, COLORS.ink, 6);
+      filled(g, [[-68, 14], [68, 14], [64, 80], [-64, 80]], 0xc23a5a);
+      filled(g, [[-66, 78], [66, 78], [116, 174], [-116, 174]], 0x4f86c9);
+      filled(g, [[-34, 80], [34, 80], [54, 167], [-54, 167]], 0xffd3df, COLORS.ink, 6);
+      for (const [x, y] of [[-90, 158], [90, 158], [-76, 126], [76, 126]]) g.fillStyle(0xffffff).fillCircle(x, y, 6);
       g.save();
-      g.translateCanvas(0, 72);
-      g.scaleCanvas(0.62, 0.62);
+      g.translateCanvas(0, 48);
+      g.scaleCanvas(0.52, 0.52);
       pretzel(g);
       g.restore();
     },
-    face: [0, -30, 1],
+    face: [0, -34, 1],
+    top: (g) => {
+      // A wreath of flowers
+      marker(g, curve([-66, -106], [2, -136], [74, -106]), 19, FELT);
+      [[-62, -108], [-32, -120], [2, -124], [38, -120], [70, -108]].forEach(([x, y], i) => {
+        g.fillStyle([0xffffff, 0xe8628f, COLORS.mustard][i % 3]);
+        for (let petal = 0; petal < 5; petal++) g.fillCircle(x + Math.cos(petal * 1.257) * 10, y + Math.sin(petal * 1.257) * 10, 8);
+        g.fillStyle(i % 3 === 2 ? 0xffffff : COLORS.mustard).fillCircle(x, y, 6);
+      });
+    },
   },
-  // Currywurst: sauce like a hairdo and a little fork
+  // Currywurst: sauce like a hairdo, a little fork and a gingerbread heart
   b: {
     width: 310,
+    holds: true,
     body: (g) => {
       plainBody(g, 0x8f5427, 0xc98048, 12);
-      for (const y of [36, 70, 104]) marker(g, curve([-66, y - 6], [0, y + 10], [68, y - 6]), 6, 0x8f5427);
+      lederhosen(g, 0x4f86c9);
+      marker(g, curve([-52, 14], [-30, 70], [0, 84]), 7, COLORS.hp);
+      marker(g, curve([52, 14], [30, 70], [0, 84]), 7, COLORS.hp);
+      heart(g, 0, 88, 25, COLORS.ink);
+      heart(g, 0, 88, 20, 0xb0692f);
+      heart(g, 0, 90, 14, 0xffffff);
+      heart(g, 0, 91, 10, 0xe8628f);
       marker(g, [[116, 70], [126, -30]], 13, COLORS.ink);
       marker(g, [[116, 70], [126, -30]], 6, COLORS.bun);
       for (const x of [114, 128, 142]) marker(g, [[126, -34], [x, -66]], 7, COLORS.bun);
     },
-    face: [0, -8, 1],
+    face: [0, -30, 1],
     top: (g) => {
       g.fillStyle(0xd98a14).fillEllipse(4, -132, 150, 70);
-      for (const [x, y] of [[-58, -98], [-20, -86], [24, -84], [62, -100]]) marker(g, [[x, -126], [x, y]], 30, 0xd98a14);
+      for (const [x, y] of [[-58, -98], [-20, -92], [24, -90], [62, -100]]) marker(g, [[x, -126], [x, y]], 30, 0xd98a14);
       g.fillStyle(0xf5b52e).fillEllipse(4, -136, 128, 50);
       for (const [x, y] of [[-34, -138], [-8, -148], [22, -132], [44, -144], [4, -126]]) g.fillStyle(0xb8661a).fillCircle(x, y, 5);
     },

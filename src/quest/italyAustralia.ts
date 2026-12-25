@@ -1,4 +1,5 @@
 import { curve, drawSausageBody, marker, type G, type Point } from '../draw';
+import { drawLimbs } from '../pose';
 import { COLORS } from '../theme';
 import { eyes, filled, NIGHT, oval, plainBody, type Figure } from './figures';
 
@@ -236,10 +237,11 @@ function kangaroo(g: G): void {
 }
 
 const paws = (g: G): void => {
-  for (const side of [-1, 1]) {
-    marker(g, curve([side * 62, -22], [side * 116, -4], [side * 102, 40]), 27, FUR_LINE);
-    marker(g, curve([side * 62, -22], [side * 116, -4], [side * 102, 40]), 14, FUR);
-  }
+  const arm = (side: number): Point[] => curve([side * 62, -22], [side * 116, -4], [side * 102, 40]);
+  drawLimbs(g, { arms: [arm(-1), arm(1)], legs: [[], []] }, (to, points) => {
+    marker(to, points, 27, FUR_LINE);
+    marker(to, points, 14, FUR);
+  });
 };
 
 const shed = (g: G): void => {

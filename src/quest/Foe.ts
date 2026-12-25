@@ -4,6 +4,7 @@ import { t } from '../texts';
 import { COLORS, FONT } from '../theme';
 import type { Boss, Level, Theme } from './level';
 import type { Maze, Spot } from './Maze';
+import { MOVES } from './moves';
 import type { Place, QuestView } from './QuestView';
 import { turnWorld } from './turnWorld';
 
@@ -16,9 +17,13 @@ const VANISH_CHANCE = 0.35;
 export type FoeKind = 's' | 'm' | 'b' | 'K';
 type Mode = 'hiding' | 'coming' | 'blocking' | 'running' | 'lying' | 'fetching' | 'dancing';
 
-type Tease = 'tongue' | 'silly' | 'back';
-const TEASES: Tease[] = ['tongue', 'silly', 'back'];
+// 'act' is the special dance of each place
+type Tease = 'tongue' | 'silly' | 'back' | 'act';
+const TEASES: Tease[] = ['tongue', 'silly', 'back', 'act', 'act', 'act', 'act'];
 const TEASE_MS = 2300;
+const ACT_MS = 3800;
+// It takes a step back to dance, so its legs can be seen too
+const STAGE = 1.65;
 
 const BAR_Y = -430;
 
@@ -61,6 +66,8 @@ export class Foe {
   // How many are still inside the wooden doll, and how big this one is
   private inside = 3;
   private size = 1;
+  // Wears something high on its head
+  private readonly tall: boolean;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -79,6 +86,7 @@ export class Foe {
     this.hp = maxHp;
     this.picture = scene.add.image(0, 0, this.look('angry')).setOrigin(0.5, 0.96);
     // The feet stay on the ground when the picture is taller because of a hat
+    this.tall = this.picture.width === 310 && this.picture.height > 405;
     if (this.picture.width === 310) this.picture.setOrigin(0.5, 0.5 + 186 / this.picture.height);
     this.bush = scene.add.image(0, 0, scene.textures.exists(`hide-${theme}`) ? `hide-${theme}` : 'bush').setOrigin(0.5, 0.9);
     this.barFill = scene.add.graphics();
@@ -131,7 +139,8 @@ export class Foe {
     this.shoutLeft -= delta;
     this.shake = Math.max(0, this.shake - delta);
     this.teaseLeft -= delta;
-    if (this.teaseLeft < 0) this.tease = undefined;
+    if (this.tease && this.teaseLeft < 0) this.endTease();
+    this.picture.setScale(1).setFlipX(false);
     const shouting = this.shoutLeft > 0;
     this.shoutText.setVisible(shouting);
     if (!this.awake) {
@@ -163,7 +172,7 @@ export class Foe {
     const top = this.shoutText.visible ? this.shoutText.y + (this.shoutText.height / 2 - 4) * scale : (60 - this.stand.y) / size;
     let barY = Math.max(BAR_Y, top + 66 * barScale);
     // The sign on the doctor's cap stays free, then the HP moves down to the belly
-    if (barY > BAR_Y + 20 && this.picture.width === 310 && this.picture.height > 405) barY = -115;
+    if (this.tall && (barY > BAR_Y + 20 || this.tease === 'act')) barY = -115;
     this.bar.setScale(barScale).setY(barY).setVisible(this.alive && this.away <= 0 && (this.awake || this.isBoss));
     if (this.hat) view.place(this.hat.picture, this.hat, 2.4);
   }
@@ -257,9 +266,9 @@ export class Foe {
   }
 
   private startTease(others: Foe[]): void {
-    const tease = Phaser.Math.RND.pick(TEASES);
+    const tease = Phaser.Math.RND.pick(TEASES.filter((one) => one !== 'act' || this.canAct));
     this.join(tease);
-    this.shout(this.isBoss ? t().quest.bosses[this.figure as Boss].tease : Phaser.Math.RND.pick((this.isDoctor ? t().quest.doctorWords : t().quest).teases[tease]), TEASE_MS);
+    this.shout(this.isBoss ? t().quest.bosses[this.figure as Boss].tease : Phaser.Math.RND.pick(this.wordsFor(tease)), tease === 'act' ? 2600 : TEASE_MS);
     sounds.tease(this.isBoss);
     // Friends dance along
     for (const other of others) if (other !== this && other.alive && other.mode === 'blocking') other.join(tease);
@@ -267,12 +276,40 @@ export class Foe {
 
   private join(tease: Tease): void {
     this.hasTeased = true;
-    this.tease = tease;
-    this.teaseLeft = TEASE_MS;
-    this.modeLeft = TEASE_MS + LAUGH_EVERY_MS * Math.random();
+    this.tease = tease === 'act' && !this.canAct ? 'silly' : tease;
+    this.teaseLeft = tease === 'act' ? ACT_MS : TEASE_MS;
+    this.modeLeft = this.teaseLeft + LAUGH_EVERY_MS * Math.random();
+  }
+
+  private get canAct(): boolean {
+    return this.scene.textures.exists(`${this.figure}-act0`);
+  }
+
+  private wordsFor(tease: Tease): string[] {
+    const { doctorWords, teases, acts } = t().quest;
+    if (tease === 'act') return this.isDoctor ? doctorWords.act : acts[this.theme ?? 'jungle'];
+    return (this.isDoctor ? doctorWords : { teases }).teases[tease];
+  }
+
+  // Too much karate is bad for the back
+  private endTease(): void {
+    const tired = this.tease === 'act' && this.isNinja && this.mode === 'blocking' && Math.random() < 0.5;
+    this.tease = undefined;
+    if (!tired) return;
+    this.slip();
+    this.shout(Phaser.Math.RND.pick(t().quest.karateFails), 1700);
+  }
+
+  private showAct(): void {
+    const { frame, flip, x, y, angle, wide } = MOVES[this.theme ?? 'jungle'].motion((ACT_MS - this.teaseLeft) / 1000);
+    this.picture.setTexture(`${this.figure}-act${frame}`).setFlipX(flip).setX(x).setY(y).setAngle(angle).setScale(wide, 1);
   }
 
   private showTease(tease: Tease): void {
+    if (tease === 'act') {
+      this.showAct();
+      return;
+    }
     const beat = this.clock * 8;
     this.picture.setTexture(this.look(tease));
     if (tease === 'back') this.picture.setX(Math.sin(beat * 2.2) * 34).setAngle(Math.sin(beat * 2.2) * 9).setY(0);
@@ -304,7 +341,9 @@ export class Foe {
     const toYou = Math.atan2(you.y - this.y, you.x - this.x);
     const stop = this.isBoss ? 1.4 : 1.05;
     this.modeLeft -= delta;
-    if (this.mode === 'coming' || this.mode === 'blocking') {
+    if (this.tease === 'act' && this.mode === 'blocking') {
+      if (distance < STAGE) maze.walk(this, -Math.cos(toYou) * step, -Math.sin(toYou) * step, 0.25);
+    } else if (this.mode === 'coming' || this.mode === 'blocking') {
       if (distance > stop + (this.mode === 'blocking' ? 0.25 : 0)) {
         this.mode = 'coming';
         const angle = toYou + Math.sin(this.clock * 1.7) * 0.4;
@@ -475,7 +514,7 @@ export class Foe {
     sounds.crack();
   }
 
-  private look(mood: 'angry' | 'laugh' | 'defeated' | Tease): string {
+  private look(mood: 'angry' | 'laugh' | 'defeated' | Exclude<Tease, 'act'>): string {
     return `${this.figure}${this.mode === 'fetching' && this.hat ? '-bald' : ''}-${mood}`;
   }
 

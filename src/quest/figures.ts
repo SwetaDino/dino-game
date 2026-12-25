@@ -1,18 +1,20 @@
 import * as Phaser from 'phaser';
 import { curve, marker, type G, type Point } from '../draw';
+import { drawLimbs } from '../pose';
 import { COLORS } from '../theme';
 
-// `height` is only for hats that need more room above
-export interface Figure { width: number; height?: number; body: (g: G) => void; face?: [number, number, number]; top?: (g: G) => void; topIsFace?: boolean }
+// `height` is only for hats that need more room above, `holds` means that the right hand carries something
+export interface Figure { width: number; height?: number; body: (g: G) => void; face?: [number, number, number]; top?: (g: G) => void; topIsFace?: boolean; holds?: boolean }
 
 export const bodyLine = curve([2, -90], [-6, 0], [0, 100], 30);
 
 // `thick` makes it wider
 export function plainBody(g: G, line = COLORS.sausage, fill = COLORS.sausageFill, thick = 0): void {
-  marker(g, [[-28, 110], [-30, 180]], 20, line);
-  marker(g, [[30, 110], [32, 180]], 20, line);
-  marker(g, curve([-60, 5], [-140, 0], [-112, 70]), 18, line);
-  marker(g, curve([60, 5], [140, 0], [112, 70]), 18, line);
+  const usual = {
+    legs: [[[-28, 110], [-30, 180]], [[30, 110], [32, 180]]] as [Point[], Point[]],
+    arms: [curve([-60, 5], [-140, 0], [-112, 70]), curve([60, 5], [140, 0], [112, 70])] as [Point[], Point[]],
+  };
+  drawLimbs(g, usual, (to, points) => marker(to, points, 19, line));
   marker(g, bodyLine, 140 + thick, line);
   marker(g, bodyLine, 118 + thick, fill);
 }

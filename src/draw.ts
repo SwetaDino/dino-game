@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { drawLimbs } from './pose';
 import { COLORS } from './theme';
 
 export type G = Phaser.GameObjects.Graphics;
@@ -33,10 +34,11 @@ export function curve(a: Point, control: Point, b: Point, steps = 16): Point[] {
 export function drawSausageBody(g: G): void {
   const c = COLORS.sausage;
   // Legs and arms
-  marker(g, [[-12, 120], [-14, 180]], 16, c);
-  marker(g, [[24, 120], [26, 180]], 16, c);
-  marker(g, curve([-55, 5], [-115, 15], [-80, 65]), 14, c);
-  marker(g, curve([50, 5], [110, 0], [100, 65]), 14, c);
+  const usual = {
+    legs: [[[-12, 120], [-14, 180]], [[24, 120], [26, 180]]] as [Point[], Point[]],
+    arms: [curve([-55, 5], [-115, 15], [-80, 65]), curve([50, 5], [110, 0], [100, 65])] as [Point[], Point[]],
+  };
+  drawLimbs(g, usual, (to, points) => marker(to, points, 15, c));
   // Tied end on top
   marker(g, [[2, -130], [-32, -178], [-4, -162], [16, -186], [30, -162], [56, -174], [22, -130]], 12, c);
   // Curved body: a wide line with a smaller, lighter one on top

@@ -3,16 +3,19 @@ import {
   curve, drawBeret, drawCrown, drawFrenchdogBody, drawKnightBody, drawMoustache, drawSausageBody, drawSausageFace, drawXxlBody, marker, type G, type Mood, type Point,
 } from '../draw';
 import { bake, bakeTree, prepareFigures } from '../objects/islandArt';
+import { withPose } from '../pose';
 import { COLORS } from '../theme';
 import { bodyLine, plainBody, type Figure } from './figures';
 import type { Boss, Theme } from './level';
+import { MOVES } from './moves';
 import { COUNTRY_SAUSAGES, isCountry, prepareCountryArt, TOUR_BALD, TOUR_BOSSES, TOUR_HATS, TOUR_PLANTS, TOUR_SMALL, TOUR_THINGS, type Country } from './tourArt';
 
 type Look = Mood | 'back';
 const LOOKS: Look[] = ['angry', 'laugh', 'defeated', 'tongue', 'silly', 'back'];
 
 // Body, face and everything in front of the face as one picture for each mood
-function bakeFigure(scene: Phaser.Scene, key: string, { width, height = width === 310 ? 405 : 480, body, face = [0, 0, 1], top, topIsFace }: Figure, looks = LOOKS): void {
+function bakeFigure(scene: Phaser.Scene, key: string, figure: Figure, looks = LOOKS): void {
+  const { width, height = width === 310 ? 405 : 480, body, top, topIsFace } = figure;
   for (const mood of looks) {
     bake(scene, `${key}-${mood}`, width, height, 1, (g) => {
       body(g);
@@ -21,19 +24,35 @@ function bakeFigure(scene: Phaser.Scene, key: string, { width, height = width ==
         marker(g, curve([-40, 78], [-22, 108], [-2, 82]), 8, COLORS.sausage);
         marker(g, curve([-2, 82], [18, 108], [38, 78]), 8, COLORS.sausage);
         if (!topIsFace) top?.(g);
-        return;
-      }
-      const front = scene.make.graphics({}, false);
-      drawSausageFace(front, mood);
-      g.save();
-      g.translateCanvas(face[0], face[1]);
-      g.scaleCanvas(face[2], face[2]);
-      g.commandBuffer.push(...front.commandBuffer);
-      g.restore();
-      front.destroy();
-      top?.(g);
+      } else addFace(scene, g, figure, mood);
     });
   }
+}
+
+function addFace(scene: Phaser.Scene, g: G, { face = [0, 0, 1], top }: Figure, mood: Mood): void {
+  const front = scene.make.graphics({}, false);
+  drawSausageFace(front, mood);
+  g.save();
+  g.translateCanvas(face[0], face[1]);
+  g.scaleCanvas(face[2], face[2]);
+  g.commandBuffer.push(...front.commandBuffer);
+  g.restore();
+  front.destroy();
+  top?.(g);
+}
+
+// The two pictures for the dance of this place. They are wider, for legs that fly out.
+function bakeMoves(scene: Phaser.Scene, key: string, figure: Figure, theme: Theme): void {
+  const { poses, mood } = MOVES[theme];
+  poses.forEach((pose, i) => {
+    bake(scene, `${key}-act${i}`, 420, figure.height ?? 405, 1, (g) => {
+      g.translateCanvas(0, pose.drop ?? 0);
+      withPose(g, pose, figure.holds ?? false, () => {
+        figure.body(g);
+        addFace(scene, g, figure, mood);
+      });
+    });
+  });
 }
 
 // ---- What the sausages wear in each place
@@ -389,9 +408,17 @@ export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
   prepareFigures(scene);
   if (isCountry(theme)) {
     // Small, middle and big ones look different here
-    for (const kind of ['s', 'm', 'b'] as const) bakeFigure(scene, `sausage-${theme}-${kind}`, COUNTRY_SAUSAGES[theme][kind]);
+    for (const kind of ['s', 'm', 'b'] as const) {
+      const figure = COUNTRY_SAUSAGES[theme][kind];
+      bakeFigure(scene, `sausage-${theme}-${kind}`, figure);
+      bakeMoves(scene, `sausage-${theme}-${kind}`, figure, theme);
+    }
     prepareCountryArt(scene, theme);
-  } else bakeFigure(scene, `sausage-${theme}`, { width: 310, body: drawSausageBody, top: CLOTHES[theme] });
+  } else {
+    const figure = { width: 310, body: drawSausageBody, top: CLOTHES[theme] };
+    bakeFigure(scene, `sausage-${theme}`, figure);
+    bakeMoves(scene, `sausage-${theme}`, figure, theme);
+  }
   bake(scene, 'puff', 120, 120, 1, (g) => g.fillStyle(0xc9d1da).fillCircle(0, 0, 56).fillStyle(0xffffff).fillCircle(-4, -6, 46));
   bakeTree(scene, 'tree-big', 2);
   preparePlant(scene, theme);
