@@ -105,28 +105,37 @@ export function drawKnightBody(g: G): void {
   marker(g, [[-72, -98], [76, -98]], 9, 0xe3e8ed);
 }
 
-// The second boss: a sausage deep inside a baguette, with beret, moustache and scarf
+// A real French hot dog: the sausage sticks in a long closed baguette, with sauce around the opening
 export function drawFrenchdogBody(g: G, withBeret = true): void {
   const c = COLORS.sausage;
-  marker(g, [[-30, 130], [-34, 180]], 20, c);
-  marker(g, [[30, 130], [34, 180]], 20, c);
-  marker(g, curve([-84, 40], [-150, 30], [-118, -30]), 18, c);
-  marker(g, curve([84, 40], [150, 60], [112, 100]), 18, c);
+  marker(g, [[-28, 140], [-32, 180]], 20, c);
+  marker(g, [[28, 140], [32, 180]], 20, c);
+  marker(g, curve([-64, 30], [-134, 26], [-108, -36]), 18, c);
+  marker(g, curve([64, 30], [134, 50], [102, 96]), 18, c);
   // The sausage looks out at the top
-  const spine = curve([4, -120], [-4, -60], [0, 20], 20);
-  marker(g, spine, 126, c);
-  marker(g, spine, 104, COLORS.sausageFill);
-  // Baguette with cuts
-  const bread = curve([0, 40], [-8, 70], [0, 100], 16);
-  marker(g, bread, 184, COLORS.bunLine);
-  marker(g, bread, 162, COLORS.bun);
-  for (const y of [66, 104, 142]) marker(g, curve([-44, y + 14], [0, y - 16], [46, y - 12]), 13, 0xfff3d6);
-  // Striped scarf
-  marker(g, curve([-72, 14], [0, 44], [72, 14]), 34, COLORS.ink);
-  marker(g, curve([-72, 14], [0, 44], [72, 14]), 24, 0xffffff);
-  for (const x of [-48, -16, 16, 48]) marker(g, [[x, 16 + (1 - Math.abs(x) / 72) * 6], [x, 36 + (1 - Math.abs(x) / 72) * 6]], 11, COLORS.hp);
-  if (withBeret) drawBeret(g, -10, -166);
-  else for (const lean of [-16, 0, 16]) marker(g, curve([lean / 2, -178], [lean, -196], [lean * 1.8, -204]), 7, COLORS.ink);
+  marker(g, [[0, -136], [0, 0]], 108, c);
+  marker(g, [[0, -136], [0, 0]], 88, COLORS.sausageFill);
+  // The long baguette
+  g.fillStyle(COLORS.bunLine).fillRoundedRect(-75, -46, 150, 212, { tl: 34, tr: 34, bl: 66, br: 66 });
+  g.fillStyle(COLORS.bun).fillRoundedRect(-65, -36, 130, 192, { tl: 26, tr: 26, bl: 57, br: 57 });
+  marker(g, [[-48, 0], [-48, 96]], 13, 0xf6d49a);
+  // Slanted lines from the grill, they meet in the middle
+  for (let y = 2; y <= 126; y += 20) {
+    for (const side of [-1, 1]) {
+      const reach = y > 100 ? 40 : 54;
+      marker(g, curve([side * reach, y - 12], [side * 28, y - 2], [side * 5, y + 10], 10), 6, 0xcb8d48);
+    }
+  }
+  // Sauce runs over the edge
+  const sauce = 0xf0793a;
+  const edge = curve([-54, -42], [0, -20], [54, -42]);
+  marker(g, edge, 32, 0xb9531f);
+  for (const [x, y] of [[-40, -8], [-6, 12], [34, -4]]) marker(g, [[x, -30], [x, y]], 24, 0xb9531f);
+  marker(g, edge, 21, sauce);
+  for (const [x, y] of [[-40, -8], [-6, 12], [34, -4]]) marker(g, [[x, -30], [x, y]], 13, sauce);
+  marker(g, curve([-44, -42], [-26, -34], [-8, -33]), 5, 0xffc08f);
+  if (withBeret) drawBeret(g, -8, -184);
+  else for (const lean of [-16, 0, 16]) marker(g, curve([lean / 2, -186], [lean, -204], [lean * 1.8, -212]), 7, COLORS.ink);
 }
 
 export function drawBeret(g: G, x = 0, y = 0): void {

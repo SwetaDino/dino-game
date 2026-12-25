@@ -135,7 +135,7 @@ const frost: Figure = {
 
 const BOSSES: Record<Boss, Figure> = {
   tarzan,
-  frenchdog: { width: 440, body: (g) => drawFrenchdogBody(g), face: [2, -62, 1], top: drawMoustache, topIsFace: true },
+  frenchdog: { width: 440, body: (g) => drawFrenchdogBody(g), face: [2, -82, 0.86], ownFace: (g, mood) => { drawSausageFace(g, mood); drawMoustache(g); } },
   octopus: {
     width: 440,
     body: (g) => {
