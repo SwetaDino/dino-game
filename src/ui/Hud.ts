@@ -44,6 +44,7 @@ export class Hud {
     this.tabs = { battle: battleTab, jungle: dinoTab, boss: bossTab, island: islandTab };
 
     this.addMuteButton();
+    if (active === 'island') this.addHelpButton();
 
     const axe = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
     drawAxe(axe, 270, 22);
@@ -113,6 +114,19 @@ export class Hud {
         setMuted(!isMuted());
         draw();
       });
+  }
+
+  // Explains the controls again
+  private addHelpButton(): void {
+    const box = this.scene.add.graphics();
+    box.fillStyle(0xffffff).fillRoundedRect(-50, -50, 100, 100, 20).lineStyle(4, COLORS.ink).strokeRoundedRect(-50, -50, 100, 100, 20);
+    const mark = this.scene.add.text(0, 0, '?', { fontFamily: FONT, fontSize: '72px', color: '#2b2b2b', fontStyle: 'bold' }).setOrigin(0.5);
+    this.scene.add
+      .container(WIDTH - 205, 85, [box, mark])
+      .setDepth(21)
+      .setSize(110, 110)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.scene.scene.start('intro', { help: true }));
   }
 
   private miniSausage(scale: number): Phaser.GameObjects.Container {

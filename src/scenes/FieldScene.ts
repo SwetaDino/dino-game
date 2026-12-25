@@ -21,8 +21,8 @@ export abstract class FieldScene extends Phaser.Scene {
     playMusic(active === 'island' ? 'jungle' : active);
     const before = new Set(this.children.list);
     this.message = this.add
-      .text(1225, 110, '', {
-        fontFamily: FONT, fontSize: '52px', color: '#2b2b2b', align: 'center', wordWrap: { width: 1030 }, stroke: '#ffffff', strokeThickness: 10,
+      .text(1175, 110, '', {
+        fontFamily: FONT, fontSize: '52px', color: '#2b2b2b', align: 'center', wordWrap: { width: 920 }, stroke: '#ffffff', strokeThickness: 10,
       })
       .setOrigin(0.5)
       .setDepth(20);

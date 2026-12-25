@@ -2,6 +2,7 @@
 
 const SONGS = {
   // end: where the song is cut before its quiet ending, in seconds
+  intro: { file: 'jungle.mp3', end: 88.2 },
   jungle: { file: 'jungle.mp3', end: 88.2 },
   battle: { file: 'battle.mp3', end: 88.8 },
   boss: { file: 'boss.mp3', end: 87.4 },

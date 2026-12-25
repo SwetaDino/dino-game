@@ -1,102 +1,298 @@
 import * as Phaser from 'phaser';
-import { drawCrown, drawEgg, drawHeart, drawSausageBody, drawSausageFace, drawStraw, marker } from '../draw';
-import { DinoFigure } from '../objects/dinoRigs';
+import { drawAxe, drawCrown, drawEgg, drawHeart, drawSausageBody, drawSausageFace, drawStraw, marker } from '../draw';
+import { playMusic } from '../music';
+import { fightDemo, tameDemo, walkDemo, type Demo } from '../objects/controlDemos';
+import { Dino } from '../objects/Dino';
 import { sounds } from '../sound';
 import { save, state } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 
 const GROUND_Y = 760;
 
-// The story in four pictures, tap to turn the page
+type Page = () => void;
+
+// Title picture, the story and how to play
 export class IntroScene extends Phaser.Scene {
+  // No pages: the title is shown
+  private pages: Page[] = [];
   private page = 0;
+  private demo?: Demo;
+  // Shows the rest of the text at once, while it is still being written
+  private finishText?: () => void;
+  // What you held before the demo changed it
+  private slot = state.slot;
 
   constructor() {
     super('intro');
   }
 
-  create(): void {
-    this.page = 0;
-    this.showPage();
-    this.input.on('pointerdown', () => {
-      this.page++;
-      if (this.page < 4) {
-        this.showPage();
-        return;
-      }
-      state.introSeen = true;
-      save();
-      this.scene.start('island');
+  create(data: { help?: boolean }): void {
+    this.slot = state.slot;
+    this.pages = [];
+    playMusic('intro');
+    if (data.help) this.open(this.controls());
+    else this.showTitle();
+    this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: unknown[]) => {
+      if (this.pages.length === 0 || over.length > 0) return;
+      if (this.finishText) this.finishText();
+      else this.next();
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.demo = undefined;
+      state.slot = this.slot;
     });
   }
 
-  private showPage(): void {
+  override update(_time: number, delta: number): void {
+    this.demo?.(Math.min(delta, 50));
+  }
+
+  private story(): Page[] {
+    return [() => this.nestAtNight(), () => this.kingSteals(), () => this.eggRollsAway(), () => this.newDay()];
+  }
+
+  private controls(): Page[] {
+    const keys = this.sys.game.device.input.touch ? '' : ' Die Pfeiltasten gehen auch.';
+    return [
+      () => {
+        this.demo = walkDemo(this);
+        this.caption(`Laufen: Halte den Finger dorthin, wo du hinwillst.${keys} Der gelbe Pfeil zeigt dir den Weg!`, true);
+      },
+      () => {
+        this.demo = fightDemo(this);
+        this.caption('Kämpfen: Wähle Axt oder Dino und tippe auf die Würstchen. Nach 8 Treffern leuchtet links die Superkraft!', true);
+      },
+      () => {
+        this.demo = tameDemo(this);
+        this.caption('Zähmen: Wähle die Würstchen und füttere damit wilde Dinos. Dann sind sie deine Freunde!', true, 'Los geht’s!');
+      },
+    ];
+  }
+
+  private open(pages: Page[]): void {
+    this.pages = pages;
+    this.page = 0;
+    this.showPage();
+  }
+
+  private next(): void {
+    this.page++;
+    if (this.page < this.pages.length) this.showPage();
+    else this.play();
+  }
+
+  private play(): void {
+    state.introSeen = true;
+    save();
+    this.scene.start('island');
+  }
+
+  private clear(): void {
+    this.demo = undefined;
+    this.finishText = undefined;
+    state.slot = this.slot;
     this.tweens.killAll();
+    this.time.removeAllEvents();
     this.children.removeAll(true);
-    [() => this.nestAtNight(), () => this.kingSteals(), () => this.eggRollsAway(), () => this.newDay()][this.page]();
+    this.cameras.main.fadeIn(280, 255, 255, 255);
+  }
+
+  private showPage(): void {
+    this.clear();
+    this.pages[this.page]();
+  }
+
+  private showTitle(): void {
+    this.clear();
+    this.background(false);
+    this.chase();
+    this.titleLine('DINOS', 215, 210, '#2f9e3f', 26);
+    this.titleLine('gegen böse Würstchen', 400, 112, '#b5278f', 18);
+    const axe = this.add.graphics({ x: 1560, y: 215 }).setScale(0.75).setAngle(28);
+    drawAxe(axe, 270, 12);
+    this.tweens.add({ targets: axe, angle: 12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const egg = this.egg(345, 225, 1.5);
+    this.tweens.add({ targets: egg, angle: { from: -9, to: 9 }, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+
+    const start = this.button(WIDTH / 2, 900, 'Spielen  ▶', 76, COLORS.dino, () => (state.introSeen ? this.play() : this.open([...this.story(), ...this.controls()])));
+    this.tweens.add({ targets: start, scale: 1.07, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.button(360, 920, 'Geschichte', 46, COLORS.battleTab, () => this.open([...this.story(), ...this.controls()]));
+    this.button(1560, 920, 'Steuerung', 46, COLORS.dinoTab, () => this.open(this.controls()));
+  }
+
+  // Every letter drops in and then bobs in a wave
+  private titleLine(content: string, y: number, size: number, color: string, stroke: number): void {
+    const letters = [...content].map((letter) =>
+      this.add.text(0, 0, letter, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: 'bold', stroke: '#ffffff', strokeThickness: stroke }).setOrigin(0.5).setDepth(5),
+    );
+    const widths = letters.map((letter) => letter.width - stroke);
+    let x = WIDTH / 2 - widths.reduce((sum, width) => sum + width, 0) / 2;
+    letters.forEach((letter, i) => {
+      letter.setPosition(x + widths[i] / 2, -200);
+      x += widths[i];
+      this.tweens.add({
+        targets: letter, y, delay: i * 45, duration: 650, ease: 'Bounce.Out',
+        onComplete: () => this.tweens.add({ targets: letter, y: y - 14, duration: 650, delay: i * 60, yoyo: true, repeat: -1, ease: 'Sine.InOut' }),
+      });
+    });
+  }
+
+  // The dino chases the sausages through the picture, again and again
+  private chase(): void {
+    const dino = new Dino(this, -500, GROUND_Y + 25, 'velociraptor').faceRight();
+    dino.disableInteractive();
+    dino.pose.walk = 1;
+    const runners = [0, 1, 2].map((i) => {
+      const runner = this.sausage('laugh').setPosition(0, GROUND_Y - 110).setScale(0.75 + (i % 2) * 0.12).setDepth(4);
+      this.tweens.add({ targets: runner, y: runner.y - 45, duration: 170 + i * 20, yoyo: true, repeat: -1, ease: 'Sine.Out' });
+      this.tweens.add({ targets: runner, angle: { from: 4, to: 16 }, duration: 190 + i * 20, yoyo: true, repeat: -1 });
+      return runner;
+    });
+    this.tweens.add({
+      targets: dino, x: WIDTH + 300, duration: 6500, repeat: -1, repeatDelay: 500,
+      onUpdate: () => runners.forEach((runner, i) => runner.setX(dino.x + 330 + i * 190)),
+    });
+    this.tweens.add({ targets: dino.pose, jaw: 0.9, duration: 260, yoyo: true, repeat: -1, repeatDelay: 350 });
   }
 
   private nestAtNight(): void {
     this.background(true);
-    this.nest(960, 4);
+    this.nest(960, 4).forEach((egg, i) => {
+      // The eggs breathe in their sleep
+      this.tweens.add({ targets: egg, scaleY: 1.17, scaleX: 1.06, duration: 1100, delay: i * 230, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    });
+    this.time.addEvent({
+      delay: 850, loop: true, startAt: 700,
+      callback: () => {
+        const z = this.add.text(Phaser.Math.Between(820, 1100), 600, 'Z', { fontFamily: FONT, fontSize: '64px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setScale(0.4);
+        this.tweens.add({ targets: z, x: z.x + 90, y: 380, scale: 1.2, angle: 20, alpha: 0, duration: 2300, onComplete: () => z.destroy() });
+      },
+    });
+    this.fireflies();
     this.caption('Es ist Nacht auf der Dino-Insel. Im Nest schlafen vier Dino-Eier.');
   }
 
   private kingSteals(): void {
     this.background(true);
-    this.nest(1150, 4);
-    const king = this.king(-200);
-    this.tweens.add({ targets: king, x: 700, duration: 1300, ease: 'Sine.Out', onComplete: () => sounds.laugh(true) });
-    this.tweens.add({ targets: king, angle: { from: -4, to: 4 }, duration: 160, yoyo: true, repeat: -1 });
+    const eggs = this.nest(1150, 4);
+    const king = this.king(-220);
+    // He sneaks closer step by step, stops and looks around
+    this.tweens.chain({
+      targets: king,
+      tweens: [
+        { x: 120, duration: 650, ease: 'Sine.InOut' },
+        { x: 380, duration: 650, delay: 350, ease: 'Sine.InOut' },
+        { x: 690, duration: 650, delay: 350, ease: 'Sine.InOut', onComplete: () => sounds.laugh(true) },
+      ],
+    });
+    this.tweens.add({ targets: king, angle: { from: -5, to: 5 }, duration: 330, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    eggs.slice(0, 3).forEach((egg, i) => {
+      this.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 70, yoyo: true, repeat: -1, delay: 2400 });
+      this.time.delayedCall(3500 + i * 550, () => {
+        sounds.whoosh();
+        egg.setDepth(3);
+        this.tweens.add({ targets: egg, x: 670 + i * 45, duration: 420 });
+        this.tweens.add({ targets: egg, y: GROUND_Y - 420, duration: 210, yoyo: true, ease: 'Sine.Out', onComplete: () => egg.setY(GROUND_Y - 200) });
+      });
+    });
     this.caption('Da schleicht der böse Wurstkönig heran. Er klaut die Eier!');
   }
 
   private eggRollsAway(): void {
     this.background(true);
     this.nest(420, 0);
-    const king = this.king(900);
+    const king = this.king(800);
     const loot = [-62, 0, 62].map((x, i) => this.egg(x, i === 1 ? 62 : 40, 0.8));
     // He hugs the stolen eggs
     king.add(loot);
-    this.tweens.add({ targets: king, x: 1500, duration: 2200, ease: 'Sine.In' });
-    this.tweens.add({ targets: king, angle: { from: -5, to: 5 }, duration: 120, yoyo: true, repeat: -1 });
-    const egg = this.egg(900, GROUND_Y - 60, 1.1);
-    this.tweens.add({ targets: egg, x: 620, angle: -720, duration: 1900, ease: 'Sine.Out' });
+    this.tweens.add({ targets: king, x: WIDTH + 350, duration: 3300, ease: 'Sine.In' });
+    this.tweens.add({ targets: king, angle: { from: -7, to: 7 }, duration: 130, yoyo: true, repeat: -1 });
+    this.tweens.add({ targets: king, y: king.y - 40, duration: 150, yoyo: true, repeat: -1, ease: 'Sine.Out' });
+    this.time.delayedCall(500, () => sounds.laugh(true));
+    // Dust under his feet
+    this.time.addEvent({
+      delay: 130, repeat: 22,
+      callback: () => {
+        const dust = this.add.graphics({ x: king.x - 60, y: GROUND_Y - 15 });
+        dust.fillStyle(0xd8c9a8, 0.7).fillCircle(0, 0, 26);
+        this.tweens.add({ targets: dust, x: dust.x - 90, y: dust.y - 50, scale: 2, alpha: 0, duration: 650, onComplete: () => dust.destroy() });
+      },
+    });
+    const egg = this.egg(900, GROUND_Y - 330, 1.1);
+    this.tweens.add({ targets: egg, y: GROUND_Y - 60, duration: 700, ease: 'Bounce.Out' });
+    this.tweens.add({ targets: egg, x: 600, angle: -720, duration: 2300, ease: 'Sine.Out' });
+    this.tweens.add({ targets: egg, y: GROUND_Y - 110, duration: 200, delay: 2600, yoyo: true, repeat: -1, repeatDelay: 700, ease: 'Sine.Out' });
     this.caption('Er rennt zu seinen Schlössern. Aber ein Ei rollt heimlich davon!');
   }
 
   private newDay(): void {
     this.background(false);
-    const egg = this.egg(700, GROUND_Y - 65, 1.2);
-    this.tweens.add({ targets: egg, y: egg.y - 90, duration: 280, yoyo: true, repeat: -1, ease: 'Sine.Out' });
-    const friend = new DinoFigure(this, 'microraptor').setPosition(1180, GROUND_Y - 145);
-    this.add.existing(friend);
-    const heart = this.add.graphics({ x: 940, y: 430 });
-    drawHeart(heart);
-    this.tweens.add({ targets: heart, scale: { from: 1.4, to: 2 }, duration: 450, yoyo: true, repeat: -1 });
-    this.caption('Das bist du! Finde Dino-Freunde und hol die Eier zurück!', 'Los geht’s!');
+    const egg = this.egg(-100, GROUND_Y - 65, 1.2);
+    this.tweens.add({ targets: egg, x: 720, duration: 1900, ease: 'Sine.Out' });
+    this.tweens.add({ targets: egg, y: egg.y - 100, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.Out' });
+    this.tweens.add({ targets: egg, angle: { from: -10, to: 10 }, duration: 260, yoyo: true, repeat: -1 });
+    const friend = new Dino(this, WIDTH + 250, GROUND_Y + 15, 'microraptor');
+    friend.disableInteractive();
+    friend.pose.walk = 1;
+    this.tweens.add({
+      targets: friend, x: 1160, duration: 2000, ease: 'Sine.Out',
+      onComplete: () => {
+        friend.pose.walk = 0;
+        friend.showHearts(5);
+        const heart = this.add.graphics({ x: 940, y: 430 }).setScale(0);
+        drawHeart(heart);
+        this.tweens.add({ targets: heart, scale: 1.5, duration: 350, ease: 'Back.Out', onComplete: () => this.tweens.add({ targets: heart, scale: 2, duration: 450, yoyo: true, repeat: -1 }) });
+      },
+    });
+    this.caption('Das bist du! Finde Dino-Freunde und hol die Eier zurück!');
   }
 
   private background(night: boolean): void {
-    const g = this.add.graphics();
-    g.fillStyle(night ? 0x27305c : 0xcfeaf6).fillRect(0, 0, WIDTH, HEIGHT);
+    this.add.graphics().fillStyle(night ? 0x27305c : 0xcfeaf6).fillRect(0, 0, WIDTH, HEIGHT);
     if (night) {
-      g.fillStyle(0xfff3c4).fillCircle(1600, 190, 95);
-      g.fillStyle(0x27305c).fillCircle(1560, 165, 82);
-      g.fillStyle(0xffffff);
-      for (let i = 0; i < 34; i++) g.fillCircle((i * 397) % WIDTH, (i * 173) % 520, 3 + (i % 3) * 1.5);
+      for (let i = 0; i < 34; i++) {
+        const star = this.add.graphics({ x: (i * 397) % WIDTH, y: (i * 173) % 520 });
+        star.fillStyle(0xffffff).fillCircle(0, 0, 3 + (i % 3) * 1.5);
+        this.tweens.add({ targets: star, alpha: 0.2, duration: 700 + (i % 5) * 260, delay: i * 90, yoyo: true, repeat: -1 });
+      }
+      const moon = this.add.graphics();
+      moon.fillStyle(0xfff3c4).fillCircle(1600, 190, 95);
+      moon.fillStyle(0x27305c).fillCircle(1560, 165, 82);
     } else {
-      g.fillStyle(COLORS.mustard).fillCircle(1620, 180, 95);
+      const sun = this.add.graphics({ x: 1720, y: 180 });
+      sun.fillStyle(COLORS.mustard).fillCircle(0, 0, 80);
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2;
+        marker(sun, [[Math.cos(angle) * 100, Math.sin(angle) * 100], [Math.cos(angle) * 130, Math.sin(angle) * 130]], 13, COLORS.mustard);
+      }
+      this.tweens.add({ targets: sun, angle: 360, duration: 40000, repeat: -1 });
     }
+    for (const [x, y, size, seconds] of [[200, 130, 1, 60], [900, 90, 0.8, 75], [1400, 330, 1.1, 50]]) {
+      const cloud = this.add.graphics({ x, y }).setScale(size);
+      cloud.fillStyle(night ? 0x4a5590 : 0xffffff, night ? 0.6 : 0.95);
+      for (const [cx, cy, r] of [[-60, 0, 38], [-15, -20, 50], [40, -6, 42], [80, 6, 28]]) cloud.fillCircle(cx, cy, r);
+      this.tweens.add({ targets: cloud, x: x + 400, duration: seconds * 1000, yoyo: true, repeat: -1 });
+    }
+    const g = this.add.graphics();
     g.fillStyle(night ? 0x3c5a55 : COLORS.leaf);
     for (let x = 0; x <= WIDTH; x += 170) g.fillCircle(x, GROUND_Y, 110 + ((x / 170) % 3) * 30);
     g.fillStyle(night ? 0x4d7466 : COLORS.grassFill).fillRect(0, GROUND_Y - 20, WIDTH, HEIGHT);
     marker(g, [[0, GROUND_Y - 20], [WIDTH, GROUND_Y - 20]], 8, night ? 0x36564b : COLORS.grass);
   }
 
-  private nest(x: number, eggs: number): void {
-    for (let i = 0; i < eggs; i++) this.egg(x + (i - (eggs - 1) / 2) * 98, GROUND_Y - 75, 1.1);
+  private fireflies(): void {
+    for (let i = 0; i < 9; i++) {
+      const fly = this.add.graphics({ x: 200 + i * 190, y: 520 + ((i * 83) % 200) });
+      fly.fillStyle(0xfff3a0, 0.3).fillCircle(0, 0, 15).fillStyle(0xfff3a0).fillCircle(0, 0, 6);
+      this.tweens.add({ targets: fly, x: fly.x + 110, duration: 2300 + i * 210, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      this.tweens.add({ targets: fly, y: fly.y - 70, alpha: 0.3, duration: 1300 + i * 170, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
+  }
+
+  private nest(x: number, eggs: number): Phaser.GameObjects.Graphics[] {
+    const all = Array.from({ length: eggs }, (_, i) => this.egg(x + (i - (eggs - 1) / 2) * 98, GROUND_Y - 75, 1.1));
     drawStraw(this.add.graphics({ x, y: GROUND_Y - 40 }).setScale(2.9, 1.7));
+    return all;
   }
 
   private egg(x: number, y: number, scale: number): Phaser.GameObjects.Graphics {
@@ -105,26 +301,71 @@ export class IntroScene extends Phaser.Scene {
     return egg;
   }
 
-  private king(x: number): Phaser.GameObjects.Container {
-    const cape = this.add.graphics();
-    cape.fillStyle(COLORS.hp).fillTriangle(0, -110, -150, 160, 130, 160);
+  private sausage(mood: 'angry' | 'laugh'): Phaser.GameObjects.Container {
     const body = this.add.graphics();
     drawSausageBody(body);
     const face = this.add.graphics();
-    drawSausageFace(face, 'laugh');
-    const crown = this.add.graphics();
-    drawCrown(crown);
-    return this.add.container(x, GROUND_Y - 270, [cape, body, face, crown]).setScale(1.45);
+    drawSausageFace(face, mood);
+    return this.add.container(0, 0, [body, face]);
   }
 
-  private caption(text: string, button = 'Tippen zum Weiterlesen'): void {
+  private king(x: number): Phaser.GameObjects.Container {
+    const cape = this.add.graphics();
+    cape.fillStyle(COLORS.hp).fillTriangle(0, -110, -150, 160, 130, 160);
+    // The cape flutters
+    this.tweens.add({ targets: cape, scaleX: 1.18, duration: 240, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const crown = this.add.graphics();
+    drawCrown(crown);
+    const king = this.sausage('laugh').setPosition(x, GROUND_Y - 270).setScale(1.45);
+    return king.addAt(cape, 0).add(crown);
+  }
+
+  private button(x: number, y: number, label: string, size: number, color: number, onTap: () => void): Phaser.GameObjects.Container {
+    const text = this.add.text(0, 0, label, { fontFamily: FONT, fontSize: `${size}px`, color: '#ffffff', fontStyle: 'bold', stroke: '#2b2b2b', strokeThickness: 8 }).setOrigin(0.5);
+    const [width, height] = [text.width + size * 1.4, size * 2];
     const box = this.add.graphics();
-    box.fillStyle(0xffffff).fillRoundedRect(160, 840, 1600, 200, 36);
-    box.lineStyle(7, COLORS.ink).strokeRoundedRect(160, 840, 1600, 200, 36);
-    this.add
-      .text(WIDTH / 2, 915, text, { fontFamily: FONT, fontSize: '46px', color: '#2b2b2b', align: 'center', wordWrap: { width: 1520 } })
-      .setOrigin(0.5);
-    const next = this.add.text(WIDTH / 2, 1002, `${button}  ▶`, { fontFamily: FONT, fontSize: '34px', color: '#2f9e3f', fontStyle: 'bold' }).setOrigin(0.5);
-    this.tweens.add({ targets: next, alpha: { from: 1, to: 0.4 }, duration: 700, yoyo: true, repeat: -1 });
+    box.fillStyle(color).fillRoundedRect(-width / 2, -height / 2, width, height, size * 0.7);
+    box.lineStyle(8, COLORS.ink).strokeRoundedRect(-width / 2, -height / 2, width, height, size * 0.7);
+    return this.add.container(x, y, [box, text]).setDepth(32).setSize(width, height).setInteractive({ useHandCursor: true }).on('pointerdown', onTap);
+  }
+
+  // The story is told at the bottom, the explanations at the top, because the buttons are at the bottom
+  private caption(content: string, atTop = false, button = 'Weiter'): void {
+    const top = atTop ? 35 : 840;
+    const box = this.add.graphics().setDepth(31);
+    box.fillStyle(0xffffff).fillRoundedRect(160, top, 1600, 205, 36);
+    box.lineStyle(7, COLORS.ink).strokeRoundedRect(160, top, 1600, 205, 36);
+    const text = this.add
+      .text(WIDTH / 2, top + 78, content, { fontFamily: FONT, fontSize: '46px', color: '#2b2b2b', wordWrap: { width: 1520 } })
+      .setOrigin(0, 0.5)
+      .setDepth(32);
+    text.x -= text.width / 2;
+    const next = this.add
+      .text(WIDTH / 2, top + 170, `${button}  ▶`, { fontFamily: FONT, fontSize: '38px', color: '#2f9e3f', fontStyle: 'bold' })
+      .setOrigin(0.5)
+      .setDepth(32)
+      .setVisible(false);
+
+    // Line breaks are fixed before writing, so no word jumps to the next line
+    const whole = text.getWrappedText(content).join('\n');
+    const height = text.height;
+    text.setOrigin(0, 0).setY(top + 78 - height / 2).setText('');
+    let letters = 0;
+    const finish = (): void => {
+      typing.remove();
+      text.setText(whole);
+      this.finishText = undefined;
+      next.setVisible(true);
+      this.tweens.add({ targets: next, alpha: { from: 1, to: 0.4 }, duration: 700, yoyo: true, repeat: -1 });
+    };
+    const typing = this.time.addEvent({
+      delay: 32, loop: true,
+      callback: () => {
+        text.setText(whole.slice(0, ++letters));
+        if (letters >= whole.length) finish();
+      },
+    });
+    this.finishText = finish;
+    if (!atTop) this.button(1730, 80, 'Überspringen', 34, COLORS.hpSoft, () => (state.introSeen ? this.play() : this.open(this.controls())));
   }
 }
