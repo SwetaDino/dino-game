@@ -1,9 +1,9 @@
 import * as Phaser from 'phaser';
 import { BOSS } from '../config';
 import { drawKnightBody, drawSausageBody, drawSausageFace } from '../draw';
-import { dinoIcon } from '../objects/Dino';
 import { state, type DinoId } from '../state';
 import { COLORS, HEIGHT, WIDTH } from '../theme';
+import { dinoPortrait, portraitColor } from './dinoPortraits';
 
 // The parts of the panels that look the same everywhere: mini-games at the top left,
 // your dinos at the bottom left and the inventory at the bottom right
@@ -72,7 +72,7 @@ export function addFieldTabs(scene: Phaser.Scene, active: Field | undefined, onF
 export function addSlotBox(scene: Phaser.Scene, at: { x: number; y: number }, icon: Phaser.GameObjects.GameObject, onTap: () => void): Phaser.GameObjects.Container {
   const box = scene.add.graphics();
   box.fillStyle(0xffffff).fillRoundedRect(-SLOT_SIZE / 2, -SLOT_SIZE / 2, SLOT_SIZE, SLOT_SIZE, 22);
-  box.lineStyle(4, COLORS.ink).strokeRoundedRect(-SLOT_SIZE / 2, -SLOT_SIZE / 2, SLOT_SIZE, SLOT_SIZE, 22);
+  box.lineStyle(6, COLORS.ink).strokeRoundedRect(-SLOT_SIZE / 2, -SLOT_SIZE / 2, SLOT_SIZE, SLOT_SIZE, 22);
   return scene.add
     .container(at.x, at.y, [box, icon])
     .setDepth(11)
@@ -81,23 +81,31 @@ export function addSlotBox(scene: Phaser.Scene, at: { x: number; y: number }, ic
     .on('pointerdown', onTap);
 }
 
+// Lies directly on the edge of the slot
+const FRAME = { grow: 5, width: 14 };
+
 export function frameSlot(g: Phaser.GameObjects.Graphics, { x, y }: { x: number; y: number }): void {
-  const size = SLOT_SIZE + 16;
-  g.lineStyle(12, COLORS.ink).strokeRoundedRect(x - size / 2, y - size / 2, size, size, 26);
+  const size = SLOT_SIZE + FRAME.grow * 2;
+  g.lineStyle(FRAME.width, COLORS.ink).strokeRoundedRect(x - size / 2, y - size / 2, size, size, 26);
 }
 
-// One button per tamed dino, the chosen one has a frame
+// One button per tamed dino, the chosen one has a frame and stands a bit higher
 export function addDinoSlots(scene: Phaser.Scene, chosen: DinoId | undefined | null, onTap: (id: DinoId) => void): Phaser.GameObjects.Container[] {
+  // Many dinos stand closer together, so more of the paws stays free
+  const scale = state.tamed.length > 4 ? 0.86 : 1;
+  const step = state.tamed.length > 4 ? 145 : 175;
   return state.tamed.map((id, i) => {
-    const box = scene.add.graphics();
-    box.fillStyle(0xffffff).fillRoundedRect(-75, -75, 150, 150, 22);
-    const half = id === chosen ? 83 : 75;
-    box.lineStyle(id === chosen ? 12 : 4, COLORS.ink).strokeRoundedRect(-half, -half, half * 2, half * 2, 24);
+    const half = SLOT_SIZE / 2;
+    const box = scene.add.graphics().fillStyle(portraitColor(id)).fillRoundedRect(-half, -half, SLOT_SIZE, SLOT_SIZE, 22);
+    const edge = scene.add.graphics();
+    if (id === chosen) frameSlot(edge, { x: 0, y: 0 });
+    else edge.lineStyle(6, COLORS.ink).strokeRoundedRect(-half, -half, SLOT_SIZE, SLOT_SIZE, 22);
     return scene.add
-      .container(115 + i * 175, HEIGHT - 110, [box, dinoIcon(scene, id)])
+      .container(40 + half * scale + i * step, HEIGHT - 35 - half * scale - (id === chosen ? 16 : 0), [box, dinoPortrait(scene, id), edge])
+      .setScale(scale)
       .setDepth(11)
       .setScrollFactor(0)
-      .setSize(150, 150)
+      .setSize(SLOT_SIZE, SLOT_SIZE)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => onTap(id));
   });

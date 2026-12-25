@@ -262,6 +262,11 @@ const RIGS: Record<DinoId, Rig> = {
   tyrannosaurus: giant(COLORS.tyrannosaurus, COLORS.tyrannosaurusFill, 1.45, tyrannosaurusSpots),
 };
 
+// The whole dino at rest, for pictures
+export function drawDino(g: G, id: DinoId): void {
+  for (const [, draw] of RIGS[id].layers) draw(g);
+}
+
 // These parts move along when the head turns
 const ON_HEAD: Part[] = ['jaw', 'eye'];
 

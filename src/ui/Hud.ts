@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { drawAxe } from '../draw';
-import { DinoFigure } from '../objects/dinoRigs';
+import { dinoPortrait } from './dinoPortraits';
 import { state, type DinoId, type Slot } from '../state';
 import { COLORS, FONT } from '../theme';
 import { addBackButton, addHomeButton, backToAdventure } from './homeButton';
@@ -32,7 +32,7 @@ export class Hud {
     this.addSlot('sausage', this.sausageSlot, miniSausage(scene, 0.33));
     this.addSlot('axe', AXE_SLOT, axe);
     if (this.fighting) {
-      this.addSlot('dino', DINO_SLOT, new DinoFigure(scene, state.companion!).setScale(0.3));
+      this.addSlot('dino', DINO_SLOT, dinoPortrait(scene, state.companion!));
       if (state.tamed.length > 1) this.addChangeSign();
     }
     this.selection = scene.add.graphics().setDepth(12);
@@ -80,7 +80,7 @@ export class Hud {
   showDino(id: DinoId): void {
     const icon = this.slots.dino.list[1] as Phaser.GameObjects.Container;
     icon.destroy();
-    this.slots.dino.addAt(new DinoFigure(this.scene, id).setScale(0.3), 1);
+    this.slots.dino.addAt(dinoPortrait(this.scene, id), 1);
   }
 
   private addSlot(slot: Slot, at: { x: number; y: number }, icon: Phaser.GameObjects.GameObject): void {
