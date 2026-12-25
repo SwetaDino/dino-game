@@ -49,7 +49,7 @@ export function drawWiiRemote(scene: Phaser.Scene): void {
   sign(X - 140, 520, true, texts.b);
   sign(X - 88, 655, true, texts.menu);
   sign(X + 44, 520, false, texts.a);
-  sign(X + 30, 850, false, texts.one);
+  sign(X + 88, 655, false, texts.home);
   sign(X + 30, 950, false, texts.two);
   const swing = label(430, 890, texts.swing, 42).setAlign('center').setDepth(1);
   const box = scene.add.graphics();

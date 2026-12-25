@@ -148,14 +148,16 @@ public class MainActivity extends Activity {
     // Android has no names for some buttons of the Wii Remote, so these are the numbers of the Linux driver
     private static String wiiButton(int scanCode) {
         switch (scanCode) {
+            case 305: // B, the trigger on the back
             case 257: // 1
                 return "ability";
             case 258: // 2
                 return "switch";
             case 412: // minus
             case 407: // plus
-            case 316: // home
                 return "menu";
+            case 316: // home
+                return "back";
             default: return null;
         }
     }
@@ -164,6 +166,7 @@ public class MainActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         String key = fromWiiRemote(event.getDevice()) ? wiiButton(event.getScanCode()) : null;
         if (key == null) key = button(event.getKeyCode());
+        if (fromWiiRemote(event.getDevice()) && event.getRepeatCount() == 0) Log.d("Dino", "Wii button " + event.getScanCode() + " " + (event.getAction() == KeyEvent.ACTION_DOWN ? "down" : "up") + ": " + key);
         if (key == null) return super.dispatchKeyEvent(event);
         lastDevice = event.getDeviceId();
         // Only who plays with a Wii Remote is asked about debugging
