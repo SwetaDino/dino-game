@@ -7,6 +7,7 @@ import { drawFightView } from '../objects/fightView';
 import { FirstPersonAxe } from '../objects/FirstPersonAxe';
 import { DINO_CLOSENESS, Sausage, type SausageLook } from '../objects/Sausage';
 import { feetAt } from '../perspective';
+import { rumble } from '../rumble';
 import { sounds } from '../sound';
 import { CASTLE_GATE } from '../islandMap';
 import { countXxlTime, journey, nextDino, save, state, starterSausageHp, xxlHasCome, xxlIsDue } from '../state';
@@ -185,6 +186,7 @@ export class BattleScene extends FieldScene {
   private strike(sausage: Sausage, baseDamage: number, x: number, y: number, byAbility = false): void {
     if (sausage.hp <= 0) return;
     if (sausage.shielded) {
+      rumble(60);
       sausage.hitShield(byAbility);
       this.showText(x, y, sausage.shielded ? t().shieldHolds : t().shieldBreaks);
       return;
@@ -192,6 +194,7 @@ export class BattleScene extends FieldScene {
     const damage = Math.round(baseDamage * (this.time.now < this.rageUntil ? 2 : 1));
     this.showText(x, y, `-${damage}`);
     const defeated = sausage.hit(damage);
+    rumble(defeated ? 350 : 130);
     if (sausage.shielded) this.say(t().shielded(this.companion !== undefined));
     if (defeated) this.collect(sausage, this.sausages.indexOf(sausage));
   }

@@ -4,12 +4,17 @@ import android.app.Activity;
 import android.app.UiModeManager;
 import android.content.res.Configuration;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -25,6 +30,8 @@ public class MainActivity extends Activity {
     private static final String HOST = "dino.invalid";
 
     private WebView web;
+    // The gamepad that pressed the last button
+    private volatile int lastDevice = -1;
     private final Set<String> held = new HashSet<>();
     // Directions of the stick or the cross that are pressed right now
     private final Set<String> stick = new HashSet<>();
@@ -51,6 +58,13 @@ public class MainActivity extends Activity {
                 return !HOST.equals(request.getUrl().getHost());
             }
         });
+        // Only the game inside the app is ever loaded here, see shouldOverrideUrlLoading
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void rumble(int ms) {
+                shake(ms);
+            }
+        }, "dinoApp");
         setContentView(web);
         UiModeManager mode = (UiModeManager) getSystemService(UI_MODE_SERVICE);
         boolean tv = mode.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
@@ -104,6 +118,18 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void shake(int ms) {
+        InputDevice device = InputDevice.getDevice(lastDevice);
+        if (device == null) return;
+        Vibrator motor = device.getVibrator();
+        boolean works = motor.hasVibrator();
+        Log.d("Dino", "Rumble " + ms + " ms on " + device.getName() + ": " + works);
+        if (!works) return;
+        long length = Math.max(1, Math.min(ms, 1000));
+        if (Build.VERSION.SDK_INT >= 26) motor.vibrate(VibrationEffect.createOneShot(length, 255));
+        else motor.vibrate(length);
+    }
+
     private static boolean fromWiiRemote(InputDevice device) {
         return device != null && device.getName().startsWith("Nintendo Wii Remote");
     }
@@ -126,6 +152,7 @@ public class MainActivity extends Activity {
         String key = fromWiiRemote(event.getDevice()) ? wiiButton(event.getScanCode()) : null;
         if (key == null) key = button(event.getKeyCode());
         if (key == null) return super.dispatchKeyEvent(event);
+        lastDevice = event.getDeviceId();
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) send(key, true);
         if (event.getAction() == KeyEvent.ACTION_UP) send(key, false);
         return true;
