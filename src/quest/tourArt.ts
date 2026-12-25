@@ -9,10 +9,11 @@ import type { Boss } from './level';
 import { LIVER } from './newBosses';
 import { SPAIN } from './spain';
 import { USA } from './usa';
+import { INDIA } from './india';
 
 // Everything for Japan, Russia and Germany, and the lists of all countries
 
-export type Tour = 'japan' | 'russia' | 'germany' | 'italy' | 'australia' | 'usa';
+export type Tour = 'japan' | 'russia' | 'germany' | 'italy' | 'australia' | 'usa' | 'india';
 // Places with their own houses, views and three kinds of sausages
 export type Country = Tour | 'picnic' | 'ice' | 'beach';
 export type Kind = 's' | 'm' | 'b';
@@ -365,21 +366,23 @@ export const COUNTRY_SAUSAGES: Record<Country, Record<Kind, Figure>> = {
   italy: ITALY.sausages,
   australia: AUSTRALIA.sausages,
   usa: USA.sausages,
+  india: INDIA.sausages,
 };
 
-export const TOUR_BOSSES: Record<Extract<Boss, 'sumo' | 'matryoshka' | 'liver' | 'mama' | 'kangaroo' | 'bigdog'>, Figure> = {
+export const TOUR_BOSSES: Record<Extract<Boss, 'sumo' | 'matryoshka' | 'liver' | 'mama' | 'kangaroo' | 'bigdog' | 'raja'>, Figure> = {
   sumo: { ...sumo, top: (g) => wig(g, 6, -138) },
   matryoshka,
   liver: LIVER.boss,
   mama: ITALY.boss,
   kangaroo: AUSTRALIA.boss,
   bigdog: USA.boss,
+  raja: INDIA.boss,
 };
 export const TOUR_BALD: Partial<Record<Boss, Figure>> = { sumo, liver: LIVER.bald, mama: ITALY.bald, bigdog: USA.bald };
 export const TOUR_HATS: Partial<Record<Boss, (g: G) => void>> = { sumo: (g) => wig(g, 0, 50), liver: LIVER.clip, mama: ITALY.hat, bigdog: USA.hair };
 
-export const TOUR_PLANTS: Record<Tour, (g: G) => void> = { japan: sakura, russia: birch, germany: fir, italy: ITALY.plant, australia: AUSTRALIA.plant, usa: USA.plant };
-const HOUSES: Record<Country, (g: G) => void> = { picnic: FRANCE.house, ice: FINLAND.house, beach: SPAIN.house, japan: teaHouse, russia: izba, germany: timbered, italy: ITALY.house, australia: AUSTRALIA.house, usa: USA.house };
+export const TOUR_PLANTS: Record<Tour, (g: G) => void> = { japan: sakura, russia: birch, germany: fir, italy: ITALY.plant, australia: AUSTRALIA.plant, usa: USA.plant, india: INDIA.plant };
+const HOUSES: Record<Country, (g: G) => void> = { picnic: FRANCE.house, ice: FINLAND.house, beach: SPAIN.house, japan: teaHouse, russia: izba, germany: timbered, italy: ITALY.house, australia: AUSTRALIA.house, usa: USA.house, india: INDIA.house };
 
 function pretzel(g: G): void {
   const dough: Point[] = [...curve([-38, 40], [20, 10], [48, -22]), ...curve([48, -22], [46, -62], [4, -34]), ...curve([4, -34], [-46, -62], [-48, -22]), ...curve([-48, -22], [-20, 10], [38, 40])];
@@ -420,6 +423,7 @@ export const TOUR_THINGS: Record<Tour, (g: G) => void> = {
   italy: ITALY.thing,
   australia: AUSTRALIA.thing,
   usa: USA.thing,
+  india: INDIA.thing,
 };
 
 // Nobody hides in a bush here: there are giant sushi rolls, cabbages and picnic baskets
@@ -473,6 +477,7 @@ const HIDING: Record<Country, (g: G) => void> = {
   italy: ITALY.hiding,
   australia: AUSTRALIA.hiding,
   usa: USA.hiding,
+  india: INDIA.hiding,
 };
 
 // Seen far away behind the trees
@@ -507,6 +512,7 @@ const HORIZONS: Record<Country, (g: G) => void> = {
   italy: ITALY.horizon,
   australia: AUSTRALIA.horizon,
   usa: USA.horizon,
+  india: INDIA.horizon,
 };
 
 export function prepareCountryArt(scene: Phaser.Scene, tour: Country): void {
@@ -547,6 +553,9 @@ export function prepareCountryArt(scene: Phaser.Scene, tour: Country): void {
   } else if (tour === 'usa') {
     bake(scene, 'hydrant', 160, 220, 2, USA.hydrant);
     bake(scene, 'taxi', 260, 200, 2, USA.taxi);
+  } else if (tour === 'india') {
+    bake(scene, 'elephant', 330, 260, 2, INDIA.elephant);
+    bake(scene, 'spices', 240, 180, 2, INDIA.spices);
   } else if (tour === 'australia') bake(scene, 'road-sign', 190, 270, 2, AUSTRALIA.sign);
   else {
     // A garden gnome
@@ -566,6 +575,7 @@ export const TOUR_SMALL: Record<Tour, string[]> = {
   italy: ['tuft', 'tomato', 'flower-0', 'tuft', 'tomato', 'scooter', 'flower-1'],
   australia: ['tuft', 'pebble', 'road-sign', 'pebble', 'tuft'],
   usa: ['tuft', 'hydrant', 'pebble', 'tuft', 'taxi', 'flower-3'],
+  india: ['tuft', 'flower-3', 'spices', 'tuft', 'elephant', 'flower-0'],
 };
 
 export const isCountry = (theme: string): theme is Country => theme === 'picnic' || theme === 'ice' || theme === 'beach' || isTour(theme);

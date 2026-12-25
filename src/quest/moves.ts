@@ -159,6 +159,15 @@ export const MOVES: Record<Theme, Move> = {
     ],
     motion: (s) => ({ ...still, frame: step(s, 6, 2) as 0 | 1, flip: step(s, 1.5, 2) === 1, x: swing(s, 1.5) * 34, y: -Math.abs(swing(s, 3)) * 22 }),
   },
+  // Like in the films: screw in a light bulb with one hand and pat a dog with the other
+  india: {
+    mood: 'laugh',
+    poses: [
+      { arms: [[[-54, 5], [-112, 34], [-132, 76]], [[52, 0], [118, -34], [104, -112]]], legs: [STAND[0], [[24, 108], [74, 134], [54, 182]]], hands: pinch },
+      { arms: [[[-54, 0], [-118, -34], [-104, -112]], [[52, 5], [112, 34], [132, 76]]], legs: [[[-18, 108], [-70, 134], [-50, 182]], STAND[1]], hands: pinch, drop: 10 },
+    ],
+    motion: (s) => ({ ...still, frame: step(s, 4, 2) as 0 | 1, x: swing(s, 1) * 44, y: -Math.abs(swing(s, 2)) * 24, angle: swing(s, 2) * 10 }),
+  },
   // Line dance: one hand at the hat, the heels in front
   usa: {
     mood: 'laugh',

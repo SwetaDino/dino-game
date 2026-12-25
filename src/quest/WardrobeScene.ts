@@ -12,9 +12,9 @@ import { addDinoSlots } from '../ui/panels';
 import { LEVELS, type Theme } from './level';
 import { ownsHat, quest, saveQuest } from './progress';
 
-const CELL = 150;
+const CELL = 132;
 const MIDDLE: Partial<Record<Theme, [number, number]>> = {
-  jungle: [0, 14], picnic: [0, 12], beach: [10, 18], desert: [-10, -8], disco: [-6, 10], japan: [-4, 24], germany: [0, 18], italy: [0, 20], australia: [0, 10], usa: [6, 24],
+  jungle: [0, 14], picnic: [0, 12], beach: [10, 18], desert: [-10, -8], disco: [-6, 10], japan: [-4, 24], germany: [0, 18], italy: [0, 20], australia: [0, 10], usa: [6, 24], india: [-4, 32],
 };
 
 // Here your dinos try on what the beaten bosses left behind
@@ -44,7 +44,7 @@ export class WardrobeScene extends Phaser.Scene {
     // The first place is for no hat at all
     const all: (Theme | undefined)[] = [undefined, ...LEVELS.map(({ theme }) => theme)];
     all.forEach((theme, i) => {
-      const cell = this.addCell(1040 + (i % 5) * 172, 290 + Math.floor(i / 5) * 172, theme, theme === hat);
+      const cell = this.addCell(1021 + (i % 6) * 145, 300 + Math.floor(i / 6) * 160, theme, theme === hat);
       if (theme === hat) this.worn = cell;
     });
     this.text(1384, 775, t().quest.hats[hat ?? 'none'][0], 56);
@@ -74,7 +74,7 @@ export class WardrobeScene extends Phaser.Scene {
         HATS[theme](icon);
         // Every hat in the middle of its place
         const [dx, dy] = MIDDLE[theme] ?? [0, 28];
-        icon.setScale(0.66).setPosition(dx, dy);
+        icon.setScale(0.58).setPosition(dx, dy);
       } else marker(icon, [[-34, -34], [34, 34]], 14, COLORS.hp), marker(icon, [[34, -34], [-34, 34]], 14, COLORS.hp);
       parts.push(icon);
     }

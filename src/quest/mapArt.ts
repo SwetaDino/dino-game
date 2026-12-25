@@ -6,12 +6,12 @@ import { isTour } from './tourArt';
 
 export const LAND: Record<Theme, number> = {
   jungle: 0xa9d592, picnic: 0xd2df9f, beach: 0xfbe6ae, desert: 0xf0c178, ice: 0xeef8fd, volcano: 0x9a7672, disco: 0x7d6bbd, castle: 0xcfc4dd,
-  japan: 0xc7e3ae, russia: 0xd6e894, germany: 0xb3dc98, italy: 0xe2dc92, australia: 0xe59a6c, usa: 0xf2c9a0,
+  japan: 0xc7e3ae, russia: 0xd6e894, germany: 0xb3dc98, italy: 0xe2dc92, australia: 0xe59a6c, usa: 0xf2c9a0, india: 0xf6b9b0,
 };
 
 // Where each land lies
 export const PLACES: Record<Theme, Point> = {
-  picnic: [480, 420], ice: [805, 420], russia: [1130, 420], japan: [1450, 430],
+  picnic: [400, 430], ice: [690, 418], russia: [975, 415], india: [1255, 420], japan: [1530, 440],
   jungle: [225, 640], germany: [590, 645], disco: [955, 640], volcano: [1320, 640], castle: [1655, 640],
   usa: [355, 860], beach: [650, 868], italy: [945, 872], desert: [1240, 870], australia: [1535, 858],
 };
@@ -47,8 +47,10 @@ export function drawMapLand(scene: Phaser.Scene): void {
   }
   for (const [theme, [x, y]] of Object.entries(PLACES)) {
     if (!isTour(theme)) continue;
-    scene.add.image(x - 118, y - 12, `plant-${theme}`).setScale(0.17).setDepth(y / 1000);
-    scene.add.image(x + 120, y - 6, `house-${theme}`).setScale(0.17).setDepth(y / 1000);
+    // Less room in the upper row
+    const [aside, scale] = y < 500 ? [100, 0.14] : [119, 0.17];
+    scene.add.image(x - aside, y - 12, `plant-${theme}`).setScale(scale).setDepth(y / 1000);
+    scene.add.image(x + aside, y - 6, `house-${theme}`).setScale(scale).setDepth(y / 1000);
   }
 }
 

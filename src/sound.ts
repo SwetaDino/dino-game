@@ -134,6 +134,11 @@ function ha(at: number, pitch: number, volume: number): void {
 }
 
 export const sounds = {
+  // A kettle that boils
+  kettle: () => {
+    hiss('bandpass', 1800, 3600, { length: 1.6, volume: 0.16, attack: 0.3 });
+    hiss('bandpass', 2600, 4200, { length: 2.2, volume: 0.1, attack: 0.9 });
+  },
   whoosh: () => hiss('bandpass', 500, 2200, { length: 0.16, volume: 0.25, attack: 0.05 }),
   chop: () => {
     tone('triangle', 260, 70, { length: 0.12, volume: 0.45 });

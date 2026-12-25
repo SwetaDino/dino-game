@@ -1,7 +1,7 @@
 import type { DinoId } from '../state';
 
-export type Theme = 'jungle' | 'picnic' | 'beach' | 'desert' | 'ice' | 'volcano' | 'disco' | 'castle' | 'japan' | 'russia' | 'germany' | 'italy' | 'australia' | 'usa';
-export type Boss = 'tarzan' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chili' | 'dj' | 'king' | 'sumo' | 'matryoshka' | 'liver' | 'mama' | 'kangaroo' | 'bigdog';
+export type Theme = 'jungle' | 'picnic' | 'beach' | 'desert' | 'ice' | 'volcano' | 'disco' | 'castle' | 'japan' | 'russia' | 'germany' | 'italy' | 'australia' | 'usa' | 'india';
+export type Boss = 'tarzan' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chili' | 'dj' | 'king' | 'sumo' | 'matryoshka' | 'liver' | 'mama' | 'kangaroo' | 'bigdog' | 'raja';
 
 // A level seen from above. Every letter is one step wide:
 // # hedge or grove   . meadow   P start   D gate   R red gate   = fence of the boss   r thing to find   X cracked rock   T treasure   S sign with a joke
@@ -9,8 +9,8 @@ export type Boss = 'tarzan' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chi
 export interface Level {
   theme: Theme;
   boss: Boss;
-  // What happens to the boss when half of his HP are gone: he loses his hat, slips, has to dance, a smaller one comes out or the whole world turns upside down
-  goof: 'hat' | 'slip' | 'dance' | 'smaller' | 'upside';
+  // What happens to the boss when half of his HP are gone: he loses his hat, slips, has to dance, steam comes out of his ears, a smaller one comes out or the whole world turns upside down
+  goof: 'hat' | 'slip' | 'dance' | 'smaller' | 'upside' | 'steam';
   rows: string[];
 }
 
@@ -477,6 +477,39 @@ export const LEVELS: Level[] = [
       '####################################',
     ],
   },
+  {
+    theme: 'india',
+    boss: 'raja',
+    goof: 'steam',
+    rows: [
+      '####################################',
+      '####............................####',
+      '####.................E..........##.#',
+      '###..........#.........#..........##',
+      '###...............K................#',
+      '###................................#',
+      '###..........F.....................#',
+      '###................................#',
+      '#################R##################',
+      '##.................................#',
+      '##.r...m.....m.m....m..............#',
+      '##...b....f.......m....f.....f....##',
+      '####...##...s........##....#.......#',
+      '##T#.b....s..####.........###....s.#',
+      '##ZX..........#....F....x..........#',
+      '##T#....###............#...........#',
+      '####....#.........x...##....##.....#',
+      '#...f.x.....W................#.s.m.#',
+      '#..................................#',
+      '#..##.....###.....S...............##',
+      '#..#...#....#..........##..###....##',
+      '#......#.......s...................#',
+      '#...........s......P..........f....#',
+      '#...........V..m......####.........#',
+      '###..#.....#......#########...#.#.##',
+      '####################################',
+    ],
+  },
 ];
 
 // The castle of the king is always the last one
@@ -487,11 +520,12 @@ export const NEIGHBORS: Record<Theme, Theme[]> = {
   jungle: ['picnic', 'germany', 'usa'],
   picnic: ['jungle', 'germany', 'ice'],
   ice: ['picnic', 'germany', 'disco', 'russia'],
-  russia: ['ice', 'disco', 'volcano', 'japan'],
-  japan: ['russia', 'volcano', 'castle'],
+  russia: ['ice', 'disco', 'india'],
+  india: ['russia', 'volcano', 'japan'],
+  japan: ['india', 'volcano', 'castle'],
   germany: ['jungle', 'picnic', 'ice', 'disco', 'beach', 'usa'],
   disco: ['ice', 'russia', 'germany', 'volcano', 'italy', 'desert'],
-  volcano: ['russia', 'japan', 'disco', 'castle', 'desert', 'australia'],
+  volcano: ['india', 'japan', 'disco', 'castle', 'desert', 'australia'],
   castle: ['japan', 'volcano', 'australia'],
   usa: ['jungle', 'germany', 'beach'],
   beach: ['usa', 'germany', 'italy'],

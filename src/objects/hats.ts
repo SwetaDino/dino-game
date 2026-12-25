@@ -3,6 +3,7 @@ import { filled, oval } from '../quest/figures';
 import { ITALY } from '../quest/italyAustralia';
 import type { Theme } from '../quest/level';
 import { LIVER } from '../quest/newBosses';
+import { INDIA } from '../quest/india';
 import { USA } from '../quest/usa';
 import type { DinoId } from '../state';
 import { COLORS } from '../theme';
@@ -98,6 +99,7 @@ export const HATS: Record<Theme, (g: G) => void> = {
     }
   },
   usa: (g) => moved(g, 0, -44, 0.85, USA.hair),
+  india: (g) => moved(g, 0, 4, 0.86, INDIA.turban),
 };
 
 // Where a hat sits on each dino and how big it is

@@ -20,6 +20,7 @@ const SONGS = {
   italy: { file: 'italy.mp3', end: 43.8 },
   australia: { file: 'australia.mp3', end: 41.9 },
   usa: { file: 'usa.mp3', end: 42.7 },
+  india: { file: 'india.mp3', end: 42.1 },
 };
 
 export type Song = keyof typeof SONGS;

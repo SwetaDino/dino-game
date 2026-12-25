@@ -24,6 +24,8 @@ const TEASE_MS = 2300;
 const ACT_MS = 3800;
 // It takes a step back to dance, so its legs can be seen too
 const STAGE = 1.65;
+// At the height of his ears
+const EARS_Y = -305;
 
 const BAR_Y = -430;
 
@@ -61,6 +63,9 @@ export class Foe {
   private hat?: Spot & { picture: Phaser.GameObjects.Image };
   // Every boss makes a fool of himself once
   private goofed = false;
+  // How long steam still comes out of his ears, and when the next cloud is due
+  private steam = 0;
+  private nextSteam = 0;
   // A ninja is gone for a moment and comes back somewhere else
   private away = 0;
   // How many are still inside the wooden doll, and how big this one is
@@ -88,6 +93,7 @@ export class Foe {
     // The feet stay on the ground when the picture is taller because of a hat
     this.tall = this.picture.width === 310 && this.picture.height > 405;
     if (this.picture.width === 310) this.picture.setOrigin(0.5, 0.5 + 186 / this.picture.height);
+    else if (this.picture.height > 480) this.picture.setOrigin(0.5, 0.5 + 221 / this.picture.height);
     this.bush = scene.add.image(0, 0, scene.textures.exists(`hide-${theme}`) ? `hide-${theme}` : 'bush').setOrigin(0.5, 0.9);
     this.barFill = scene.add.graphics();
     this.barLabel = scene.add
@@ -155,6 +161,7 @@ export class Foe {
         .setX(this.shake > 0 ? Math.sin(this.clock * 90) * 16 : 0)
         .setAngle(Math.sin(this.clock * 9) * (this.mode === 'dancing' ? 22 : 5));
     }
+    if (this.steam > 0 && this.alive) this.blowSteam(delta);
     this.place = view.place(this.stand, this, SIZES[this.kind] * this.size * 1.75);
     if (this.away > 0) this.place = undefined;
     // What it says stays on the screen, also when it stands very close
@@ -270,6 +277,7 @@ export class Foe {
     this.join(tease);
     this.shout(this.isBoss ? t().quest.bosses[this.figure as Boss].tease : Phaser.Math.RND.pick(this.wordsFor(tease)), tease === 'act' ? 2600 : TEASE_MS);
     sounds.tease(this.isBoss);
+    if (this.goof === 'steam' && this.isBoss) this.steam = 1500;
     // Friends dance along
     for (const other of others) if (other !== this && other.alive && other.mode === 'blocking') other.join(tease);
   }
@@ -430,6 +438,14 @@ export class Foe {
       sounds.win();
       return;
     }
+    if (this.goof === 'steam') {
+      this.mode = 'dancing';
+      this.modeLeft = 4000;
+      this.steam = 3800;
+      this.shout(t().quest.tooHot, 3200);
+      sounds.kettle();
+      return;
+    }
     if (this.goof === 'upside') {
       this.mode = 'dancing';
       this.modeLeft = 4300;
@@ -501,6 +517,23 @@ export class Foe {
       const cloud = this.scene.add.image(0, -190, 'puff').setScale(0.7);
       this.stand.add(cloud);
       this.scene.tweens.add({ targets: cloud, x: Math.cos(angle) * 150, y: -190 + Math.sin(angle) * 170, scale: 2, alpha: 0, duration: 650, ease: 'Quad.Out', onComplete: () => cloud.destroy() });
+    }
+  }
+
+  // Like a kettle: clouds shoot out on both sides of the head
+  private blowSteam(delta: number): void {
+    this.steam -= delta;
+    this.nextSteam -= delta;
+    if (this.nextSteam > 0) return;
+    this.nextSteam = 110;
+    for (const side of [-1, 1]) {
+      // The ears move along when he sways
+      const sway = this.picture.rotation;
+      const x = this.picture.x - Math.sin(sway) * EARS_Y + side * Math.cos(sway) * 84;
+      const y = this.picture.y + Math.cos(sway) * EARS_Y + side * Math.sin(sway) * 84;
+      const cloud = this.scene.add.image(x, y, 'puff').setScale(0.35);
+      this.stand.add(cloud);
+      this.scene.tweens.add({ targets: cloud, x: x + side * (150 + Math.random() * 70), y: y - 50 - Math.random() * 110, scale: 1.5, alpha: 0, duration: 700, ease: 'Quad.Out', onComplete: () => cloud.destroy() });
     }
   }
 

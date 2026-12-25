@@ -76,6 +76,12 @@ export const LOOKS: Record<Theme, Look> = {
     wall: picketFence,
     sky: [0x86c5f0, 0xfdf0dc], ground: [0xc9d68c, 0xe9e8b8], trail: [0x6f7582, 0xa7adb8], sun: 0xf7c81e,
   },
+  india: {
+    wall: palaceWall,
+    sky: [0xffc08f, 0xfff1d8], ground: [0xd2d98c, 0xeeedb9], trail: [0xc9705a, 0xf3bfa2], sun: 0xf28b3c,
+    // Coloured powder from the festival
+    air: { colors: [0xff6ec7, 0xf7c81e, 0x5fd0c0], fall: -40, size: 8 },
+  },
   castle: {
     wall: (pen) => bricks(pen, '#6f6385', ['#cfc4dd', '#c2b6d3', '#dad0e6'], banner),
     sky: [0xc9b2e6, 0xf6e4f2], ground: [0xc8c0d4, 0xe0d9ea], trail: [0xd9a514, 0x8f6fd6], sun: 0xf7c81e,
@@ -282,6 +288,24 @@ function torii(pen: Pen): void {
   dot(pen, 57, 146, 3, '#2f3547');
   dot(pen, 71, 146, 3, '#2f3547');
   stroke(pen, [[57, 156], [64, 161], [71, 156]], 3, '#2f3547');
+}
+
+// Rose coloured stone with pointed windows and a garland
+function palaceWall(pen: Pen): void {
+  box(pen, 0, 30, STRIPS, HIGH, '#b5604f');
+  for (const x of [0, 64]) {
+    dot(pen, x + 32, 28, 26, '#b5604f');
+    dot(pen, x + 32, 30, 20, '#f7cbb8');
+  }
+  box(pen, 0, 42, STRIPS, HIGH, '#f2a99a');
+  box(pen, 0, 42, STRIPS, 10, '#fff3d6');
+  for (const x of [32, 96]) {
+    dot(pen, x, 124, 21, '#fff3d6');
+    box(pen, x - 21, 124, 42, 60, '#fff3d6');
+    dot(pen, x, 126, 14, '#3f8f97');
+    box(pen, x - 14, 126, 28, 54, '#3f8f97');
+  }
+  for (let i = 0; i < 16; i++) dot(pen, i * 8 + 4, 62 + Math.sin((i / 16) * Math.PI) * 22, 6, i % 2 ? '#f7c81e' : '#f28b3c');
 }
 
 // White boards with a garland of stars
