@@ -7,6 +7,7 @@ import { drawFightView } from '../objects/fightView';
 import { FirstPersonAxe } from '../objects/FirstPersonAxe';
 import { DINO_CLOSENESS, Sausage, type SausageLook } from '../objects/Sausage';
 import { feetAt } from '../perspective';
+import { playSuperShow } from '../objects/superShow';
 import { rumble } from '../rumble';
 import { sounds } from '../sound';
 import { countXxlTime, journey, nextDino, save, state, starterSausageHp, xxlHasCome, xxlIsDue } from '../state';
@@ -90,7 +91,8 @@ export class BattleScene extends FieldScene {
   }
 
   protected override leaveField(): void {
-    this.scene.start(this.gang !== undefined || this.fromIsland ? 'island' : 'questMap');
+    if (this.gang !== undefined || this.fromIsland) this.scene.start('island');
+    else super.leaveField();
   }
 
   private drawView(): void {
@@ -174,7 +176,7 @@ export class BattleScene extends FieldScene {
   // Your own dino only shows hearts, it would be in the way.
   // The buttons at the top would end the fight by accident, they are only in the menu.
   remoteIgnores(target: Phaser.GameObjects.Container): boolean {
-    return target === this.companion || (target.depth >= 10 && target.y < 200);
+    return target === this.companion || (target.depth >= 10 && target.y < 300);
   }
 
   remoteSwing(chosen: Phaser.GameObjects.Container | undefined): Sausage | undefined | null {
@@ -290,8 +292,6 @@ export class BattleScene extends FieldScene {
     const targets = this.sausages.filter((s): s is Sausage => s !== undefined && s.hp > 0);
     if (targets.length === 0) return;
     const { power, kind } = dino.info.ability;
-    const bites = kind === 'combo' || kind === 'slash' || kind === 'flight';
-    if (!bites) this.pov?.slam(300);
     state.charge = 0;
     // The axe goes down, so it does not hit the dino
     state.slot = 'dino';
@@ -299,22 +299,39 @@ export class BattleScene extends FieldScene {
     this.usingAbility = true;
     this.abilityButton?.refresh();
     this.say(`${t().dinos[state.companion!].ability}!`);
+    const enrage = (): void => {
+      this.rageUntil = this.time.now + RAGE_MS;
+      this.say(t().rage);
+    };
+    const done = (): void => {
+      this.usingAbility = false;
+    };
+    if (this.pov) {
+      // Through your own eyes it fills the whole screen
+      const strongest = targets.reduce((a, b) => (b.hp > a.hp ? b : a));
+      const victims = kind === 'combo' || kind === 'slash' ? [strongest] : targets;
+      playSuperShow({
+        scene: this,
+        id: state.companion!,
+        pov: this.pov,
+        hit: (last) => {
+          for (const target of victims) this.strike(target, dino.info.damage * power, target.x + 40, target.y - 60, true);
+          if (last && kind === 'roar') enrage();
+        },
+        done,
+      });
+      return;
+    }
     sounds.roar(dino.info.damage, true);
     useAbility({
       scene: this,
       dino,
       targets,
       hit: (target) => {
-        if (bites) this.biteFromView(target, 60);
         this.strike(target, dino.info.damage * power, target.x + 40, target.y - 60, true);
       },
-      enrage: () => {
-        this.rageUntil = this.time.now + RAGE_MS;
-        this.say(t().rage);
-      },
-      done: () => {
-        this.usingAbility = false;
-      },
+      enrage,
+      done,
     });
   }
 

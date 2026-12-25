@@ -57,11 +57,11 @@ export const LOOKS: Record<Theme, Look> = {
 };
 
 // How high each one is, compared with its width
-export const wallHeight = (cell: string, theme: Theme): number => (cell === '#' ? (theme === 'castle' ? 1.35 : LOW) : cell === 'X' ? 0.95 : 0.85);
-// Outside only a low hedge or wall stands at the edge of the way, with trees behind it
-const LOW = 0.3;
+export const wallHeight = (cell: string, theme: Theme): number => (cell === '#' || cell === '=' ? (theme === 'castle' ? 1.35 : LOW) : cell === 'X' ? 0.95 : 0.85);
+// Outside only the fence of the boss is left, a low hedge or wall
+const LOW = 0.42;
 
-export const stripName = (cell: string, along: number): number => ORDER.indexOf(cell) * STRIPS + Math.min(STRIPS - 1, Math.floor(along * STRIPS));
+export const stripName = (cell: string, along: number): number => ORDER.indexOf(cell === '=' ? '#' : cell) * STRIPS + Math.min(STRIPS - 1, Math.floor(along * STRIPS));
 
 // Returns the name of the picture
 export function prepareWalls(scene: Phaser.Scene, theme: Theme): string {

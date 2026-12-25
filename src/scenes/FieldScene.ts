@@ -3,6 +3,7 @@ import { drawSausageBody, drawSausageFace } from '../draw';
 import { playMusic } from '../music';
 import { save, state, type DinoId } from '../state';
 import { FONT } from '../theme';
+import { backToAdventure } from '../ui/homeButton';
 import { Hud } from '../ui/Hud';
 import { addDinoSlots, openField, type Field } from '../ui/panels';
 import { t } from '../texts';
@@ -55,7 +56,7 @@ export abstract class FieldScene extends Phaser.Scene {
   }
 
   protected leaveField(): void {
-    this.scene.start('questMap');
+    backToAdventure(this);
   }
 
   // The next thing in the inventory

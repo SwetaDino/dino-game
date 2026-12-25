@@ -3,7 +3,7 @@ import { drawAxe } from '../draw';
 import { DinoFigure } from '../objects/dinoRigs';
 import { state, type DinoId, type Slot } from '../state';
 import { COLORS, FONT } from '../theme';
-import { addHomeButton } from './homeButton';
+import { addBackButton, addHomeButton, backToAdventure } from './homeButton';
 import { addMuteButton } from './muteButton';
 import { addFieldTabs, addSlotBox, AXE_SLOT, DINO_SLOT, frameSlot, miniSausage, SAUSAGE_SLOT, type Field } from './panels';
 
@@ -24,7 +24,8 @@ export class Hud {
     addFieldTabs(scene, active, onField);
 
     addMuteButton(scene);
-    this.homeButton = addHomeButton(scene, 'questMap');
+    this.homeButton = addHomeButton(scene, () => backToAdventure(scene));
+    addBackButton(scene);
 
     const axe = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
     drawAxe(axe, 270, 22);

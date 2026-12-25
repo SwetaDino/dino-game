@@ -26,9 +26,14 @@ export function miniSausage(scene: Phaser.Scene, scale: number): Phaser.GameObje
 
 // `refuse` is called when the boss does not let you in yet
 export function openField(scene: Phaser.Scene, field: Field, refuse: () => void): void {
-  if (field === 'boss' && state.tamed.length < BOSS.dinosNeeded) refuse();
-  else if (field === 'island') scene.scene.start(field);
-  else scene.scene.start('battle', { boss: field === 'boss' });
+  if (field === 'boss' && state.tamed.length < BOSS.dinosNeeded) {
+    refuse();
+    return;
+  }
+  const [key, data] = field === 'island' ? ['island', {}] : ['battle', { boss: field === 'boss' }];
+  // A level is not lost, it waits for you
+  if (scene.scene.key === 'quest') scene.scene.launch(key, data).sleep();
+  else scene.scene.start(key, data);
 }
 
 export function addFieldTabs(scene: Phaser.Scene, active: Field | undefined, onField: (field: Field) => void): Tabs {

@@ -17,6 +17,8 @@ export const quest = {
   done: 0,
   // Spare energy from the hotdog knight. In a level a heart fills the bar as soon as it is empty.
   hearts: 0,
+  // Sausages a wild dino has already eaten
+  fed: {} as Partial<Record<DinoId, number>>,
 };
 
 export function saveQuest(): void {
@@ -28,7 +30,7 @@ export function saveQuest(): void {
 }
 
 export function resetQuest(): void {
-  Object.assign(quest, { dinos: [], weapon: 'axe', sausages: 0, done: 0, hearts: 0 });
+  Object.assign(quest, { dinos: [], weapon: 'axe', sausages: 0, done: 0, hearts: 0, fed: {} });
   saveQuest();
 }
 
@@ -38,6 +40,7 @@ export function loadQuest(): void {
     if (Array.isArray(data.dinos)) quest.dinos = data.dinos.filter((id: unknown) => typeof id === 'string' && id in DINOS);
     if (quest.dinos.includes(data.weapon)) quest.weapon = data.weapon;
     quest.ownEyes = data.ownEyes !== false;
+    if (data.fed && typeof data.fed === 'object') quest.fed = data.fed;
     for (const key of ['sausages', 'done', 'hearts'] as const) if (Number.isInteger(data[key]) && data[key] >= 0) quest[key] = data[key];
   } catch {
     // A broken save starts a new game

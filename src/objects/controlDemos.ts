@@ -173,6 +173,10 @@ export function fightDemo(scene: Phaser.Scene): Demo {
 export function tameDemo(scene: Phaser.Scene): Demo {
   drawFightView(scene, WIDTH / 2, false);
   let wild: Dino | undefined;
+  slotBox(scene, SAUSAGE_SLOT, sausagePicture(scene, 'angry').setScale(0.33));
+  const choose = frame(scene);
+  const hand = new HintHand(scene, 1300, 760);
+  if (usingRemote()) hand.hide();
 
   const round = (): void => {
     wild?.destroy();
@@ -181,17 +185,24 @@ export function tameDemo(scene: Phaser.Scene): Demo {
     wild = dino;
     dino.pose.walk = 1;
     scene.tweens.add({ targets: dino, x: 820, duration: 1500, onComplete: () => (dino.pose.walk = 0) });
-    // You come closer and it takes the sausages by itself
-    scene.time.delayedCall(2000, () => {
+    scene.time.delayedCall(700, () => hand.moveTo(SAUSAGE_SLOT.x, SAUSAGE_SLOT.y));
+    scene.time.delayedCall(1300, () => {
+      hand.tap();
+      choose(SAUSAGE_SLOT);
+    });
+    scene.time.delayedCall(1700, () => hand.moveTo(dino.x + 40, dino.y - 120));
+    // One tap, and it eats all of them
+    scene.time.delayedCall(2300, () => {
+      hand.tap();
       for (let i = 0; i < 10; i++) {
-        const food = sausagePicture(scene, 'defeated').setPosition(WIDTH / 2 + 260, 1000).setScale(0.3).setDepth(16);
+        const food = sausagePicture(scene, 'defeated').setPosition(SAUSAGE_SLOT.x, SAUSAGE_SLOT.y).setScale(0.3).setDepth(16);
         scene.tweens.add({
           targets: food, x: dino.x + 130, y: dino.y - 90, angle: 360, scale: 0.12, delay: i * 90, duration: 480, onComplete: () => food.destroy(),
         });
       }
       scene.time.delayedCall(450, () => dino.chew(1000));
     });
-    scene.time.delayedCall(3700, () => dino.showHearts(7));
+    scene.time.delayedCall(4000, () => dino.showHearts(7));
     scene.time.delayedCall(6500, round);
   };
   round();

@@ -59,7 +59,7 @@ export class QuestView {
     );
   }
 
-  // Trees like on the island grow behind the hedge, grass and flowers beside the trail
+  // Trees like on the island make up the woods, grass and flowers beside the trail
   addPlants(scene: Phaser.Scene, theme: Theme): void {
     const random = new Phaser.Math.RandomDataGenerator([theme]);
     const add = (key: string, spot: Spot, scale: number, farthest: number): void => {
@@ -107,7 +107,7 @@ export class QuestView {
     }
     for (let i = 0; i < COLUMNS; i++) {
       const side = ((i + 0.5) * STRIP_WIDTH - WIDTH / 2) / ZOOM;
-      const found = this.maze.look(from, this.cos - this.sin * side, this.sin + this.cos * side, this.hits);
+      const found = this.maze.look(from, this.cos - this.sin * side, this.sin + this.cos * side, this.hits, this.theme === 'castle');
       for (let n = 0; n < 2; n++) {
         const strip = this.strips[n][i];
         strip.setVisible(n < found);
@@ -140,7 +140,7 @@ export class QuestView {
   // `scale` is the scale of the thing at a distance of one step, `lift` its height above the ground
   place(thing: Thing, spot: Spot, scale: number, lift = 0): Place | undefined {
     const place = this.find(spot);
-    // The hedge is low, so what stands behind it has to be hidden
+    // You can look between the trees, but what stands behind a wood stays a surprise
     if (this.theme !== 'castle') {
       const seen = place !== undefined && this.maze.sees(this.from, spot);
       thing.setAlpha(Phaser.Math.Clamp(thing.alpha + (seen ? 0.12 : -0.12), 0, 1));

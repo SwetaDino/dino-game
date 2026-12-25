@@ -123,6 +123,31 @@ export class DinoPov {
     }
   }
 
+  // Above or below the big pictures of the super power
+  raise(up: boolean): void {
+    for (const paw of this.paws) paw.setDepth(up ? 9.62 : 9);
+    this.scratch.setDepth(up ? 9.63 : 9.1);
+    this.burst.setDepth(up ? 9.64 : 9.2);
+  }
+
+  // Beats the wings
+  flap(times: number): void {
+    this.scene.tweens.killTweensOf(this.paws);
+    this.paws.forEach((paw, i) => {
+      const side = i ? 1 : -1;
+      this.scene.tweens.add({ targets: paw, y: this.restY - 170, angle: side * 32, duration: 150, yoyo: true, repeat: times - 1, ease: 'Sine.InOut' });
+    });
+  }
+
+  // Wings close to the body for a dive
+  sweepBack(duration: number): void {
+    this.scene.tweens.killTweensOf(this.paws);
+    this.paws.forEach((paw, i) => {
+      const side = i ? 1 : -1;
+      this.scene.tweens.add({ targets: paw, x: WIDTH / 2 + side * 640, y: this.restY + 40, angle: side * 44, duration: 200, hold: duration - 250, yoyo: true });
+    });
+  }
+
   showHearts(amount: number): void {
     for (let i = 0; i < amount; i++) {
       const heart = this.scene.add.graphics({ x: WIDTH / 2 + Phaser.Math.Between(-260, 260), y: HEIGHT - 260 }).setDepth(10).setScale(0);

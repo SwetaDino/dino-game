@@ -11,7 +11,7 @@ export interface Hit {
   open: number;
 }
 
-const WALLS = '#DRX';
+const WALLS = '#=DRX';
 
 // The map with its gates. Knows where you can walk and what you can see.
 export class Maze {
@@ -65,6 +65,7 @@ export class Maze {
   // Slides along the thicket instead of getting stuck. Returns false when there is no way at all.
   walk(who: Spot, dx: number, dy: number, radius: number): boolean {
     let moved = false;
+    const [startX, startY] = [who.x, who.y];
     if (this.isFree(who.x + dx, who.y, radius)) {
       who.x += dx;
       moved = dx !== 0;
@@ -72,6 +73,21 @@ export class Maze {
     if (this.isFree(who.x, who.y + dy, radius)) {
       who.y += dy;
       moved ||= dy !== 0;
+    }
+    // Helps around the corner of a wood when only a shoulder is in the way
+    const length = Math.hypot(dx, dy);
+    const stuck = Math.abs(dx) > Math.abs(dy) ? who.x === startX : who.y === startY;
+    if (stuck && length > 0) {
+      const sideways = Math.abs(dx) > Math.abs(dy);
+      for (const side of [-1, 1]) {
+        const [shiftX, shiftY] = sideways ? [0, side * 0.3] : [side * 0.3, 0];
+        if (!this.isFree(who.x + dx + shiftX, who.y + dy + shiftY, radius)) continue;
+        const [nx, ny] = [who.x + (shiftX / 0.3) * length, who.y + (shiftY / 0.3) * length];
+        if (!this.isFree(nx, ny, radius)) continue;
+        who.x = nx;
+        who.y = ny;
+        return true;
+      }
     }
     return moved;
   }
@@ -136,7 +152,8 @@ export class Maze {
   }
 
   // What you see in one direction: up to two hits, because you look over a gate that is just opening
-  look(from: Spot, dirX: number, dirY: number, into: Hit[]): number {
+  // Without `solid` the woods only consist of trees, so you look through between them.
+  look(from: Spot, dirX: number, dirY: number, into: Hit[], solid: boolean): number {
     let [cellX, cellY] = [Math.floor(from.x), Math.floor(from.y)];
     const stepX = dirX < 0 ? -1 : 1;
     const stepY = dirY < 0 ? -1 : 1;
@@ -144,6 +161,7 @@ export class Maze {
     let nextX = (dirX < 0 ? from.x - cellX : cellX + 1 - from.x) * deltaX;
     let nextY = (dirY < 0 ? from.y - cellY : cellY + 1 - from.y) * deltaY;
     let found = 0;
+    let inWoods = false;
     for (let i = 0; i < 60 && found < into.length; i++) {
       const shade = nextX >= nextY;
       const distance = shade ? nextY : nextX;
@@ -154,8 +172,13 @@ export class Maze {
         nextX += deltaX;
         cellX += stepX;
       }
-      this.seen.add(this.key(cellX, cellY));
+      if (cellX < 0 || cellY < 0 || cellX >= this.width || cellY >= this.height) break;
+      if (!inWoods) this.seen.add(this.key(cellX, cellY));
       if (!this.isWall(cellX, cellY)) continue;
+      if (!solid && this.at(cellX, cellY) === '#') {
+        inWoods = true;
+        continue;
+      }
       const open = this.openness(cellX, cellY);
       if (open >= 1) continue;
       const position = shade ? from.x + dirX * distance : from.y + dirY * distance;

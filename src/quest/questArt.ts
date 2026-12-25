@@ -315,6 +315,60 @@ const SMALL: Record<Theme, string[]> = {
 export const plantOf = (theme: Theme): string | undefined => (theme === 'castle' ? undefined : theme === 'jungle' ? 'tree-big' : `plant-${theme}`);
 export const smallPlantsOf = (theme: Theme): string[] => SMALL[theme];
 
+// What you have to find in each place, drawn about 120 wide
+const THINGS_TO_FIND: Record<Theme, (g: G) => void> = {
+  jungle: (g) => {
+    for (const [grow, color] of [[0, COLORS.ink], [-7, COLORS.hp]]) {
+      marker(g, [[-34, 24], [34, -24]], 30 + grow * 2, color);
+      for (const [x, y] of [[-48, 14], [-32, 40], [48, -14], [32, -40]]) g.fillStyle(color).fillCircle(x, y, 22 + grow);
+    }
+  },
+  picnic: (g) => {
+    g.fillStyle(COLORS.ink).fillTriangle(-70, 12, 66, -52, 66, 12).fillRoundedRect(-70, 6, 136, 48, 6);
+    g.fillStyle(0xffe38a).fillTriangle(-50, 8, 58, -40, 58, 8).fillStyle(COLORS.mustard).fillRect(-61, 14, 119, 31);
+    g.fillStyle(0xd99a1c);
+    for (const [x, y, r] of [[-34, 30, 9], [4, 24, 7], [34, 34, 10], [36, -10, 8]]) g.fillCircle(x, y, r);
+  },
+  beach: (g) => {
+    const fan = (r: number): Phaser.Math.Vector2[] => [new Phaser.Math.Vector2(0, 48 - (62 - r) * 0.6), ...Array.from({ length: 25 }, (_, i) => {
+      const angle = Math.PI * (1.08 + (i / 24) * 0.84);
+      const wave = r + Math.abs(Math.sin(i * 0.785)) * 9;
+      return new Phaser.Math.Vector2(Math.cos(angle) * wave, 20 + Math.sin(angle) * wave);
+    })];
+    g.fillStyle(COLORS.ink).fillRoundedRect(-24, 32, 48, 26, 8).fillPoints(fan(64), true);
+    g.fillStyle(0xf7b7c8).fillRoundedRect(-16, 38, 32, 13, 5).fillPoints(fan(54), true);
+    for (const x of [-34, -12, 12, 34]) marker(g, [[x * 0.25, 30], [x, -18 + Math.abs(x) * 0.4]], 6, 0xd9708f);
+  },
+  desert: (g) => {
+    g.fillStyle(COLORS.ink).fillCircle(0, 0, 58).fillStyle(0xd99a1c).fillCircle(0, 0, 50).fillStyle(COLORS.mustard).fillCircle(0, 0, 40);
+    g.fillStyle(COLORS.ink).fillTriangle(-26, 20, 26, 20, 0, -26).fillStyle(0xfff3b0).fillTriangle(-15, 14, 15, 14, 0, -13);
+  },
+  ice: (g) => {
+    marker(g, [[0, 34], [0, 62]], 22, COLORS.ink);
+    marker(g, [[0, 34], [0, 61]], 11, COLORS.bun);
+    g.fillStyle(COLORS.ink).fillRoundedRect(-37, -66, 74, 108, 34).fillStyle(0xf59ac0).fillRoundedRect(-28, -57, 56, 90, 27);
+    g.fillStyle(0x8fd0ea).fillRect(-28, -10, 56, 22).fillStyle(0xffffff, 0.8).fillRoundedRect(-17, -44, 11, 32, 5);
+  },
+  volcano: (g) => {
+    marker(g, curve([-46, -28], [0, -100], [46, -28]), 9, COLORS.ink);
+    const bucket = (d: number): Phaser.Math.Vector2[] => [[-54 + d, -26 + d], [54 - d, -26 + d], [38 - d, 52 - d], [-38 + d, 52 - d]].map(([x, y]) => new Phaser.Math.Vector2(x, y));
+    g.fillStyle(COLORS.ink).fillPoints(bucket(0), true).fillStyle(COLORS.steel).fillPoints(bucket(9), true);
+    g.fillStyle(COLORS.ink).fillEllipse(0, -26, 110, 34).fillStyle(0x4fb3e8).fillEllipse(0, -26, 92, 20);
+  },
+  disco: (g) => {
+    g.fillStyle(0xffffff).fillCircle(0, 0, 62).fillStyle(COLORS.ink).fillCircle(0, 0, 57);
+    g.lineStyle(3, 0x6d6d78).strokeCircle(0, 0, 46).strokeCircle(0, 0, 36).fillStyle(0xf06fc0).fillCircle(0, 0, 24).fillStyle(0xffffff).fillCircle(0, 0, 6);
+  },
+  castle: (g) => {
+    for (const [width, color] of [[24, COLORS.ink], [10, COLORS.mustard]]) {
+      g.lineStyle(width, color).strokeCircle(-34, 0, 22);
+      marker(g, [[-10, 0], [56, 0]], width, color);
+      marker(g, [[34, 0], [34, 24]], width, color);
+      marker(g, [[56, 0], [56, 28]], width, color);
+    }
+  },
+};
+
 export function preparePlant(scene: Phaser.Scene, theme: Theme): void {
   const plant = PLANTS[theme];
   if (plant) bake(scene, `plant-${theme}`, 600, 760, 2, plant);
@@ -325,6 +379,35 @@ export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
   bakeFigure(scene, `sausage-${theme}`, { width: 310, body: drawSausageBody, top: CLOTHES[theme] });
   bakeTree(scene, 'tree-big', 2);
   preparePlant(scene, theme);
+  // The thief wears a mask
+  bakeFigure(scene, 'sausage-thief', {
+    width: 310, body: drawSausageBody, topIsFace: true,
+    top: (g) => {
+      marker(g, [[-52, -44], [48, -44]], 36, COLORS.ink);
+      marker(g, [[50, -44], [78, -62]], 12, COLORS.ink);
+      marker(g, [[50, -44], [80, -34]], 12, COLORS.ink);
+      for (const x of [-24, 18]) g.fillStyle(0xffffff).fillCircle(x, -44, 12).fillStyle(COLORS.ink).fillCircle(x + 3, -42, 6);
+    },
+  });
+  bake(scene, `thing-${theme}`, 150, 150, 1, THINGS_TO_FIND[theme]);
+  bake(scene, 'dig', 260, 130, 2, (g) => {
+    g.fillStyle(0x7d5230).fillEllipse(0, 0, 118, 52).fillStyle(0xa8743f).fillEllipse(0, -3, 104, 42);
+    marker(g, [[-26, -14], [26, 9]], 11, 0xfff3d6);
+    marker(g, [[26, -14], [-26, 9]], 11, 0xfff3d6);
+  });
+  bake(scene, 'dug', 260, 130, 2, (g) => {
+    g.fillStyle(0xa8743f).fillEllipse(0, 0, 118, 52).fillStyle(0x5d3b22).fillEllipse(0, 2, 88, 32);
+  });
+  bake(scene, 'junk-sock', 180, 200, 1, (g) => {
+    for (const [width, color] of [[62, COLORS.ink], [46, 0x8fd0ea]]) marker(g, [[18, -58], [18, 34], [-36, 48]], width, color);
+    for (const y of [-52, -26, 0]) marker(g, [[0, y], [36, y]], 10, 0xffffff);
+    g.fillStyle(COLORS.hpSoft).fillCircle(-44, 46, 11);
+  });
+  bake(scene, 'junk-duck', 200, 200, 1, (g) => {
+    g.fillStyle(COLORS.ink).fillEllipse(8, 30, 144, 90).fillCircle(-26, -28, 46).fillStyle(COLORS.mustard).fillEllipse(8, 30, 126, 72).fillCircle(-26, -28, 37);
+    g.fillStyle(COLORS.ink).fillEllipse(-72, -20, 44, 26).fillStyle(0xf08a3c).fillEllipse(-72, -20, 30, 14).fillStyle(COLORS.ink).fillCircle(-36, -38, 6);
+    marker(g, curve([6, 24], [34, 48], [56, 18]), 8, 0xd99a1c);
+  });
   bake(scene, 'pebble', 120, 90, 2, (g) => {
     g.fillStyle(0x8d8577).fillEllipse(0, 6, 48, 28).fillStyle(0xc9c1b2).fillEllipse(0, 5, 40, 21).fillStyle(0xe9e3d6).fillEllipse(-7, 1, 13, 6);
   });

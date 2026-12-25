@@ -40,6 +40,7 @@ export class Foe {
   private readonly barFill: Phaser.GameObjects.Graphics;
   private readonly barLabel: Phaser.GameObjects.Text;
   private readonly shoutText: Phaser.GameObjects.Text;
+  private readonly lootPicture?: Phaser.GameObjects.Image;
   private mode: Mode = 'hiding';
   private modeLeft = 0;
   private shoutLeft = 0;
@@ -63,6 +64,8 @@ export class Foe {
     spot: Spot,
     readonly maxHp: number,
     private readonly goof: Level['goof'] = 'slip',
+    // Picture of the thing it has stolen. It runs away with it until it slips.
+    readonly loot?: string,
   ) {
     this.x = spot.x;
     this.y = spot.y;
@@ -79,6 +82,10 @@ export class Foe {
       .text(0, -510, '', { fontFamily: FONT, fontSize: '64px', color: '#e0488a', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 10 })
       .setOrigin(0.5);
     this.stand = scene.add.container(0, 0, [this.banana, this.picture, this.bush, this.bar, this.shoutText]);
+    if (loot) {
+      this.lootPicture = scene.add.image(125, -215, loot).setScale(0.8).setVisible(false);
+      this.stand.addAt(this.lootPicture, 2);
+    }
     // Only the bush with two eyes can be seen at first. Bosses do not hide.
     this.picture.setVisible(this.isBoss);
     this.bar.setVisible(this.isBoss);
@@ -164,6 +171,7 @@ export class Foe {
     }
     this.scene.tweens.killTweensOf(this.picture);
     this.banana.setVisible(false);
+    this.lootPicture?.setVisible(false);
     this.hat?.picture.destroy();
     this.hat = undefined;
     this.picture.setTexture(this.look('defeated')).setX(0);
@@ -207,8 +215,15 @@ export class Foe {
     this.scene.tweens.add({ targets: this, jump: { from: 0, to: 240 }, duration: 230, yoyo: true, ease: 'Sine.Out' });
     // The bush is torn apart
     this.scene.tweens.add({ targets: this.bush, scaleX: 1.7, scaleY: 0.4, alpha: 0, duration: 380, onComplete: () => this.bush.setVisible(false) });
-    this.shout(t().quest.boo, 900);
     sounds.boo();
+    if (!this.lootPicture) {
+      this.shout(t().quest.boo, 900);
+      return;
+    }
+    this.lootPicture.setVisible(true);
+    this.shout(t().quest.thief, 1500);
+    this.mode = 'running';
+    this.modeLeft = 1500;
   }
 
   private laugh(): void {

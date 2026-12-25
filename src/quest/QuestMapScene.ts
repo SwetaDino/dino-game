@@ -37,7 +37,7 @@ export class QuestMapScene extends Phaser.Scene {
     drawMapLand(this, PLACES, LEVELS.map(({ theme }) => theme));
 
     addMuteButton(this);
-    addHomeButton(this, 'intro');
+    addHomeButton(this, () => this.scene.start('intro'));
     const title = finished === undefined ? t().quest.mapTitle : t().quest.levelDone;
     // Between the mini-games and the house
     const heading = this.text(1200, 80, title, 76);

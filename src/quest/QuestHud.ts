@@ -6,7 +6,7 @@ import { COLORS, FONT, WIDTH } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
 import { addDinoSlots, addEyeButton, addFieldTabs, addSlotBox, AXE_SLOT, frameSlot, miniSausage, openField, SAUSAGE_SLOT } from '../ui/panels';
-import { DINO_ATTACKS, ENERGY, SUPER } from './level';
+import { DINO_ATTACKS, ENERGY, SUPER, THINGS, type Theme } from './level';
 import type { Maze, Spot } from './Maze';
 import { quest, saveQuest, type Weapon } from './progress';
 
@@ -15,9 +15,16 @@ const CELL = 7.5;
 // The same panels as in the mini-games. New are the energy below the tabs, the superpower and the map at the right.
 export class QuestHud {
   private readonly bar: Phaser.GameObjects.Graphics;
-  private readonly hearts: Phaser.GameObjects.Graphics[];
+  private readonly hearts: Phaser.GameObjects.Graphics[] = [];
   private readonly count: Phaser.GameObjects.Text;
-  private readonly bone: Phaser.GameObjects.Image;
+  // What you have to find in this level
+  private readonly things: Phaser.GameObjects.Image[];
+  private found = 0;
+  // You hold a sausage to feed a dino
+  food = false;
+  // A wild dino stands close to you
+  hungryNear = false;
+  private readonly foodSlot: Phaser.GameObjects.Container;
   // Already yours, but still on their way to the counter
   flying = 0;
   private readonly message: Phaser.GameObjects.Text;
@@ -32,25 +39,30 @@ export class QuestHud {
   private readonly selection: Phaser.GameObjects.Graphics;
   private dinoSlots: Phaser.GameObjects.Container[] = [];
 
-  constructor(private readonly scene: Phaser.Scene, private readonly onWeapon: () => void, onPower: () => void, onView: () => void) {
+  constructor(private readonly scene: Phaser.Scene, theme: Theme, private readonly onWeapon: () => void, onPower: () => void, onView: () => void) {
     addMuteButton(scene);
-    addHomeButton(scene, 'questMap');
+    addHomeButton(scene, () => scene.scene.start('questMap'));
     addFieldTabs(scene, undefined, (field) => openField(scene, field, () => this.say(t().bossNotYet)));
     const heart = scene.add.graphics({ x: 75, y: 250 }).setScale(1.15).setDepth(20);
     drawHeart(heart);
     this.bar = scene.add.graphics().setDepth(20);
-    this.hearts = Array.from({ length: quest.hearts }, (_, i) => {
-      const spare = scene.add.graphics({ x: 155 + i * 70, y: 325 }).setScale(0.8).setDepth(20);
-      drawHeart(spare);
-      return spare;
-    });
-    addSlotBox(scene, SAUSAGE_SLOT, miniSausage(scene, 0.33), () => this.say(t().quest.sausagesFor));
+    this.showHearts();
+    this.foodSlot = addSlotBox(scene, SAUSAGE_SLOT, miniSausage(scene, 0.33), () => this.takeFood());
     const axe = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
     drawAxe(axe, 270, 22);
     this.axeSlot = addSlotBox(scene, AXE_SLOT, axe, () => this.choose('axe'));
     this.selection = scene.add.graphics().setDepth(12);
     this.count = this.text(SAUSAGE_SLOT.x + 62, SAUSAGE_SLOT.y + 66, 48).setOrigin(1, 1);
-    this.bone = scene.add.image(610, 250, 'item-r').setScale(0.8).setDepth(20).setVisible(false);
+    const tray = scene.add.graphics().setDepth(19);
+    tray.fillStyle(0xffffff, 0.8).fillRoundedRect(560, 200, THINGS * 95 + 20, 100, 24).lineStyle(5, COLORS.ink).strokeRoundedRect(560, 200, THINGS * 95 + 20, 100, 24);
+    // A tap on the things tells where to look
+    scene.add
+      .container(570 + THINGS * 47.5, 250, [])
+      .setDepth(20)
+      .setSize(THINGS * 95 + 20, 100)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.explainThings());
+    this.things = Array.from({ length: THINGS }, (_, i) => scene.add.image(617 + i * 95, 250, `thing-${theme}`).setScale(0.55).setDepth(20).setAlpha(0.25));
     this.message = this.text(WIDTH / 2, 790, 46).setOrigin(0.5, 1).setAlign('center').setWordWrapWidth(1240);
     this.message.setDepth(22);
     this.plate = scene.add.graphics().setDepth(21);
@@ -80,6 +92,7 @@ export class QuestHud {
   }
 
   get chosenSlot(): Phaser.GameObjects.Container {
+    if (this.food) return this.foodSlot;
     return this.dinoSlots[quest.dinos.findIndex((id) => id === quest.weapon)] ?? this.axeSlot;
   }
 
@@ -90,6 +103,7 @@ export class QuestHud {
   choose(weapon: Weapon | undefined): void {
     if (!weapon) return;
     quest.weapon = weapon;
+    this.food = false;
     saveQuest();
     this.showWeapons();
     this.onWeapon();
@@ -97,7 +111,19 @@ export class QuestHud {
     this.say(name);
   }
 
+  takeFood(): void {
+    this.food = true;
+    this.showWeapons();
+    this.onWeapon();
+    this.say(this.hungryNear ? t().quest.feedNow : t().quest.sausagesFor);
+  }
+
   next(): void {
+    // Next to a hungry dino the sausages come first
+    if (this.hungryNear && !this.food) {
+      this.takeFood();
+      return;
+    }
     this.choose(this.weapons[(this.weapons.indexOf(quest.weapon) + 1) % this.weapons.length]);
   }
 
@@ -105,9 +131,10 @@ export class QuestHud {
     const { weapon } = quest;
     this.eye.setVisible(weapon !== 'axe');
     this.selection.clear();
-    if (weapon === 'axe') frameSlot(this.selection, AXE_SLOT);
+    if (this.food) frameSlot(this.selection, SAUSAGE_SLOT);
+    else if (weapon === 'axe') frameSlot(this.selection, AXE_SLOT);
     for (const slot of this.dinoSlots) slot.destroy();
-    this.dinoSlots = addDinoSlots(this.scene, weapon === 'axe' ? null : weapon, (id) => this.choose(id));
+    this.dinoSlots = addDinoSlots(this.scene, weapon === 'axe' || this.food ? null : weapon, (id) => this.choose(id));
   }
 
   say(text: string): void {
@@ -120,13 +147,14 @@ export class QuestHud {
     this.scene.tweens.add({ targets: [this.message, this.plate], alpha: 0, delay: Math.max(2800, text.length * 55), duration: 600 });
   }
 
-  refresh(energy: number, charge: number, hasBone: boolean): void {
+  refresh(energy: number, charge: number, found: number): void {
+    this.found = found;
     const share = energy / ENERGY.full;
     this.bar.clear().fillStyle(0xffffff).fillRoundedRect(125, 225, 400, 50, 16);
     if (share > 0) this.bar.fillStyle(share > 0.3 ? COLORS.grass : COLORS.hp).fillRoundedRect(125, 225, Math.max(32, 400 * share), 50, 16);
     this.bar.lineStyle(6, COLORS.ink).strokeRoundedRect(125, 225, 400, 50, 16);
     this.count.setText(String(Math.max(0, quest.sausages - this.flying)));
-    this.bone.setVisible(hasBone);
+    this.things.forEach((thing, i) => thing.setAlpha(i < found ? 1 : 0.25));
     const loaded = Math.min(1, charge / SUPER.hits);
     this.power.setAlpha(loaded === 1 ? 1 : 0.6);
     this.powerRing.clear();
@@ -136,9 +164,33 @@ export class QuestHud {
     this.powerRing.strokePath();
   }
 
+  // The knight in the mini-game may have given you a new one
+  showHearts(): void {
+    for (let i = this.hearts.length; i < quest.hearts; i++) {
+      const spare = this.scene.add.graphics({ x: 155 + i * 70, y: 325 }).setScale(0.8).setDepth(20);
+      drawHeart(spare);
+      this.hearts.push(spare);
+    }
+  }
+
+  explainThings(): void {
+    if (this.found < THINGS) this.say(t().quest.whereToLook);
+  }
+
+  foundThing(index: number): void {
+    this.scene.tweens.add({ targets: this.things[index], scale: { from: 1.6, to: 0.55 }, duration: 500, ease: 'Back.Out' });
+  }
+
+  // Shows which slot is meant
+  pulseFood(): void {
+    if (this.scene.tweens.isTweening(this.foodSlot)) return;
+    this.scene.tweens.add({ targets: this.foodSlot, scale: 1.18, duration: 220, yoyo: true, repeat: 2, onComplete: () => this.foodSlot.setScale(1) });
+  }
+
   // The spare heart flies into the energy bar
   useHeart(index: number): void {
-    const heart = this.hearts[index];
+    const [heart] = this.hearts.splice(index, 1);
+    if (!heart) return;
     this.scene.tweens.add({ targets: heart, x: 325, y: 250, scale: { from: 2, to: 0.3 }, duration: 600, onComplete: () => heart.destroy() });
   }
 
