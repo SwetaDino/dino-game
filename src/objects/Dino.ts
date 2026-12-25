@@ -1,0 +1,195 @@
+import * as Phaser from 'phaser';
+import { DINOS, type DinoInfo } from '../config';
+import { drawHeart } from '../draw';
+import { groundAt } from '../scenes/FieldScene';
+import { sounds } from '../sound';
+import type { DinoId } from '../state';
+import { DinoFigure } from './dinoRigs';
+
+const FEET = 134;
+
+// Small picture of a dino, for buttons
+export function dinoIcon(scene: Phaser.Scene, id: DinoId): Phaser.GameObjects.Container {
+  return new DinoFigure(scene, id).setScale(0.3);
+}
+
+export class Dino extends Phaser.GameObjects.Container {
+  readonly info: DinoInfo;
+  private readonly figure: DinoFigure;
+  readonly home: { x: number; y: number };
+  // How strongly each movement is active, from 0 to 1. animate() turns this into angles.
+  readonly pose = { walk: 0, jaw: 0, flap: 0, lean: 0, look: 0, hop: 0 };
+  // True while an ability is running
+  private performing = false;
+  private facing: 1 | -1 = -1;
+  // A random start, so two dinos never move in step
+  private clock = Math.random() * 10;
+  private nextBlink = 2;
+  private readonly idleTimer: Phaser.Time.TimerEvent;
+
+  constructor(scene: Phaser.Scene, x: number, groundY: number, id: DinoId) {
+    super(scene, x, groundY);
+    this.info = DINOS[id];
+    this.figure = new DinoFigure(scene, id);
+    this.y = groundY - FEET * this.figure.size;
+    this.home = { x: this.x, y: this.y };
+    this.add(this.figure);
+    this.setScale(this.figure.size).setDepth(5).setSize(350, 290).setInteractive({ useHandCursor: true });
+    scene.add.existing(this);
+    scene.events.on(Phaser.Scenes.Events.UPDATE, this.animate, this);
+    // Now and then it lifts its head and calls
+    this.idleTimer = scene.time.addEvent({ delay: Phaser.Math.Between(3500, 5500), loop: true, callback: () => this.call() });
+  }
+
+  // Height of the top of its head above the ground
+  get tallness(): number {
+    return 284 * this.figure.size;
+  }
+
+  faceRight(): this {
+    return this.face(1);
+  }
+
+  face(direction: 1 | -1): this {
+    this.facing = direction;
+    return this;
+  }
+
+  walkTo(x: number, duration: number, onArrive?: () => void): void {
+    this.facing = x < this.x ? -1 : 1;
+    this.scene.tweens.add({ targets: this.pose, walk: 1, duration: 120 });
+    this.scene.tweens.add({
+      targets: this,
+      x,
+      y: this.y + groundAt(x) - groundAt(this.x),
+      duration,
+      onComplete: () => {
+        this.scene.tweens.add({ targets: this.pose, walk: 0, duration: 200 });
+        onArrive?.();
+      },
+    });
+  }
+
+  // Leaps forward with open mouth, bites after `duration` and runs back
+  jumpAt(x: number, duration: number): void {
+    const y = this.home.y + groundAt(x) - groundAt(this.home.x);
+    const { tweens } = this.scene;
+    tweens.killTweensOf([this, this.pose]);
+    Object.assign(this.pose, { walk: 0, look: 0, hop: 0, flap: 1 });
+    tweens.add({ targets: this.pose, jaw: 1, lean: 1, duration: duration * 0.7 });
+    tweens.add({ targets: this.pose, hop: 1, duration: duration / 2, yoyo: true, ease: 'Sine.Out' });
+    tweens.chain({
+      targets: this,
+      tweens: [
+        { x, y, duration, ease: 'Quad.In', onComplete: () => this.bite() },
+        { x: this.home.x, y: this.home.y, delay: 130, duration: 480, ease: 'Sine.InOut', onComplete: () => this.rest() },
+      ],
+    });
+  }
+
+  // Clears all running movements before an ability starts
+  prepare(): void {
+    this.performing = true;
+    this.scene.tweens.killTweensOf([this, this.pose]);
+    Object.assign(this.pose, { walk: 0, jaw: 0, flap: 0, lean: 0, look: 0, hop: 0 });
+  }
+
+  runHome(done: () => void): void {
+    this.scene.tweens.add({ targets: this.pose, walk: 1, jaw: 0, flap: 0, lean: 0, duration: 120 });
+    this.scene.tweens.add({
+      targets: this,
+      x: this.home.x,
+      y: this.home.y,
+      duration: 450,
+      ease: 'Sine.Out',
+      onComplete: () => {
+        this.performing = false;
+        this.rest();
+        done();
+      },
+    });
+  }
+
+  chew(duration: number): void {
+    sounds.munch();
+    this.scene.tweens.add({ targets: this.pose, jaw: 1, duration: 110, yoyo: true, repeat: Math.round(duration / 220) - 1 });
+  }
+
+  showHearts(amount: number): void {
+    this.cheer();
+    for (let i = 0; i < amount; i++) {
+      const heart = this.scene.add
+        .graphics({ x: this.x + Phaser.Math.Between(-130, 130), y: this.y - 120 })
+        .setDepth(18)
+        .setScale(0);
+      drawHeart(heart);
+      this.scene.tweens.add({ targets: heart, scale: 1.3, duration: 250, delay: i * 120 });
+      this.scene.tweens.add({
+        targets: heart, y: heart.y - 200, alpha: 0, duration: 1400, delay: i * 120, onComplete: () => heart.destroy(),
+      });
+    }
+  }
+
+  override destroy(fromScene?: boolean): void {
+    this.idleTimer.remove();
+    this.scene?.events.off(Phaser.Scenes.Events.UPDATE, this.animate, this);
+    this.scene?.tweens.killTweensOf([this, this.pose]);
+    super.destroy(fromScene);
+  }
+
+  private bite(): void {
+    sounds.bite();
+    this.pose.jaw = 0;
+    this.scene.tweens.add({ targets: this.pose, lean: 0, walk: 1, flap: 0.6, duration: 160 });
+  }
+
+  private rest(): void {
+    this.scene.tweens.add({ targets: this.pose, walk: 0, flap: 0, lean: 0, jaw: 0, duration: 200 });
+  }
+
+  // Happy little jumps
+  private cheer(): void {
+    if (this.busy) return;
+    sounds.roar(this.info.damage, false);
+    this.scene.tweens.add({ targets: this.pose, hop: 1, duration: 170, yoyo: true, repeat: 2, ease: 'Sine.Out' });
+    this.scene.tweens.add({ targets: this.pose, jaw: 0.8, flap: 1, duration: 170, hold: 600, yoyo: true });
+  }
+
+  private call(): void {
+    if (this.busy) return;
+    sounds.roar(this.info.damage, false);
+    this.scene.tweens.add({ targets: this.pose, look: 1, jaw: 0.9, flap: 0.7, duration: 260, hold: 450, yoyo: true });
+  }
+
+  private get busy(): boolean {
+    return this.performing || this.scene.tweens.isTweening(this) || this.scene.tweens.isTweening(this.pose);
+  }
+
+  private animate(_time: number, delta: number): void {
+    this.clock += delta / 1000;
+    const { walk, jaw, flap, lean, look, hop } = this.pose;
+    const t = this.clock;
+    const wave = (speed: number): number => Math.sin(t * speed);
+    const step = wave(15);
+
+    const breath = 1 + 0.018 * wave(2.6);
+    const bounce = Math.abs(step) * 9 * walk + hop * 55;
+    this.figure.setScale(-this.facing, breath);
+    // Breathing stretches upwards, the feet stay on the ground
+    this.figure.y = 130 * (1 - breath) - bounce;
+    this.figure.angle = this.facing * (lean * 14 + walk * 3);
+
+    this.figure.turn('nearLeg', step * 30 * walk - hop * 22);
+    this.figure.turn('farLeg', -step * 30 * walk + hop * 22);
+    this.figure.turn('tail', wave(2.2) * 5 + wave(15) * 5 * walk - lean * 10);
+    this.figure.turn('arm', wave(3.1) * 7 + wave(22) * 16 * Math.max(walk, hop, flap));
+    // The wing folds up and down by squashing it, from lying flat to raised above the back
+    this.figure.turn('wing', wave(2.6) * 3 - flap * 12, 1 - flap * (1.3 + 1.3 * wave(26)));
+
+    const head = wave(1.7) * 2.5 + look * 11 + wave(15) * 2 * walk;
+    this.figure.turn('head', head);
+    this.figure.turn('jaw', -jaw * this.figure.jawAngle, 1, head);
+    if (t > this.nextBlink + 0.13) this.nextBlink = t + Phaser.Math.FloatBetween(1.8, 4.5);
+    this.figure.turn('eye', 0, t > this.nextBlink ? 0.12 : 1, head);
+  }
+}

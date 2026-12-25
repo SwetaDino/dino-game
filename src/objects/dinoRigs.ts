@@ -1,0 +1,313 @@
+import * as Phaser from 'phaser';
+import { curve, marker, taper, type G, type Point } from '../draw';
+import type { DinoId } from '../state';
+import { COLORS } from '../theme';
+
+// All dinos are drawn facing left, feet at y = 130
+export type Part = 'body' | 'tail' | 'nearLeg' | 'farLeg' | 'head' | 'jaw' | 'eye' | 'wing' | 'arm';
+
+interface Rig {
+  size: number;
+  // How far the mouth opens, in degrees
+  jawAngle: number;
+  // The point each part turns around
+  pivots: Partial<Record<Part, Point>>;
+  // Drawn in this order. Outlines come before fills, so no line shows where two parts meet.
+  layers: [Part, (g: G) => void][];
+}
+
+const MOUTH = 0xc23b45;
+
+function polygon(g: G, color: number, points: Point[]): void {
+  g.fillStyle(color).fillPoints(points.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+}
+
+// One claw on each foot, standing on the toe
+function claw(g: G, toeX: number, toeY = 116, size = 1): void {
+  marker(g, curve([toeX + 4 * size, toeY], [toeX - 8 * size, toeY - 8 * size], [toeX - 6 * size, toeY - 20 * size]), 6 * size, COLORS.ink);
+}
+
+function microraptor(): Rig {
+  const line = COLORS.microraptor;
+  const fill = COLORS.microraptorFill;
+  const feathers = [
+    curve([70, 40], [130, 10], [185, 35]),
+    curve([70, 45], [130, 35], [175, 75]),
+    curve([70, 50], [115, 60], [140, 100]),
+  ];
+  const body = curve([-62, -88], [-70, 70], [62, 42], 30);
+  const snout: Point[] = [[-66, -98], [-112, -88]];
+  const jaw: Point[] = [[-72, -66], [-108, -62]];
+  const wing: Point[] = [[-22, 16], [20, 2], [92, 0], [82, 28], [56, 32], [46, 54], [20, 52], [4, 64], [-16, 46], [-22, 16]];
+  const drawWing = (g: G): void => {
+    polygon(g, fill, wing);
+    marker(g, wing, 11, line);
+  };
+  return {
+    size: 1.1,
+    jawAngle: 38,
+    pivots: { tail: [66, 44], nearLeg: [46, 60], farLeg: [0, 60], head: [-62, -88], jaw: [-66, -70], eye: [-66, -100], wing: [-14, 14] },
+    layers: [
+      // The far wing hides behind the body until the dino flaps
+      ['wing', drawWing],
+      ['farLeg', (g) => {
+        marker(g, [[0, 60], [-4, 124], [-24, 128]], 14, line);
+        claw(g, -24, 122, 0.8);
+      }],
+      ['nearLeg', (g) => {
+        marker(g, [[46, 60], [50, 124], [30, 128]], 14, line);
+        claw(g, 30, 122, 0.8);
+      }],
+      ['tail', (g) => feathers.forEach((feather) => marker(g, feather, 36, line))],
+      ['head', (g) => marker(g, [[-50, -138], [-14, -132], [-26, -112], [2, -98], [-20, -84], [2, -62], [-24, -56]], 14, line)],
+      ['jaw', (g) => {
+        polygon(g, MOUTH, [[-64, -68], [-106, -66], [-106, -96]]);
+        marker(g, jaw, 28, line);
+        marker(g, jaw, 10, fill);
+      }],
+      ['head', (g) => marker(g, snout, 50, line)],
+      ['body', (g) => marker(g, body, 92, line)],
+      ['tail', (g) => feathers.forEach((feather) => marker(g, feather, 16, fill))],
+      ['body', (g) => marker(g, body, 72, fill)],
+      ['head', (g) => {
+        marker(g, snout, 32, fill);
+        g.fillStyle(COLORS.ink).fillCircle(-114, -96, 4);
+        marker(g, [[-130, -72], [-119, -79], [-108, -71], [-97, -78], [-86, -70]], 5, COLORS.ink);
+      }],
+      ['eye', (g) => g.fillStyle(COLORS.dinoEye).fillCircle(-66, -100, 11)],
+      ['wing', drawWing],
+    ],
+  };
+}
+
+// Slim hunters with the big claw: Velociraptor and Deinonychus
+function raptor(line: number, fill: number, size: number, extra: Rig['layers'] = []): Rig {
+  const tail = curve([50, 5], [140, 0], [225, 45], 30);
+  const neck = curve([-72, -92], [-78, 20], [45, 15], 30);
+  const snout: Point[] = [[-78, -102], [-134, -98]];
+  const jaw: Point[] = [[-84, -72], [-128, -68]];
+  const thigh = curve([45, 25], [30, 60], [62, 84]);
+  return {
+    size,
+    jawAngle: 34,
+    pivots: { tail: [50, 8], nearLeg: [45, 25], farLeg: [4, 40], head: [-72, -92], jaw: [-78, -76], eye: [-84, -108], arm: [-42, 18] },
+    layers: [
+      ...extra,
+      ['farLeg', (g) => {
+        marker(g, [[4, 40], [2, 88], [-16, 122], [-42, 124]], 18, line);
+        claw(g, -42);
+      }],
+      ['tail', (g) => taper(g, tail, 78, 12, line)],
+      ['jaw', (g) => {
+        polygon(g, MOUTH, [[-76, -74], [-126, -74], [-126, -108]]);
+        marker(g, jaw, 28, line);
+        marker(g, jaw, 10, fill);
+      }],
+      ['head', (g) => marker(g, snout, 54, line)],
+      ['body', (g) => marker(g, neck, 84, line)],
+      ['nearLeg', (g) => {
+        taper(g, thigh, 82, 36, line);
+        marker(g, [[62, 84], [58, 122], [28, 124]], 20, line);
+      }],
+      ['tail', (g) => taper(g, tail, 58, 2, fill)],
+      ['body', (g) => marker(g, neck, 64, fill)],
+      ['head', (g) => {
+        marker(g, snout, 36, fill);
+        g.fillStyle(COLORS.ink).fillCircle(-148, -106, 4);
+        marker(g, [[-154, -78], [-142, -86], [-130, -78], [-118, -86], [-106, -78], [-94, -86]], 5, COLORS.ink);
+      }],
+      ['eye', (g) => g.fillStyle(COLORS.dinoEye).fillCircle(-84, -108, 12)],
+      ['nearLeg', (g) => {
+        taper(g, thigh, 62, 16, fill);
+        claw(g, 28);
+      }],
+      ['arm', (g) => {
+        marker(g, [[-42, 18], [-62, 46], [-92, 40]], 13, line);
+        marker(g, [[-90, 40], [-104, 48]], 7, line);
+        marker(g, [[-90, 40], [-106, 34]], 7, line);
+      }],
+    ],
+  };
+}
+
+// Heavy hunters with a big head: both Giganotosaurus and the T-Rex
+function giant(line: number, fill: number, size: number, extra: Rig['layers'] = []): Rig {
+  const tail = curve([50, 15], [135, 20], [205, 62], 30);
+  const body = curve([-48, -70], [-40, 35], [48, 25], 30);
+  const thigh = curve([45, 35], [32, 66], [60, 88]);
+  const shin: Point[] = [[58, 88], [52, 120], [12, 122]];
+  return {
+    size,
+    jawAngle: 26,
+    pivots: { tail: [50, 18], nearLeg: [45, 35], farLeg: [2, 50], head: [-48, -78], jaw: [-50, -80], eye: [-85, -116], arm: [-62, 14] },
+    layers: [
+      ['farLeg', (g) => {
+        marker(g, [[2, 50], [8, 122], [-22, 124]], 26, line);
+        claw(g, -24, 114);
+      }],
+      ['tail', (g) => taper(g, tail, 104, 12, line)],
+      ['jaw', (g) => {
+        polygon(g, MOUTH, [[-48, -76], [-154, -78], [-154, -134]]);
+        g.fillStyle(line).fillRoundedRect(-168, -90, 134, 44, 18);
+        g.fillStyle(fill).fillRoundedRect(-158, -80, 120, 24, 10);
+      }],
+      ['head', (g) => g.fillStyle(line).fillRoundedRect(-178, -150, 160, 76, 30)],
+      ['body', (g) => marker(g, body, 112, line)],
+      ['nearLeg', (g) => {
+        taper(g, thigh, 96, 50, line);
+        marker(g, shin, 32, line);
+      }],
+      ['tail', (g) => taper(g, tail, 84, 2, fill)],
+      ['body', (g) => marker(g, body, 92, fill)],
+      ['head', (g) => {
+        g.fillStyle(fill).fillRoundedRect(-168, -140, 146, 58, 22);
+        const teeth: Point[] = [[-172, -78], [-158, -90], [-144, -78], [-130, -90], [-116, -78], [-102, -90], [-88, -78], [-76, -88]];
+        marker(g, teeth, 8, line);
+        g.fillStyle(COLORS.ink).fillCircle(-154, -122, 5);
+      }],
+      ['eye', (g) => g.fillStyle(COLORS.dinoEye).fillRoundedRect(-94, -132, 18, 32, 6)],
+      ['nearLeg', (g) => {
+        taper(g, thigh, 76, 30, fill);
+        marker(g, shin, 12, fill);
+        claw(g, 8, 110);
+      }],
+      ['arm', (g) => {
+        marker(g, [[-62, 14], [-88, 32], [-106, 24]], 14, line);
+        marker(g, [[-104, 24], [-116, 34]], 7, line);
+        marker(g, [[-104, 24], [-118, 16]], 7, line);
+      }],
+      ...extra,
+    ],
+  };
+}
+
+function spinosaurus(): Rig {
+  const line = COLORS.spinosaurus;
+  const fill = COLORS.spinosaurusFill;
+  const navy = COLORS.sail;
+  const tail = curve([50, 8], [140, 5], [230, 55], 30);
+  const neck = curve([-70, -88], [-74, 22], [46, 18], 30);
+  const snout: Point[] = [[-74, -98], [-186, -92]];
+  const jaw: Point[] = [[-82, -74], [-178, -68]];
+  const thigh = curve([45, 28], [30, 60], [62, 86]);
+  const sail: Point[] = [
+    [-20, -20], [-26, -72], [-8, -112], [6, -106], [22, -136], [38, -124], [58, -134], [70, -108], [90, -98], [96, -66], [112, -50], [110, 0],
+  ];
+  return {
+    size: 1.35,
+    jawAngle: 24,
+    pivots: { tail: [50, 10], nearLeg: [45, 28], farLeg: [4, 42], head: [-70, -88], jaw: [-78, -78], eye: [-74, -102], arm: [-44, 18] },
+    layers: [
+      ['body', (g) => {
+        polygon(g, COLORS.sailFill, sail);
+        marker(g, sail, 10, navy);
+        for (const [x, y] of [[4, -80], [28, -92], [54, -88], [76, -62]]) marker(g, [[x, y], [x - 4, y + 30]], 7, navy);
+      }],
+      ['farLeg', (g) => {
+        marker(g, [[4, 42], [4, 90], [-12, 122], [-40, 124]], 20, line);
+        claw(g, -40);
+      }],
+      // Small zigzag along the tail
+      ['tail', (g) => marker(g, [[92, -44], [112, -20], [122, -34], [136, -8], [148, -20], [160, 4], [172, -6], [186, 20], [198, 12], [212, 38]], 9, navy)],
+      ['tail', (g) => taper(g, tail, 78, 12, line)],
+      ['jaw', (g) => {
+        polygon(g, MOUTH, [[-76, -76], [-176, -76], [-176, -104]]);
+        marker(g, jaw, 26, line);
+        marker(g, jaw, 9, fill);
+      }],
+      ['head', (g) => {
+        polygon(g, navy, [[-92, -112], [-84, -150], [-58, -160], [-62, -142], [-34, -136], [-40, -104]]);
+        marker(g, snout, 40, line);
+      }],
+      ['body', (g) => marker(g, neck, 84, line)],
+      ['nearLeg', (g) => {
+        taper(g, thigh, 84, 38, line);
+        marker(g, [[62, 86], [56, 122], [22, 124]], 24, line);
+      }],
+      ['tail', (g) => taper(g, tail, 58, 2, fill)],
+      ['body', (g) => marker(g, neck, 64, fill)],
+      ['head', (g) => {
+        marker(g, snout, 22, fill);
+        g.fillStyle(COLORS.ink).fillCircle(-190, -98, 4);
+        const teeth = Array.from({ length: 10 }, (_, i): Point => [-196 + i * 12, i % 2 ? -84 : -76]);
+        marker(g, teeth, 5, COLORS.ink);
+      }],
+      ['eye', (g) => g.fillStyle(COLORS.dinoEye).fillCircle(-74, -102, 11)],
+      ['nearLeg', (g) => {
+        taper(g, thigh, 64, 18, fill);
+        claw(g, 22, 114);
+      }],
+      ['arm', (g) => {
+        marker(g, [[-44, 18], [-70, 54], [-116, 42]], 16, line);
+        for (const y of [28, 42, 56]) marker(g, [[-114, 42], [-134, y]], 7, line);
+      }],
+    ],
+  };
+}
+
+const deinonychusFeathers: Rig['layers'] = [
+  ['head', (g) => marker(g, [[-56, -134], [-22, -134], [-32, -112], [-4, -106], [-22, -90], [-2, -76], [-26, -66]], 13, COLORS.deinonychus)],
+];
+
+const spots = (g: G, points: Point[][]): void => {
+  for (const spot of points) marker(g, spot, 17, COLORS.tyrannosaurusSpots);
+};
+const tyrannosaurusSpots: Rig['layers'] = [
+  ['head', (g) => spots(g, [[[-136, -140], [-120, -140]], [[-62, -140], [-44, -138]]])],
+  ['body', (g) => spots(g, [[[0, -78], [0, -62]], [[8, -40], [22, -32]]])],
+  ['tail', (g) => spots(g, [[[66, -26], [84, -20]], [[116, -6], [130, 2]], [[164, 26], [174, 34]]])],
+];
+
+const RIGS: Record<DinoId, Rig> = {
+  microraptor: microraptor(),
+  velociraptor: raptor(COLORS.velociraptor, COLORS.velociraptorFill, 1.15),
+  deinonychus: raptor(COLORS.deinonychus, COLORS.deinonychusFill, 1.25, deinonychusFeathers),
+  babyGiganotosaurus: giant(COLORS.giganotosaurus, COLORS.giganotosaurusFill, 1.1),
+  spinosaurus: spinosaurus(),
+  giganotosaurus: giant(COLORS.giganotosaurus, COLORS.giganotosaurusFill, 1.4),
+  tyrannosaurus: giant(COLORS.tyrannosaurus, COLORS.tyrannosaurusFill, 1.45, tyrannosaurusSpots),
+};
+
+// These parts move along when the head turns
+const ON_HEAD: Part[] = ['jaw', 'eye'];
+
+// A dino picture whose parts can be turned one by one
+export class DinoFigure extends Phaser.GameObjects.Container {
+  readonly size: number;
+  readonly jawAngle: number;
+  private readonly pivots: Rig['pivots'];
+  private readonly pieces: { part: Part; box: Phaser.GameObjects.Container }[];
+
+  constructor(scene: Phaser.Scene, id: DinoId) {
+    super(scene, 0, 0);
+    const { size, jawAngle, pivots, layers } = RIGS[id];
+    this.size = size;
+    this.jawAngle = jawAngle;
+    this.pivots = pivots;
+    this.pieces = layers.map(([part, draw]) => {
+      const [x, y] = pivots[part] ?? [0, 0];
+      const g = scene.add.graphics({ x: -x, y: -y });
+      draw(g);
+      return { part, box: scene.add.container(x, y, [g]) };
+    });
+    this.add(this.pieces.map(({ box }) => box));
+  }
+
+  // Angles in degrees
+  turn(part: Part, angle: number, scaleY = 1, headAngle = 0): void {
+    const pivot = this.pivots[part];
+    if (!pivot) return;
+    let [x, y] = pivot;
+    if (ON_HEAD.includes(part)) {
+      const [hx, hy] = this.pivots.head ?? [0, 0];
+      const r = Phaser.Math.DegToRad(headAngle);
+      const [dx, dy] = [x - hx, y - hy];
+      x = hx + dx * Math.cos(r) - dy * Math.sin(r);
+      y = hy + dx * Math.sin(r) + dy * Math.cos(r);
+      angle += headAngle;
+    }
+    for (const piece of this.pieces) {
+      if (piece.part === part) piece.box.setPosition(x, y).setAngle(angle).setScale(1, scaleY);
+    }
+  }
+}

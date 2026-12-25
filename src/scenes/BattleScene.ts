@@ -1,0 +1,294 @@
+import * as Phaser from 'phaser';
+import { ABILITY_CHARGE, AXE, BOSS, DINOS, ISLAND, RAGE_MS, SAUSAGES, XXL_SAUSAGE } from '../config';
+import { drawCastle, drawEgg } from '../draw';
+import { useAbility } from '../objects/abilities';
+import { Dino } from '../objects/Dino';
+import { FirstPersonAxe } from '../objects/FirstPersonAxe';
+import { Sausage, type SausageLook } from '../objects/Sausage';
+import { sounds } from '../sound';
+import { CASTLE_GATE } from '../islandMap';
+import { journey, nextDino, save, state, starterSausageHp } from '../state';
+import { FONT, HEIGHT, WIDTH } from '../theme';
+import { AbilityButton } from '../ui/AbilityButton';
+import { FieldScene, groundAt } from './FieldScene';
+
+// Time the dino needs to jump to a sausage
+const DINO_JUMP_MS = 150;
+const DINO_X = 250;
+// The XXL sausage and the boss always stands in the middle
+const XXL_PLACE = Math.floor(SAUSAGES.onField / 2);
+
+// Fighting time since the last XXL sausage. Kept outside, so a visit to the jungle does not reset it.
+let xxlClock = 0;
+
+export class BattleScene extends FieldScene {
+  private sausages: (Sausage | undefined)[] = [];
+  private lastHitAt = 0;
+  private axe!: FirstPersonAxe;
+  private companion?: Dino;
+  private abilityButton?: AbilityButton;
+  private usingAbility = false;
+  private rageUntil = 0;
+  private bossFight = false;
+  private fromIsland = false;
+  // Number of the island gang you fight, undefined in the endless fight
+  private gang?: number;
+  // Sausages of the gang that still have to appear, and those not yet collected
+  private gangWaiting = 0;
+  private gangLeft = 0;
+
+  constructor() {
+    super('battle');
+  }
+
+  create(data: { boss?: boolean; fromIsland?: boolean; gang?: number }): void {
+    this.bossFight = data.boss === true;
+    this.fromIsland = data.fromIsland === true;
+    this.gang = data.gang;
+    this.gangLeft = ISLAND.gangSize;
+    this.gangWaiting = Math.max(0, ISLAND.gangSize - SAUSAGES.onField);
+    this.usingAbility = false;
+    this.rageUntil = 0;
+    if (this.bossFight) drawCastle(this.add.graphics());
+    this.sausages = [];
+    this.lastHitAt = 0;
+    this.drawGround();
+    this.addInterface(this.bossFight ? 'boss' : 'battle');
+    this.axe = new FirstPersonAxe(this);
+    this.companion = undefined;
+    this.abilityButton = undefined;
+    if (state.companion) {
+      const dino = new Dino(this, DINO_X, groundAt(DINO_X), state.companion).faceRight();
+      dino.on('pointerdown', () => dino.showHearts(3));
+      this.companion = dino;
+      this.abilityButton = new AbilityButton(this, state.companion, dino.info.ability.name, () => this.startAbility());
+    }
+    if (this.bossFight) this.spawn(XXL_PLACE, 'knight');
+    else for (let place = 0; place < Math.min(SAUSAGES.onField, this.gang === undefined ? Infinity : ISLAND.gangSize); place++) this.spawn(place);
+    // A tap next to the sausages is a miss, and they find that very funny
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, over: unknown[]) => {
+      if (over.length > 0 || state.slot !== 'axe') return;
+      this.axe.swing(pointer.worldX, pointer.worldY);
+      sounds.whoosh();
+      Phaser.Utils.Array.GetRandom(this.sausages.filter((s) => s && s.hp > 0))?.laugh();
+    });
+    if (this.bossFight) sounds.boss();
+    if (this.bossFight) this.say(`Der ${BOSS.name} bewacht ein gestohlenes Dino-Ei!`);
+    else if (this.gang !== undefined) this.say(`Eine Würstchen-Bande! Besiege alle ${ISLAND.gangSize}!`);
+    else if (this.canTame()) this.announceTaming();
+    else this.say(this.companion ? `Dein ${this.companion.info.name} kämpft mit!` : 'Tippe auf die bösen Würstchen!');
+  }
+
+  override update(_time: number, delta: number): void {
+    this.axe.update(delta);
+    if (this.bossFight || this.gang !== undefined || !this.companion || this.companion.info.damage <= XXL_SAUSAGE.minDinoDamage) return;
+    if (this.sausages[XXL_PLACE]?.look === 'xxl') return;
+    xxlClock += delta;
+    if (xxlClock >= XXL_SAUSAGE.everySeconds * 1000) {
+      xxlClock = 0;
+      this.spawnXxl();
+    }
+  }
+
+  private spawnXxl(): void {
+    this.sausages[XXL_PLACE]?.runAway();
+    this.sausages[XXL_PLACE] = undefined;
+    this.spawn(XXL_PLACE, 'xxl');
+    this.cameras.main.shake(500, 0.008);
+    sounds.boss();
+    this.say('Achtung! Ein XXL-Würstchen!');
+  }
+
+  private spawn(place: number, look: SausageLook = 'normal'): void {
+    // The XXL sausage may have taken this place in the meantime
+    if (this.sausages[place]) return;
+    // The dino needs room on the left
+    const left = this.companion ? 380 : 0;
+    const x = left + ((WIDTH - left) / (SAUSAGES.onField + 1)) * (place + 1);
+    const { hp, size } = this.measure(look);
+    const sausage = new Sausage(this, x, groundAt(x), hp, size, look);
+    sausage.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.attack(sausage, pointer));
+    this.sausages[place] = sausage;
+  }
+
+  private measure(look: SausageLook): { hp: number; size: number } {
+    if (look === 'xxl') return { hp: XXL_SAUSAGE.hp, size: XXL_SAUSAGE.size };
+    if (look === 'knight') {
+      return { hp: BOSS.hitsNeeded * (AXE.damage + (this.companion?.info.damage ?? 0)), size: BOSS.size };
+    }
+    const kind = this.pickKind();
+    return { hp: Math.round(starterSausageHp() * kind.hp), size: kind.size };
+  }
+
+  private pickKind(): (typeof SAUSAGES.kinds)[number] {
+    let roll = Math.random() * SAUSAGES.kinds.reduce((sum, kind) => sum + kind.chance, 0);
+    return SAUSAGES.kinds.find((kind) => (roll -= kind.chance) < 0) ?? SAUSAGES.kinds[0];
+  }
+
+  private attack(sausage: Sausage, pointer: Phaser.Input.Pointer): void {
+    if (state.slot !== 'axe') {
+      this.say('Nimm zuerst die Axt!');
+      sausage.laugh();
+      return;
+    }
+    if (this.time.now - this.lastHitAt < AXE.cooldownMs) return;
+    this.lastHitAt = this.time.now;
+    sounds.chop();
+    this.axe.swing(pointer.worldX, pointer.worldY);
+    this.strike(sausage, AXE.damage, pointer.worldX, pointer.worldY);
+    this.chargeAbility();
+    this.dinoAttack(sausage);
+  }
+
+  // The dino joins in on every axe hit
+  private dinoAttack(sausage: Sausage): void {
+    const dino = this.companion;
+    if (!dino || this.usingAbility || sausage.hp <= 0) return;
+    dino.jumpAt(sausage.x - sausage.reach, DINO_JUMP_MS);
+    this.time.delayedCall(DINO_JUMP_MS, () => {
+      this.strike(sausage, dino.info.damage, sausage.x + 60, sausage.y - 40);
+    });
+  }
+
+  private strike(sausage: Sausage, baseDamage: number, x: number, y: number, byAbility = false): void {
+    if (sausage.hp <= 0) return;
+    if (sausage.shielded) {
+      sausage.hitShield(byAbility);
+      this.showText(x, y, sausage.shielded ? 'Pling!' : 'Knack!');
+      return;
+    }
+    const damage = Math.round(baseDamage * (this.time.now < this.rageUntil ? 2 : 1));
+    this.showText(x, y, `-${damage}`);
+    const defeated = sausage.hit(damage);
+    if (sausage.shielded) this.say(`Er ist im Brötchen! ${this.companion ? 'Nimm die Superkraft!' : 'Hau drauf!'}`);
+    if (defeated) this.collect(sausage, this.sausages.indexOf(sausage));
+  }
+
+  private chargeAbility(): void {
+    if (!this.abilityButton || this.usingAbility || state.charge >= ABILITY_CHARGE) return;
+    state.charge++;
+    this.abilityButton.refresh();
+  }
+
+  private startAbility(): void {
+    const dino = this.companion;
+    if (!dino || this.usingAbility) return;
+    if (state.charge < ABILITY_CHARGE) {
+      this.say(`Superkraft lädt: noch ${ABILITY_CHARGE - state.charge} Treffer mit der Axt!`);
+      return;
+    }
+    const targets = this.sausages.filter((s): s is Sausage => s !== undefined && s.hp > 0);
+    if (targets.length === 0) return;
+    const { name, power } = dino.info.ability;
+    state.charge = 0;
+    this.usingAbility = true;
+    this.abilityButton?.refresh();
+    this.say(`${name}!`);
+    sounds.roar(dino.info.damage, true);
+    useAbility({
+      scene: this,
+      dino,
+      targets,
+      hit: (target) => this.strike(target, dino.info.damage * power, target.x + 40, target.y - 60, true),
+      enrage: () => {
+        this.rageUntil = this.time.now + RAGE_MS;
+        this.say('Alle zittern! Doppelter Schaden!');
+      },
+      done: () => {
+        this.usingAbility = false;
+      },
+    });
+  }
+
+  private canTame(): boolean {
+    const next = nextDino();
+    return !this.bossFight && this.gang === undefined && next !== undefined && this.hud.shownCount >= DINOS[next].cost;
+  }
+
+  private announceTaming(): void {
+    const next = nextDino();
+    if (!next) return;
+    this.say(`${DINOS[next].cost} Würstchen! Im Dschungel wartet ein neuer Dino!`);
+    this.hud.pulseTab('jungle');
+  }
+
+  private collect(sausage: Sausage, place: number): void {
+    this.sausages[place] = undefined;
+    // Save right away, so the sausage is not lost when leaving the field
+    const amount = { normal: 1, xxl: XXL_SAUSAGE.reward, knight: BOSS.reward }[sausage.look];
+    const firstWin = sausage.look === 'knight' && state.eggs === 0;
+    if (firstWin) {
+      state.eggs = 1;
+      // On the island you carry it home
+      Object.assign(journey, { ...CASTLE_GATE, carryingEgg: true });
+    }
+    state.sausages += amount;
+    this.hud.flying += amount;
+    save();
+    this.tweens.add({
+      targets: sausage,
+      x: this.hud.sausageSlot.x,
+      y: this.hud.sausageSlot.y,
+      scale: 0.2,
+      delay: 700,
+      duration: 450,
+      ease: 'Cubic.In',
+      onStart: () => sausage.setDepth(15),
+      onComplete: () => {
+        sausage.destroy();
+        const before = this.hud.shownCount;
+        this.hud.flying -= amount;
+        this.hud.refresh();
+        this.hud.bumpCount();
+        sounds.collect();
+        if (sausage.look === 'knight') {
+          this.celebrate(firstWin);
+          return;
+        }
+        if (this.gang !== undefined) {
+          this.gangLeft--;
+          if (this.gangLeft === 0) this.finishGang(this.gang);
+          return;
+        }
+        const next = nextDino();
+        if (next && before < DINOS[next].cost && this.canTame()) this.announceTaming();
+        else if (amount > 1) this.say(`XXL-Würstchen besiegt! +${amount} Würstchen!`);
+      },
+    });
+    if (this.bossFight) return;
+    if (this.gang !== undefined && this.gangWaiting-- <= 0) return;
+    this.time.delayedCall(700 + SAUSAGES.respawnMs, () => this.spawn(place));
+  }
+
+  private finishGang(gang: number): void {
+    journey.gangsBack[gang] = Date.now() + ISLAND.gangReturns * 1000;
+    sounds.win();
+    this.companion?.showHearts(6);
+    this.say('Die ganze Bande ist besiegt!');
+    this.time.delayedCall(2200, () => this.scene.start('island'));
+  }
+
+  private celebrate(firstWin: boolean): void {
+    sounds.win();
+    this.companion?.showHearts(8);
+    if (firstWin) {
+      this.say('Gewonnen! Du hast ein Dino-Ei gerettet!');
+      const egg = this.add.graphics({ x: WIDTH / 2, y: HEIGHT / 2 }).setDepth(19).setScale(0);
+      drawEgg(egg);
+      this.tweens.add({ targets: egg, scale: 3, duration: 600, ease: 'Back.Out' });
+      this.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 250, yoyo: true, repeat: -1 });
+    } else {
+      this.say(`Der ${BOSS.name} ist besiegt! +${BOSS.reward} Würstchen!`);
+    }
+    // The first egg is carried home across the island
+    this.time.delayedCall(4000, () => this.scene.start(firstWin || this.fromIsland ? 'island' : 'battle'));
+  }
+
+  private showText(x: number, y: number, content: string): void {
+    const text = this.add
+      .text(x - 60, y - 60, content, { fontFamily: FONT, fontSize: '60px', color: '#e8413c', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8 })
+      .setOrigin(0.5)
+      .setDepth(17);
+    this.tweens.add({ targets: text, y: y - 170, alpha: 0, duration: 700, onComplete: () => text.destroy() });
+  }
+}
