@@ -2,7 +2,8 @@ import * as Phaser from 'phaser';
 import { curve, marker, type G, type Point } from '../draw';
 import { COLORS } from '../theme';
 
-export interface Figure { width: number; body: (g: G) => void; face?: [number, number, number]; top?: (g: G) => void; topIsFace?: boolean }
+// `height` is only for hats that need more room above
+export interface Figure { width: number; height?: number; body: (g: G) => void; face?: [number, number, number]; top?: (g: G) => void; topIsFace?: boolean }
 
 export const bodyLine = curve([2, -90], [-6, 0], [0, 100], 30);
 

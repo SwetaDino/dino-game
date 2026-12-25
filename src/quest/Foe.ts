@@ -78,6 +78,8 @@ export class Foe {
     this.y = spot.y;
     this.hp = maxHp;
     this.picture = scene.add.image(0, 0, this.look('angry')).setOrigin(0.5, 0.96);
+    // The feet stay on the ground when the picture is taller because of a hat
+    if (this.picture.width === 310) this.picture.setOrigin(0.5, 0.5 + 186 / this.picture.height);
     this.bush = scene.add.image(0, 0, scene.textures.exists(`hide-${theme}`) ? `hide-${theme}` : 'bush').setOrigin(0.5, 0.9);
     this.barFill = scene.add.graphics();
     this.barLabel = scene.add
@@ -159,7 +161,10 @@ export class Foe {
     // The HP too: below the upper edge and below what it says
     const barScale = Phaser.Math.Clamp(1, 0.4 / size, 1.15 / size);
     const top = this.shoutText.visible ? this.shoutText.y + (this.shoutText.height / 2 - 4) * scale : (60 - this.stand.y) / size;
-    this.bar.setScale(barScale).setY(Math.max(BAR_Y, top + 66 * barScale)).setVisible(this.alive && this.away <= 0 && (this.awake || this.isBoss));
+    let barY = Math.max(BAR_Y, top + 66 * barScale);
+    // The sign on the doctor's cap stays free, then the HP moves down to the belly
+    if (barY > BAR_Y + 20 && this.picture.width === 310 && this.picture.height > 405) barY = -115;
+    this.bar.setScale(barScale).setY(barY).setVisible(this.alive && this.away <= 0 && (this.awake || this.isBoss));
     if (this.hat) view.place(this.hat.picture, this.hat, 2.4);
   }
 

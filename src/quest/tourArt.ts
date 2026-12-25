@@ -105,9 +105,33 @@ function ushanka(g: G): void {
   g.fillStyle(COLORS.mustard).fillCircle(5, -102, 7);
 }
 
+// The old quality mark with "GOST" in it, the standard that every real doctor's sausage has to meet
+function drawQualityMark(g: G, x: number, y: number, size: number): void {
+  const at = (points: Point[]): Point[] => points.map(([px, py]) => [x + px * size, y + py * size]);
+  const fill = (points: Point[]): void => {
+    g.fillStyle(COLORS.hp).fillPoints(at(points).map(([px, py]) => new Phaser.Math.Vector2(px, py)), true);
+  };
+  // A pentagon with round sides
+  const corners: Point[] = [[0, -124], [125, -36], [78, 112], [-78, 112], [-125, -36]];
+  const frame = corners.flatMap(([ax, ay], i) => {
+    const [bx, by] = corners[(i + 1) % 5];
+    return curve([ax, ay], [((ax + bx) / 2) * 1.13, ((ay + by) / 2) * 1.13], [bx, by], 10);
+  });
+  marker(g, at(frame), 12 * size, COLORS.hp);
+  const ring = (cx: number, from: number, to: number): Point[] => Array.from({ length: 17 }, (_, k): Point => {
+    const angle = from + ((to - from) * k) / 16;
+    return [cx + Math.cos(angle) * 15, -62 + Math.sin(angle) * 20];
+  });
+  const letters: Point[][] = [[[-66, -42], [-66, -82], [-42, -82]], ring(-19, 0, Math.PI * 2), ring(24, 0.8, 5.5), [[46, -82], [76, -82]], [[61, -82], [61, -42]]];
+  for (const letter of letters) marker(g, at(letter), 9.5 * size, COLORS.hp);
+  fill([...curve([-104, -26], [0, 0], [104, -26], 12), [0, 20]]);
+  fill([[0, 18], [76, 106], [0, 60], [-76, 106]]);
+}
+
 // "Doctor's sausage" is a real sausage in Russia: thick and pale pink
 const doctor = (mirror: boolean): Figure => ({
   width: 310,
+  height: 480,
   body: (g) => {
     plainBody(g, 0xd9628e, 0xf9ccd6, 26);
     // The white coat
@@ -131,16 +155,8 @@ const doctor = (mirror: boolean): Figure => ({
       g.fillStyle(NIGHT).fillCircle(4, -138, 34).fillStyle(0xdff1fa).fillCircle(4, -138, 25).fillStyle(NIGHT).fillCircle(4, -138, 6);
       return;
     }
-    filled(g, [[-66, -118], [-76, -184], [82, -184], [72, -118]], 0xffffff, 0x8fa3b5);
-    // "GOST", the old quality standard that every real doctor's sausage has to meet
-    const letters: Point[][] = [
-      [[-51, -136], [-51, -166], [-33, -166]],
-      Array.from({ length: 17 }, (_, k): Point => [-12 + Math.cos(k * 0.3927) * 11, -151 + Math.sin(k * 0.3927) * 15]),
-      Array.from({ length: 12 }, (_, k): Point => [21 + Math.cos(0.9 + k * 0.408) * 11, -151 + Math.sin(0.9 + k * 0.408) * 15]),
-      [[39, -166], [61, -166]],
-      [[50, -166], [50, -136]],
-    ];
-    for (const letter of letters) marker(g, letter, 7, COLORS.hp);
+    filled(g, [[-64, -114], [-76, -230], [82, -230], [70, -114]], 0xffffff, 0x8fa3b5);
+    drawQualityMark(g, 3, -171, 0.42);
   },
 });
 

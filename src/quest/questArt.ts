@@ -12,9 +12,9 @@ type Look = Mood | 'back';
 const LOOKS: Look[] = ['angry', 'laugh', 'defeated', 'tongue', 'silly', 'back'];
 
 // Body, face and everything in front of the face as one picture for each mood
-function bakeFigure(scene: Phaser.Scene, key: string, { width, body, face = [0, 0, 1], top, topIsFace }: Figure, looks = LOOKS): void {
+function bakeFigure(scene: Phaser.Scene, key: string, { width, height = width === 310 ? 405 : 480, body, face = [0, 0, 1], top, topIsFace }: Figure, looks = LOOKS): void {
   for (const mood of looks) {
-    bake(scene, `${key}-${mood}`, width, width === 310 ? 405 : 480, 1, (g) => {
+    bake(scene, `${key}-${mood}`, width, height, 1, (g) => {
       body(g);
       if (mood === 'back') {
         // Turned round to wiggle its bottom
