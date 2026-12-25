@@ -27,8 +27,8 @@ export class EndScene extends Phaser.Scene {
     Object.assign(this, { line: 0, party: false, dancers: [] });
     playMusic('jungle');
     prepareQuestArt(this, 'jungle');
-    // The bosses of the journeys only come when you have met them
-    const guests = LEVELS.filter(({ boss, tour, theme }) => boss !== 'king' && (!tour || quest.tours.includes(theme)));
+    // Only the bosses you have met
+    const guests = LEVELS.filter(({ theme }) => theme !== 'castle' && quest.done.includes(theme));
     for (const { boss } of [...guests, LEVELS[LAST_LEVEL]]) prepareBoss(this, boss);
     const g = this.add.graphics();
     g.fillGradientStyle(0xbfe3f5, 0xbfe3f5, 0xeaf7fb, 0xeaf7fb).fillRect(0, 0, WIDTH, 620);
@@ -37,12 +37,12 @@ export class EndScene extends Phaser.Scene {
     addMuteButton(this);
 
     // The guests at the back, king and dino in front
-    guests.forEach(({ boss }, i) => this.dancers.push(this.add.image(240 + i * (1500 / (guests.length - 1)), 690, `${boss}-laugh`).setScale(guests.length > 8 ? 0.5 : 0.58).setOrigin(0.5, 0.96).setDepth(2)));
+    guests.forEach(({ boss }, i) => this.dancers.push(this.add.image(240 + i * (1500 / Math.max(1, guests.length - 1)), 690, `${boss}-laugh`).setScale(guests.length > 8 ? 0.5 : 0.58).setOrigin(0.5, 0.96).setDepth(2)));
     this.dancers.push(this.add.image(120, 730, 'dancer').setScale(0.6).setOrigin(0.5, 0.96).setDepth(2));
     this.king = this.add.image(1180, 900, 'king-angry').setScale(1.05).setOrigin(0.5, 0.96).setDepth(4);
     this.dancers.push(this.king);
     for (let i = 0; i < eggsHome(); i++) {
-      const egg = this.add.graphics({ x: 90 + (i % 6) * 100, y: 900 + Math.floor(i / 6) * 95 }).setScale(0.8).setDepth(3 + i / 10);
+      const egg = this.add.graphics({ x: 90 + (i % 7) * 88, y: 900 + Math.floor(i / 7) * 95 }).setScale(0.8).setDepth(3 + i / 10);
       drawEgg(egg);
       this.dancers.push(egg);
     }

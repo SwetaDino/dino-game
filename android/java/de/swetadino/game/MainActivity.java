@@ -90,6 +90,7 @@ public class MainActivity extends Activity {
         if (path.endsWith(".js")) return "text/javascript";
         if (path.endsWith(".css")) return "text/css";
         if (path.endsWith(".mp3")) return "audio/mpeg";
+        if (path.endsWith(".m4a")) return "audio/mp4";
         if (path.endsWith(".png")) return "image/png";
         if (path.endsWith(".svg")) return "image/svg+xml";
         return "application/octet-stream";

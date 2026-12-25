@@ -14,8 +14,11 @@ const SONGS = {
   disco: { file: 'disco.mp3', end: 40.5 },
   castle: { file: 'castle.mp3', end: 44.3 },
   japan: { file: 'japan.mp3', end: 42.9 },
-  russia: { file: 'russia.mp3', end: 42.8 },
+  // "Kalinka", made with tools/kalinka.mjs
+  russia: { file: 'russia.m4a', end: 97.3 },
   germany: { file: 'germany.mp3', end: 43.7 },
+  italy: { file: 'italy.mp3', end: 43.8 },
+  australia: { file: 'australia.mp3', end: 41.9 },
 };
 
 export type Song = keyof typeof SONGS;

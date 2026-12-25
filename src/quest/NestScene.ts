@@ -73,10 +73,10 @@ export class NestScene extends Phaser.Scene {
     return true;
   }
 
-  // Three rows, each one a bit higher
+  // Three rows of five, each one a bit higher
   private place(i: number): { x: number; y: number; depth: number } {
-    const row = Math.floor(i / 4);
-    return { x: NEST.x + [-0.5, 0.5, -1.5, 1.5][i % 4] * 118 + [-15, 25, -15][row], y: NEST.y - 45 - row * 62, depth: 7 - row * 0.3 };
+    const row = Math.floor(i / 5);
+    return { x: NEST.x + [0, -1, 1, -2, 2][i % 5] * 104 + [-20, 20, -10][row], y: NEST.y - 45 - row * 62, depth: 7 - row * 0.3 };
   }
 
   private layEgg(i: number): void {

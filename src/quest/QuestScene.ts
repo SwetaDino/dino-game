@@ -12,17 +12,19 @@ import { t } from '../texts';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 import { Foe, type FoeKind } from './Foe';
 import {
-  AXE_ATTACK, AXE_DAMAGE, DINO_ATTACKS, ENERGY, LAST_LEVEL, LEVELS, ROCK_BREAKER_DAMAGE, SAUSAGE_HP, strengthOf, SUPER, THINGS, TREASURE_SAUSAGES, type Attack, type Level,
+  AXE_ATTACK, AXE_DAMAGE, DINO_ATTACKS, ENERGY, LEVELS, ROCK_BREAKER_DAMAGE, SAUSAGE_HP, strengthOf, SUPER, THINGS, TREASURE_SAUSAGES, type Attack, type Level, type Theme,
 } from './level';
+import { addExits, type Exit } from './exits';
 import { shuffled } from './shuffle';
 import { isCountry } from './tourArt';
 import { Maze, type Spot } from './Maze';
-import { quest, saveQuest } from './progress';
+import { quest, saveQuest, unfinished } from './progress';
 import { SAUSAGE_SLOT } from '../ui/panels';
 import { DinoPov } from './DinoPov';
 import { damageOf, QuestHud } from './QuestHud';
 import { prepareBoss, prepareQuestArt } from './questArt';
 import { QuestView, ZOOM } from './QuestView';
+import { turnWorld } from './turnWorld';
 
 // Steps and radians per second
 const WALK_SPEED = 2.7;
@@ -69,6 +71,10 @@ export class QuestScene extends Phaser.Scene {
   // The super power fills the screen
   private showing = false;
   private digs: DigSpot[] = [];
+  // They open as soon as you carry the egg
+  private exits: Exit[] = [];
+  private hasEgg = false;
+  private firstTime = true;
   private readonly known = new Set<object>();
   // When you found or tamed the last one
   private luckAt = 0;
@@ -93,7 +99,7 @@ export class QuestScene extends Phaser.Scene {
     this.index = level;
     this.level = LEVELS[level];
     Object.assign(this, {
-      menuOpen: false, energy: ENERGY.full, charge: 0, showing: false, found: 0, luckAt: 0, beaten: 0, treasures: 0, readyAt: 0, bossSeen: false,
+      menuOpen: false, energy: ENERGY.full, charge: 0, showing: false, found: 0, luckAt: 0, hasEgg: false, firstTime: !quest.done.includes(LEVELS[level].theme), beaten: 0, treasures: 0, readyAt: 0, bossSeen: false,
       leaving: false, turning: 0, clock: 0, mapClock: 0, steering: undefined, dino: undefined, pov: undefined, dancer: undefined, santa: undefined,
     });
     this.told.clear();
@@ -101,7 +107,10 @@ export class QuestScene extends Phaser.Scene {
     playMusic(this.level.theme);
     prepareQuestArt(this, this.level.theme);
     prepareBoss(this, this.level.boss);
-    this.maze = new Maze(level === 0 && quest.done === 0 ? this.level.rows : shuffled(this.level));
+    const { theme } = this.level;
+    const rows = quest.done.length === 0 ? this.level.rows : shuffled(this.level);
+    // Behind the cracked rock lies one treasure less, there is the secret exit
+    this.maze = new Maze(theme === 'castle' ? rows : rows.join('\n').replace('T', 'Q').split('\n'));
     this.view = new QuestView(this, this.maze, this.level.theme, this.trails());
     this.view.addPlants(this, this.level.theme);
     const [start] = this.maze.find('P');
@@ -114,7 +123,10 @@ export class QuestScene extends Phaser.Scene {
     this.items = this.maze.find('fFrTES').map((spot) => ({ ...spot, picture: this.add.image(0, 0, spot.letter === 'r' ? this.thing : `item-${spot.letter}`).setOrigin(0.5, 0.85), backAt: 0, gone: spot.letter === 'E' }));
     const hides = Phaser.Math.RND.shuffle<DigSpot['hides']>(['thing', 'sock', 'duck']);
     this.digs = this.maze.find('x').map((spot, i) => ({ x: spot.x, y: spot.y, hides: hides[i], dug: false, picture: this.add.image(0, 0, 'dig') }));
-    const strength = strengthOf(this.level, quest.done);
+    this.exits = theme === 'castle' ? [] : addExits(this, this.maze, theme);
+    // Its number on your own way through the lands
+    const before = this.firstTime ? quest.done.length : quest.done.indexOf(theme);
+    const strength = strengthOf(this.level, this.firstTime ? before : quest.done.length - 1);
     this.foes = this.maze.find('smbKV').map((spot) => {
       if (spot.letter === 'V') return new Foe(this, 'm', 'sausage-thief', spot, SAUSAGE_HP.m * strength, 'slip', this.thing, this.level.theme);
       const kind = spot.letter as FoeKind;
@@ -124,7 +136,7 @@ export class QuestScene extends Phaser.Scene {
     this.wild = this.maze.find('W').flatMap((spot) => {
       // One in each level, always in the same order. One that you did not feed waits in the next level.
       const id = nextDino();
-      if (!id || Object.keys(DINOS).indexOf(id) > (this.level.tour ? quest.done : level)) return [];
+      if (!id || Object.keys(DINOS).indexOf(id) > quest.done.length) return [];
       const { cost } = DINOS[id];
       if (quest.dinos.includes(id)) return [];
       const figure = new DinoFigure(this, id);
@@ -167,9 +179,10 @@ export class QuestScene extends Phaser.Scene {
       leave();
       this.events.off(SLEEP, leave).off(WAKE, comeBack);
     });
-    this.hud.say(`${this.level.tour ? t().quest.journey : t().quest.level(level + 1)}: ${t().quest.places[level]}\n${t().quest.start(t().quest.things[level][0])}`);
+    this.hud.say(`${t().quest.level(before + 1)}: ${t().quest.places[level]}\n${t().quest.start(t().quest.things[level][0])}`);
     // And right after that, where to look
     this.time.delayedCall(4500, () => !this.showing && this.hud.explainThings());
+    if (theme === 'australia') turnWorld(this, 1500, true);
     this.update(0, 0);
   }
 
@@ -361,6 +374,7 @@ export class QuestScene extends Phaser.Scene {
 
   private showWild(): void {
     for (const dig of this.digs) this.view.place(dig.picture, dig, 1.6);
+    for (const exit of this.exits) this.view.place(exit.picture, exit, exit.secret ? 2.2 : 3.4);
     for (const { stand, figure, size, chewing, ...spot } of this.wild) {
       this.view.place(stand, spot, 1);
       figure.turn('jaw', this.clock < chewing ? Math.abs(Math.sin(this.clock * 16)) * figure.jawAngle * 0.7 : 0);
@@ -430,6 +444,14 @@ export class QuestScene extends Phaser.Scene {
     this.hud.hungryNear = hungry !== undefined;
     if (hungry && this.distanceTo(hungry) < 2.6 && !this.hud.food) this.meet(hungry);
     for (const dig of this.digs) if (!dig.dug && this.distanceTo(dig) < DIG_RANGE) this.sayOnce('dig', t().quest.digHere);
+    for (const exit of this.exits) {
+      const distance = this.distanceTo(exit);
+      if (this.hasEgg && distance < 0.8) {
+        this.finish(exit.to);
+        return;
+      }
+      if (!this.hasEgg && distance < 1.8 && this.maze.sees(this.you, exit)) this.sayOnce('exit', exit.secret ? t().quest.secretExit : t().quest.eggFirst);
+    }
     const boss = this.foes.find((foe) => foe.isBoss);
     if (boss?.alive) {
       if (!this.bossSeen && boss.awake) {
@@ -464,7 +486,7 @@ export class QuestScene extends Phaser.Scene {
       this.treasures++;
       this.earn(TREASURE_SAUSAGES);
       this.hud.say(t().quest.treasure(TREASURE_SAUSAGES));
-    } else this.finish();
+    } else this.takeEgg();
     item.gone = true;
   }
 
@@ -822,19 +844,33 @@ export class QuestScene extends Phaser.Scene {
 
   // ---- The way
 
-  private finish(): void {
+  // It counts at once, so it is safe even if you leave before you have chosen an exit
+  private takeEgg(): void {
+    this.hasEgg = true;
+    const { theme } = this.level;
+    if (this.firstTime) quest.done.push(theme);
+    quest.next = this.exits[0]?.to ?? Phaser.Math.RND.pick(unfinished()) ?? 'castle';
+    saveQuest();
+    if (this.exits.length === 0) {
+      this.finish();
+      return;
+    }
+    sounds.win();
+    (this.dino ?? this.pov)?.showHearts(6);
+    this.hud.say(`${t().eggRescued}\n${t().quest.chooseExit}`);
+  }
+
+  private finish(to?: Theme): void {
     this.leaving = true;
     sounds.win();
-    this.hud.say(t().eggRescued);
+    this.hud.say(to ? t().quest.goingTo(t().quest.places[LEVELS.findIndex(({ theme }) => theme === to)]) : t().eggRescued);
     (this.dino ?? this.pov)?.showHearts(6);
-    const { tour, theme } = this.level;
-    const first = tour ? !quest.tours.includes(theme) : quest.done <= this.index;
-    if (!tour) quest.done = Math.max(quest.done, this.index + 1);
-    else if (first) quest.tours.push(theme);
+    if (to) quest.next = to;
     saveQuest();
+    const first = this.firstTime;
     this.time.delayedCall(1200, () => {
       // Its egg is already in the nest when you play a level again
-      const next = first ? 'nest' : this.index === LAST_LEVEL ? 'questEnd' : 'questMap';
+      const next = first ? 'nest' : this.level.theme === 'castle' ? 'questEnd' : 'questMap';
       this.scene.start(next, {
         finished: this.index,
         first,
@@ -852,6 +888,7 @@ export class QuestScene extends Phaser.Scene {
     if (!this.hasBone) {
       return closest(this.items.filter((item) => item.letter === 'r' && !item.gone)) ?? closest(this.foes.filter((foe) => foe.loot && foe.alive)) ?? closest(this.digs.filter((dig) => !dig.dug));
     }
+    if (this.hasEgg) return [...this.exits].filter(({ secret }) => !secret).sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
     return this.foes.find((foe) => foe.isBoss && foe.alive) ?? this.items.find((item) => item.letter === 'E' && !item.gone);
   }
 
@@ -872,6 +909,7 @@ export class QuestScene extends Phaser.Scene {
     this.hud.drawMap(this.maze, this.you, this.heading, [
       ...this.digs.filter((dig) => !dig.dug && this.known.has(dig)).map((dig) => ({ x: dig.x, y: dig.y, color: 0x7d5230 })),
       ...this.items.filter((item) => !item.gone && this.known.has(item)).map((item) => ({ ...item, color: item.letter === 'r' ? COLORS.hp : item.letter === 'S' ? COLORS.bunLine : COLORS.mustard })),
+      ...(this.hasEgg ? this.exits.filter(({ secret }) => !secret).map(({ x, y }) => ({ x, y, color: COLORS.hp })) : []),
       ...this.wild.filter((dino) => this.known.has(dino)).map((dino) => ({ x: dino.x, y: dino.y, color: COLORS.battleTab })),
       ...this.foes.filter((foe) => foe.alive && foe.awake).map((foe) => ({ x: foe.x, y: foe.y, color: COLORS.sausage })),
     ]);

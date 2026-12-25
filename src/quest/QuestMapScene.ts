@@ -8,20 +8,17 @@ import { COLORS, FONT } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
 import { addFieldTabs, addSlotBox, AXE_SLOT, miniSausage, openField } from '../ui/panels';
-import { LAST_LEVEL, LEVELS } from './level';
-import { drawMapLand, JOURNEYS, onMainland } from './mapArt';
-import { eggsHome, quest } from './progress';
+import { CASTLE_AFTER, LEVELS, type Theme } from './level';
+import { drawMapLand, PLACES } from './mapArt';
+import { eggsHome, isOpen, quest } from './progress';
 import { prepareBossPicture, preparePlant } from './questArt';
 import { isCountry, prepareCountryArt } from './tourArt';
 
-const MAIN_PLACES: Point[] = [[230, 810], [440, 500], [690, 790], [900, 480], [1130, 800], [1330, 470], [1525, 790], [1690, 460]];
-const PLACES = [...MAIN_PLACES.map(onMainland), ...JOURNEYS];
-const SIZE = 0.72;
-const JOURNEY_SIZE = 0.58;
+const SIZE = 0.6;
 
 export interface Result { finished?: number; first?: boolean; score?: [number, number, number, number] }
 
-// Between the levels you see the whole jungle and how the way goes on
+// Between the levels you see all the lands, your way so far and where the exit leads
 export class QuestMapScene extends Phaser.Scene {
   private buttons: Phaser.GameObjects.Container[] = [];
   private message!: Phaser.GameObjects.Text;
@@ -38,23 +35,21 @@ export class QuestMapScene extends Phaser.Scene {
       if (isCountry(theme)) prepareCountryArt(this, theme);
       prepareBossPicture(this, boss);
     }
-    drawMapLand(this, MAIN_PLACES, LEVELS.map(({ theme }) => theme));
+    drawMapLand(this);
 
     addMuteButton(this);
     addHomeButton(this, () => this.scene.start('intro'));
-    const title = finished === undefined ? t().quest.mapTitle : LEVELS[finished].tour ? t().quest.journeyDone : t().quest.levelDone;
+    const title = finished === undefined ? t().quest.mapTitle : t().quest.levelDone;
     // Between the mini-games and the house
     const heading = this.text(1230, 80, title, 76);
     heading.setScale(Math.min(1, 860 / heading.width));
     this.message = this.text(1220, 200, score ? t().quest.score(...score) : '', 46);
 
-    // Open ways are drawn, a new one grows step by step
-    for (let i = 0; i < LAST_LEVEL; i++) {
-      if (i < quest.done) this.drawWay(i, first === true && finished === i);
-    }
+    // The way you have come, and the new part grows step by step
+    const way = quest.done.includes(quest.next) ? quest.done : [...quest.done, quest.next];
+    for (let i = 1; i < way.length; i++) this.drawWay(way[i - 1], way[i], first === true && i === way.length - 1);
     this.addPanels();
-    this.text(JOURNEYS[0][0], 195, t().quest.journeys, 46);
-    this.buttons = PLACES.map((at, i) => this.addPlace(at, i));
+    this.buttons = LEVELS.map(({ theme }, i) => this.addPlace(PLACES[theme], i));
     const next = this.buttons[this.current];
     this.tweens.add({ targets: next, scale: SIZE * 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.cameras.main.fadeIn(280, 255, 255, 255);
@@ -70,13 +65,15 @@ export class QuestMapScene extends Phaser.Scene {
   }
 
   private get current(): number {
-    return Math.min(quest.done, LAST_LEVEL);
+    return LEVELS.findIndex(({ theme }) => theme === quest.next);
   }
 
-  private drawWay(i: number, growing: boolean): void {
-    const [a, b] = [PLACES[i], PLACES[i + 1]];
-    const bend: Point = [(a[0] + b[0]) / 2 + (i % 2 ? 70 : -70), (a[1] + b[1]) / 2];
-    curve(a, bend, b, 18).slice(4, -4).forEach(([x, y], n) => {
+  private drawWay(from: Theme, to: Theme, growing: boolean): void {
+    const [a, b] = [PLACES[from], PLACES[to]];
+    // A bend to the side, so it does not run straight through the lands in between
+    const bend: Point = [(a[0] + b[0]) / 2 + (b[1] - a[1]) * 0.25, (a[1] + b[1]) / 2 + (a[0] - b[0]) * 0.25];
+    const steps = Math.max(6, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 42));
+    curve(a, bend, b, steps).slice(2, -2).forEach(([x, y], n) => {
       const step = this.add.graphics({ x, y }).setDepth(0.1);
       step.fillStyle(COLORS.bunLine).fillEllipse(0, 0, 40, 26).fillStyle(0xf3e3b6).fillEllipse(0, 0, 30, 18);
       if (!growing) return;
@@ -102,9 +99,9 @@ export class QuestMapScene extends Phaser.Scene {
   }
 
   private addPlace([x, y]: Point, i: number): Phaser.GameObjects.Container {
-    const { tour, theme } = LEVELS[i];
-    const open = tour || i <= quest.done;
-    const done = tour ? quest.tours.includes(theme) : i < quest.done;
+    const { theme } = LEVELS[i];
+    const open = isOpen(theme);
+    const done = quest.done.includes(theme);
     const box = this.add.graphics();
     box.fillStyle(COLORS.ink).fillCircle(0, 0, 112).fillStyle(open ? 0xffffff : 0xd7dbe0).fillCircle(0, 0, 103);
     const parts: Phaser.GameObjects.GameObject[] = [box];
@@ -115,21 +112,18 @@ export class QuestMapScene extends Phaser.Scene {
       marker(tick, [[-14, 1], [-3, 13], [16, -12]], 10, 0xffffff);
       parts.push(tick);
     }
-    // Long names get two lines, so they do not run into their neighbours
-    const name = this.text(0, 122, tour ? t().quest.places[i] : `${i + 1}.\u00a0${t().quest.places[i]}`, tour ? 54 : 46);
-    name.setOrigin(0.5, 0).setWordWrapWidth(tour ? 0 : 330).setLineSpacing(-14);
-    // Long single words must not touch the neighbour's name
-    if (!tour) name.setScale(Math.min(1, 285 / name.width));
+    const name = this.text(0, 122, t().quest.places[i], 54).setOrigin(0.5, 0);
+    name.setScale(Math.min(1, 460 / name.width));
     parts.push(name);
     return this.add
       .container(x, y, parts)
-      .setScale(tour ? JOURNEY_SIZE : SIZE)
+      .setScale(SIZE)
       .setDepth(5)
       .setSize(230, 230)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
         if (open) this.scene.start('quest', { level: i });
-        else this.message.setText(t().quest.notYet);
+        else this.message.setText(theme === 'castle' ? t().quest.castleShut(CASTLE_AFTER) : t().quest.notYet);
       });
   }
 

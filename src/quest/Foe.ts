@@ -5,6 +5,7 @@ import { COLORS, FONT } from '../theme';
 import type { Boss, Level, Theme } from './level';
 import type { Maze, Spot } from './Maze';
 import type { Place, QuestView } from './QuestView';
+import { turnWorld } from './turnWorld';
 
 const SPEED = 1.35;
 const LAUGH_EVERY_MS = 3200;
@@ -91,6 +92,8 @@ export class Foe {
       this.lootPicture = scene.add.image(125, -215, loot).setScale(0.8).setVisible(false);
       this.stand.addAt(this.lootPicture, 1);
     }
+    // In Australia the small ones stand on their heads
+    this.picture.setFlipY(theme === 'australia' && kind === 's');
     // Only the bush with two eyes can be seen at first. Bosses do not hide.
     this.picture.setVisible(this.isBoss);
     this.bar.setVisible(this.isBoss);
@@ -136,7 +139,7 @@ export class Foe {
       const quick = shouting && this.laughing ? 14 : 9;
       this.picture
         .setTexture(this.look(shouting && this.laughing ? 'laugh' : 'angry'))
-        .setY(-Math.abs(Math.sin(this.clock * quick)) * 20 - this.jump)
+        .setY(-Math.abs(Math.sin(this.clock * (this.hops ? 5 : quick))) * (this.hops ? 110 : 20) - this.jump)
         .setX(this.shake > 0 ? Math.sin(this.clock * 90) * 16 : 0)
         .setAngle(Math.sin(this.clock * 9) * (this.mode === 'dancing' ? 22 : 5));
     }
@@ -371,18 +374,33 @@ export class Foe {
       sounds.win();
       return;
     }
+    if (this.goof === 'upside') {
+      this.mode = 'dancing';
+      this.modeLeft = 4300;
+      this.shout(t().quest.upsideDown, 4000);
+      turnWorld(this.scene, 3000);
+      sounds.whoosh();
+      return;
+    }
     const spot = { x: this.x, y: this.y };
     for (let i = 0; i < 12; i++) maze.walk(spot, dx * 0.2, dy * 0.2, 0.3);
     this.hat = { ...spot, picture: this.scene.add.image(0, 0, `${this.figure}-hat`).setOrigin(0.5, 0.9) };
     this.mode = 'fetching';
     this.modeLeft = 3500;
-    this.shout(this.figure === 'sumo' ? t().quest.wigLost : t().quest.hatLost, 1600);
+    this.shout(this.figure === 'sumo' ? t().quest.wigLost : this.figure === 'mama' ? t().quest.pastaLost : t().quest.hatLost, 1600);
     sounds.slip();
   }
 
   // Every place has its own jokes
   private get words(): { boo: string; shouts: string[] } | undefined {
+    // The ones in white coats say who they are: in Russia "doctor's sausage" is a real kind of sausage
+    if (this.theme === 'russia' && 'mb'.includes(this.kind) && !this.loot) return t().quest.doctorWords;
     return (t().quest.words as Partial<Record<Theme, { boo: string; shouts: string[] }>>)[this.theme ?? 'jungle'];
+  }
+
+  // Kangaroos
+  private get hops(): boolean {
+    return this.theme === 'australia' && (this.isBoss || this.kind === 'b');
   }
 
   private get isNinja(): boolean {

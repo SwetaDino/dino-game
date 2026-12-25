@@ -4,15 +4,20 @@ import { COLORS, HEIGHT, WIDTH } from '../theme';
 import type { Theme } from './level';
 import { isTour } from './tourArt';
 
-const LAND: Record<Theme, number> = {
+export const LAND: Record<Theme, number> = {
   jungle: 0xa9d592, picnic: 0xd2df9f, beach: 0xfbe6ae, desert: 0xf0c178, ice: 0xeef8fd, volcano: 0x9a7672, disco: 0x7d6bbd, castle: 0xcfc4dd,
-  japan: 0xc7e3ae, russia: 0xd6e894, germany: 0xb3dc98,
+  japan: 0xc7e3ae, russia: 0xd6e894, germany: 0xb3dc98, italy: 0xe2dc92, australia: 0xe59a6c,
 };
 
-// The mainland is painted in full size and shown a bit smaller, so there is room for the islands of the journeys
-const MAIN = 0.82;
-export const onMainland = ([x, y]: Point): Point => [x * MAIN + 12, (y - 670) * MAIN + 690];
-export const JOURNEYS: Point[] = [[1745, 330], [1745, 540], [1745, 750]];
+// Where each land lies
+export const PLACES: Record<Theme, Point> = {
+  picnic: [480, 420], ice: [805, 420], russia: [1130, 420], japan: [1450, 430],
+  jungle: [225, 640], germany: [590, 645], disco: [955, 640], volcano: [1320, 640], castle: [1655, 640],
+  beach: [440, 865], italy: [800, 870], desert: [1150, 870], australia: [1490, 865],
+};
+// Trees and other details are drawn around these points and then moved to their land
+const DRAWN_AT: Partial<Record<Theme, Point>> = { jungle: [230, 810], picnic: [440, 500], beach: [690, 790], desert: [900, 480], ice: [1130, 800], volcano: [1330, 470], disco: [1525, 790], castle: [1690, 460] };
+const SMALLER = 0.74;
 const ISLAND = { x: 960, y: 670, width: 1860, height: 790 };
 // The ground is painted at half size, that is sharp enough
 const SHARPNESS = 2;
@@ -28,43 +33,28 @@ const PLANTS: [number, number, string][] = [
 ];
 
 // Every level has its own land around it
-export function drawMapLand(scene: Phaser.Scene, places: Point[], themes: Theme[]): void {
+export function drawMapLand(scene: Phaser.Scene): void {
   scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0xbfe6f5).setDepth(-3);
-  if (!scene.textures.exists('map-land')) paintLand(scene, places, themes);
-  const [left, top] = onMainland([0, 0]);
-  scene.add.image(left, top, 'map-land').setOrigin(0).setScale(SHARPNESS * MAIN).setDepth(-2);
-  const g = scene.add.graphics({ x: left, y: top }).setScale(MAIN).setDepth(-1);
-  drawDetails(g);
-  const size = 0.17 * MAIN;
-  const [castleX, castleY] = onMainland([1765, 690]);
-  drawCastle(scene.add.graphics({ x: castleX - 1090 * size, y: castleY - 850 * size }).setScale(size).setDepth(0.69), true);
+  if (!scene.textures.exists('map-land')) paintLand(scene);
+  scene.add.image(0, 0, 'map-land').setOrigin(0).setScale(SHARPNESS).setDepth(-2);
+  drawDetails(scene.add.graphics().setDepth(-1));
+  drawCastle(scene.add.graphics({ x: 1782 - 1090 * 0.125, y: 690 - 850 * 0.125 }).setScale(0.125).setDepth(0.69), true);
   for (const [px, py, key] of PLANTS) {
-    const [x, y] = onMainland([px, py]);
-    scene.add.image(x, y, key).setScale((key === 'tree' ? 0.4 : 0.2) * MAIN).setDepth(y / 1000);
+    const theme = key === 'tree' ? 'jungle' : (key.slice(6) as Theme);
+    const [[fromX, fromY], [toX, toY]] = [DRAWN_AT[theme]!, PLACES[theme]];
+    const [x, y] = [toX + (px - fromX) * SMALLER, toY + (py - fromY) * SMALLER];
+    scene.add.image(x, y, key).setScale((key === 'tree' ? 0.4 : 0.2) * SMALLER).setDepth(y / 1000);
   }
-  drawIslands(scene, themes);
+  for (const [theme, [x, y]] of Object.entries(PLACES)) {
+    if (!isTour(theme)) continue;
+    scene.add.image(x - 118, y - 12, `plant-${theme}`).setScale(0.17).setDepth(y / 1000);
+    scene.add.image(x + 120, y - 6, `house-${theme}`).setScale(0.17).setDepth(y / 1000);
+  }
 }
 
-function drawIslands(scene: Phaser.Scene, themes: Theme[]): void {
-  const sea = scene.add.graphics().setDepth(-1);
-  themes.filter(isTour).forEach((tour, i) => {
-    const [x, y] = JOURNEYS[i];
-    for (const [grow, color] of [[1.1, 0xf6e6b8], [1, LAND[tour]]]) {
-      const coast = Array.from({ length: 60 }, (_, n) => {
-        const angle = (n / 60) * Math.PI * 2;
-        const wave = grow * (1 + 0.04 * Math.sin(angle * 5 + i * 2));
-        return new Phaser.Math.Vector2(x + Math.cos(angle) * 152 * wave, y + 12 + Math.sin(angle) * 88 * wave);
-      });
-      sea.fillStyle(color).fillPoints(coast, true);
-    }
-    scene.add.image(x - 104, y - 18, `plant-${tour}`).setScale(0.15).setDepth(0.2);
-    scene.add.image(x + 106, y - 14, `house-${tour}`).setScale(0.15).setDepth(0.2);
-    // A dotted way over the sea
-    for (let n = 0; n < 4; n++) sea.fillStyle(0xffffff).fillEllipse(1578 - (i === 1 ? 0 : 26) - n * -7, y + 60 - n * 16, 12, 7);
-  });
-}
-
-function paintLand(scene: Phaser.Scene, places: Point[], themes: Theme[]): void {
+function paintLand(scene: Phaser.Scene): void {
+  const places = Object.values(PLACES);
+  const themes = Object.keys(PLACES) as Theme[];
   const [width, height] = [WIDTH / SHARPNESS, HEIGHT / SHARPNESS];
   const texture = scene.textures.createCanvas('map-land', width, height)!;
   const image = texture.context.createImageData(width, height);
@@ -94,38 +84,61 @@ function paintLand(scene: Phaser.Scene, places: Point[], themes: Theme[]): void 
 }
 
 function drawDetails(g: G): void {
-  // A little Eiffel Tower and a picnic blanket
-  for (const side of [-1, 1]) marker(g, curve([485 + side * 34, 455], [485 + side * 10, 400], [485 + side * 3, 325]), 9, 0x8d7c86);
-  for (const [y, half] of [[420, 20], [385, 12]]) marker(g, [[485 - half, y], [485 + half, y]], 7, 0x8d7c86);
-  for (let i = 0; i < 9; i++) g.fillStyle(i % 2 ? 0xa57fd9 : 0x8a63c4).fillCircle(500 + (i % 3) * 22, 500 + Math.floor(i / 3) * 15, 9);
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) g.fillStyle((i + j) % 2 ? 0xffffff : COLORS.hpSoft).fillRect(255 + i * 26 + j * 8, 560 + j * 20, 26, 20);
-  // Lagoon with waves, and a parasol
-  g.fillStyle(0x8fd8ea).fillEllipse(690, 990, 270, 70);
-  for (const x of [610, 690, 770]) marker(g, curve([x - 28, 992], [x, 976], [x + 28, 992]), 6, 0xffffff);
-  marker(g, [[830, 690], [840, 775]], 8, COLORS.bunLine);
-  for (let i = 0; i < 4; i++) {
-    const [a, b] = [Math.PI + (i * Math.PI) / 4, Math.PI + ((i + 1) * Math.PI) / 4];
-    g.fillStyle(i % 2 ? 0xffffff : COLORS.battleTab).fillTriangle(830, 692, 830 + Math.cos(a) * 58, 706 + Math.sin(a) * 48, 830 + Math.cos(b) * 58, 706 + Math.sin(b) * 48);
-  }
-  // Pyramid and dunes
-  g.fillStyle(0xe0a95a).fillTriangle(690, 470, 820, 470, 755, 370).fillStyle(0xc98f44).fillTriangle(755, 370, 820, 470, 775, 470);
-  for (const [x, y] of [[720, 520], [860, 640], [1060, 530], [930, 345]]) marker(g, curve([x - 45, y], [x, y - 26], [x + 45, y]), 7, 0xd9a457);
-  // Snowy mountains and a frozen lake
-  for (const [x, y, s] of [[1050, 720, 1], [1210, 715, 0.8]]) {
-    g.fillStyle(0x9cc3da).fillTriangle(x - 75 * s, y, x + 75 * s, y, x, y - 115 * s);
-    g.fillStyle(0xffffff).fillTriangle(x - 30 * s, y - 69 * s, x + 30 * s, y - 69 * s, x, y - 115 * s);
-  }
-  g.fillStyle(0xbfe3f5).fillEllipse(1130, 1000, 190, 46);
-  marker(g, [[1080, 998], [1125, 1006]], 5, 0xffffff);
-  // Rivers of ketchup
-  for (const river of [curve([1190, 430], [1235, 500], [1170, 560]), curve([1430, 360], [1480, 450], [1440, 530]), curve([1300, 610], [1360, 640], [1410, 625])]) {
-    marker(g, river, 24, 0xb8322d);
-    marker(g, river, 12, 0xf28b3c);
-  }
-  // Dance floor
-  const lights = [0xff6ec7, 0x5fe3ff, 0xf7e23c, 0x9be36b];
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) g.fillStyle(lights[(i + j * 2) % 4]).fillRoundedRect(1350 + i * 33, 942 + j * 25, 29, 21, 5);
-  for (const [x, y, i] of [[1400, 830, 0], [1660, 700, 1], [1650, 800, 2], [1480, 660, 3], [1570, 655, 0]]) g.fillStyle(lights[i]).fillCircle(x, y, 9);
-  // Paving in front of the castle
-  for (const [x, y] of [[1560, 480], [1600, 560], [1660, 625], [1590, 400], [1800, 500], [1560, 590]]) g.fillStyle(0xb3a5c9).fillRoundedRect(x, y, 34, 18, 6).fillRoundedRect(x + 20, y + 23, 30, 16, 6);
+  const at = (theme: Theme, draw: () => void): void => {
+    const [[fromX, fromY], [toX, toY]] = [DRAWN_AT[theme]!, PLACES[theme]];
+    g.save();
+    g.translateCanvas(toX, toY);
+    g.scaleCanvas(SMALLER, SMALLER);
+    g.translateCanvas(-fromX, -fromY);
+    draw();
+    g.restore();
+  };
+  at('picnic', () => {
+    // A little Eiffel Tower and a picnic blanket
+    for (const side of [-1, 1]) marker(g, curve([485 + side * 34, 455], [485 + side * 10, 400], [485 + side * 3, 325]), 9, 0x8d7c86);
+    for (const [y, half] of [[420, 20], [385, 12]]) marker(g, [[485 - half, y], [485 + half, y]], 7, 0x8d7c86);
+    for (let i = 0; i < 9; i++) g.fillStyle(i % 2 ? 0xa57fd9 : 0x8a63c4).fillCircle(500 + (i % 3) * 22, 500 + Math.floor(i / 3) * 15, 9);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) g.fillStyle((i + j) % 2 ? 0xffffff : COLORS.hpSoft).fillRect(255 + i * 26 + j * 8, 560 + j * 20, 26, 20);
+  });
+  at('beach', () => {
+    // Lagoon with waves, and a parasol
+    g.fillStyle(0x8fd8ea).fillEllipse(690, 990, 270, 70);
+    for (const x of [610, 690, 770]) marker(g, curve([x - 28, 992], [x, 976], [x + 28, 992]), 6, 0xffffff);
+    marker(g, [[830, 690], [840, 775]], 8, COLORS.bunLine);
+    for (let i = 0; i < 4; i++) {
+      const [a, b] = [Math.PI + (i * Math.PI) / 4, Math.PI + ((i + 1) * Math.PI) / 4];
+      g.fillStyle(i % 2 ? 0xffffff : COLORS.battleTab).fillTriangle(830, 692, 830 + Math.cos(a) * 58, 706 + Math.sin(a) * 48, 830 + Math.cos(b) * 58, 706 + Math.sin(b) * 48);
+    }
+  });
+  at('desert', () => {
+    // Pyramid and dunes
+    g.fillStyle(0xe0a95a).fillTriangle(690, 470, 820, 470, 755, 370).fillStyle(0xc98f44).fillTriangle(755, 370, 820, 470, 775, 470);
+    for (const [x, y] of [[720, 520], [860, 640], [1060, 530], [930, 345]]) marker(g, curve([x - 45, y], [x, y - 26], [x + 45, y]), 7, 0xd9a457);
+  });
+  at('ice', () => {
+    // Snowy mountains and a frozen lake
+    for (const [x, y, s] of [[1050, 720, 1], [1210, 715, 0.8]]) {
+      g.fillStyle(0x9cc3da).fillTriangle(x - 75 * s, y, x + 75 * s, y, x, y - 115 * s);
+      g.fillStyle(0xffffff).fillTriangle(x - 30 * s, y - 69 * s, x + 30 * s, y - 69 * s, x, y - 115 * s);
+    }
+    g.fillStyle(0xbfe3f5).fillEllipse(1130, 1000, 190, 46);
+    marker(g, [[1080, 998], [1125, 1006]], 5, 0xffffff);
+  });
+  at('volcano', () => {
+    // Rivers of ketchup
+    for (const river of [curve([1190, 430], [1235, 500], [1170, 560]), curve([1430, 360], [1480, 450], [1440, 530]), curve([1300, 610], [1360, 640], [1410, 625])]) {
+      marker(g, river, 24, 0xb8322d);
+      marker(g, river, 12, 0xf28b3c);
+    }
+  });
+  at('disco', () => {
+    // Dance floor
+    const lights = [0xff6ec7, 0x5fe3ff, 0xf7e23c, 0x9be36b];
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) g.fillStyle(lights[(i + j * 2) % 4]).fillRoundedRect(1350 + i * 33, 942 + j * 25, 29, 21, 5);
+    for (const [x, y, i] of [[1400, 830, 0], [1660, 700, 1], [1650, 800, 2], [1480, 660, 3], [1570, 655, 0]]) g.fillStyle(lights[i]).fillCircle(x, y, 9);
+  });
+  at('castle', () => {
+    // Paving in front of the castle
+    for (const [x, y] of [[1560, 480], [1600, 560], [1660, 625], [1590, 400], [1800, 500], [1560, 590]]) g.fillStyle(0xb3a5c9).fillRoundedRect(x, y, 34, 18, 6).fillRoundedRect(x + 20, y + 23, 30, 16, 6);
+  });
 }

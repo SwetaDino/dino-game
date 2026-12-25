@@ -1,10 +1,12 @@
 import { DINOS } from '../config';
 import type { DinoId } from '../state';
+import { CASTLE_AFTER, LEVELS, type Theme } from './level';
 
 export type Weapon = 'axe' | DinoId;
 
 const KEY = 'sweta-dino-quest';
 export const MOST_HEARTS = 3;
+const isTheme = (theme: unknown): theme is Theme => LEVELS.some((level) => level.theme === theme);
 
 // What you keep from level to level
 export const quest = {
@@ -13,18 +15,25 @@ export const quest = {
   sausages: 0,
   // With a dino: look through its eyes, or see it run beside you
   ownEyes: true,
-  // Levels finished in a row
-  done: 0,
-  // Journeys you have finished
-  tours: [] as string[],
+  // The finished levels in the order in which you came through them
+  done: [] as Theme[],
+  // Where the exit you took leads to
+  next: 'jungle' as Theme,
   // Spare energy from the hotdog knight. In a level a heart fills the bar as soon as it is empty.
   hearts: 0,
   // Sausages a wild dino has already eaten
   fed: {} as Partial<Record<DinoId, number>>,
 };
 
-// Every finished level and journey brought one back to the nest
-export const eggsHome = (): number => quest.done + quest.tours.length;
+// Every finished level brought one back to the nest
+export const eggsHome = (): number => quest.done.length;
+
+// The king only opens when enough eggs are back
+export const castleOpen = (): boolean => quest.done.filter((theme) => theme !== 'castle').length >= CASTLE_AFTER;
+
+export const isOpen = (theme: Theme): boolean => quest.done.includes(theme) || quest.next === theme || (theme === 'castle' && castleOpen());
+
+export const unfinished = (): Theme[] => LEVELS.map(({ theme }) => theme).filter((theme) => theme !== 'castle' && !quest.done.includes(theme));
 
 export function saveQuest(): void {
   try {
@@ -35,7 +44,7 @@ export function saveQuest(): void {
 }
 
 export function resetQuest(): void {
-  Object.assign(quest, { dinos: [], weapon: 'axe', sausages: 0, done: 0, tours: [], hearts: 0, fed: {} });
+  Object.assign(quest, { dinos: [], weapon: 'axe', sausages: 0, done: [], next: 'jungle', hearts: 0, fed: {} });
   saveQuest();
 }
 
@@ -45,9 +54,13 @@ export function loadQuest(): void {
     if (Array.isArray(data.dinos)) quest.dinos = data.dinos.filter((id: unknown) => typeof id === 'string' && id in DINOS);
     if (quest.dinos.includes(data.weapon)) quest.weapon = data.weapon;
     quest.ownEyes = data.ownEyes !== false;
-    if (Array.isArray(data.tours)) quest.tours = data.tours.filter((theme: unknown) => typeof theme === 'string');
     if (data.fed && typeof data.fed === 'object') quest.fed = data.fed;
-    for (const key of ['sausages', 'done', 'hearts'] as const) if (Number.isInteger(data[key]) && data[key] >= 0) quest[key] = data[key];
+    for (const key of ['sausages', 'hearts'] as const) if (Number.isInteger(data[key]) && data[key] >= 0) quest[key] = data[key];
+    // Older saves only counted the first eight levels and had a list of journeys
+    const first = Number.isInteger(data.done) ? LEVELS.slice(0, Math.min(8, Math.max(0, data.done))).map(({ theme }) => theme) : [];
+    const done = Array.isArray(data.done) ? data.done : [...first, ...(Array.isArray(data.tours) ? data.tours : [])];
+    quest.done = [...new Set<Theme>(done.filter(isTheme))];
+    quest.next = isTheme(data.next) ? data.next : (unfinished()[0] ?? 'castle');
   } catch {
     // A broken save starts a new game
   }

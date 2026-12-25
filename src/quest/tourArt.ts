@@ -3,12 +3,13 @@ import { curve, drawSausageBody, drawXxlBody, marker, type G, type Point } from 
 import { bake } from '../objects/islandArt';
 import { COLORS } from '../theme';
 import { FINLAND, FRANCE } from './franceFinland';
+import { AUSTRALIA, ITALY } from './italyAustralia';
 import { eyes, filled, NIGHT, oval, plainBody, shape, type Figure } from './figures';
 import type { Boss } from './level';
 
-// Everything for the journeys to Japan, Russia and Germany
+// Everything for Japan, Russia and Germany, and the lists of all countries
 
-export type Tour = 'japan' | 'russia' | 'germany';
+export type Tour = 'japan' | 'russia' | 'germany' | 'italy' | 'australia';
 // Places with their own houses, views and three kinds of sausages
 export type Country = Tour | 'picnic' | 'ice';
 export type Kind = 's' | 'm' | 'b';
@@ -321,18 +322,22 @@ export const COUNTRY_SAUSAGES: Record<Country, Record<Kind, Figure>> = {
   japan: { s: ninja, m: ninja, b: ninja },
   russia: { s: { width: 310, body: drawSausageBody, top: ushanka }, m: doctor(false), b: doctor(true) },
   germany: GERMAN,
+  italy: ITALY.sausages,
+  australia: AUSTRALIA.sausages,
 };
 
-export const TOUR_BOSSES: Record<Extract<Boss, 'sumo' | 'matryoshka' | 'mayor'>, Figure> = {
+export const TOUR_BOSSES: Record<Extract<Boss, 'sumo' | 'matryoshka' | 'mayor' | 'mama' | 'kangaroo'>, Figure> = {
   sumo: { ...sumo, top: (g) => wig(g, 6, -138) },
   matryoshka,
   mayor: { ...mayor, body: (g) => { mayor.body(g); grayHat(g, 0, -14); } },
+  mama: ITALY.boss,
+  kangaroo: AUSTRALIA.boss,
 };
-export const TOUR_BALD: Partial<Record<Boss, Figure>> = { sumo, mayor };
-export const TOUR_HATS: Partial<Record<Boss, (g: G) => void>> = { sumo: (g) => wig(g, 0, 50), mayor: (g) => grayHat(g, 0, 215) };
+export const TOUR_BALD: Partial<Record<Boss, Figure>> = { sumo, mayor, mama: ITALY.bald };
+export const TOUR_HATS: Partial<Record<Boss, (g: G) => void>> = { sumo: (g) => wig(g, 0, 50), mayor: (g) => grayHat(g, 0, 215), mama: ITALY.hat };
 
-export const TOUR_PLANTS: Record<Tour, (g: G) => void> = { japan: sakura, russia: birch, germany: fir };
-const HOUSES: Record<Country, (g: G) => void> = { picnic: FRANCE.house, ice: FINLAND.house, japan: teaHouse, russia: izba, germany: timbered };
+export const TOUR_PLANTS: Record<Tour, (g: G) => void> = { japan: sakura, russia: birch, germany: fir, italy: ITALY.plant, australia: AUSTRALIA.plant };
+const HOUSES: Record<Country, (g: G) => void> = { picnic: FRANCE.house, ice: FINLAND.house, japan: teaHouse, russia: izba, germany: timbered, italy: ITALY.house, australia: AUSTRALIA.house };
 
 function pretzel(g: G): void {
   const dough: Point[] = [...curve([-38, 40], [20, 10], [48, -22]), ...curve([48, -22], [46, -62], [4, -34]), ...curve([4, -34], [-46, -62], [-48, -22]), ...curve([-48, -22], [-20, 10], [38, 40])];
@@ -370,6 +375,8 @@ export const TOUR_THINGS: Record<Tour, (g: G) => void> = {
     pretzel(g);
     g.restore();
   },
+  italy: ITALY.thing,
+  australia: AUSTRALIA.thing,
 };
 
 // Nobody hides in a bush here: there are giant sushi rolls, cabbages and bread rolls
@@ -398,6 +405,8 @@ const HIDING: Record<Country, (g: G) => void> = {
     g.fillStyle(0x7d4a22).fillEllipse(0, 36, 134, 52);
     eyes(g, 36);
   },
+  italy: ITALY.hiding,
+  australia: AUSTRALIA.hiding,
 };
 
 // Seen far away behind the trees
@@ -428,6 +437,8 @@ const HORIZONS: Record<Country, (g: G) => void> = {
       g.fillStyle(0xffffff).fillPoints(shape([[x, top], [x + w, top + h], [x + w * 0.4, top + h * 0.75], [x, top + h * 1.15], [x - w * 0.45, top + h * 0.75], [x - w, top + h]]), true);
     }
   },
+  italy: ITALY.horizon,
+  australia: AUSTRALIA.horizon,
 };
 
 export function prepareCountryArt(scene: Phaser.Scene, tour: Country): void {
@@ -459,7 +470,11 @@ export function prepareCountryArt(scene: Phaser.Scene, tour: Country): void {
       marker(g, [[0, 0], [0, 20]], 14, 0xf3ead6);
       g.fillStyle(0xd98a3c).fillEllipse(0, -6, 44, 27).fillStyle(0xf3b46b).fillEllipse(-6, -10, 20, 9);
     });
-  } else {
+  } else if (tour === 'italy') {
+    bake(scene, 'tomato', 150, 250, 2, ITALY.tomato);
+    bake(scene, 'scooter', 260, 230, 2, ITALY.scooter);
+  } else if (tour === 'australia') bake(scene, 'road-sign', 190, 270, 2, AUSTRALIA.sign);
+  else {
     // A garden gnome
     bake(scene, 'gnome', 140, 220, 2, (g) => {
       g.fillStyle(0x4f86c9).fillEllipse(0, 28, 40, 44).fillStyle(COLORS.ink).fillEllipse(-10, 50, 18, 9).fillEllipse(10, 50, 18, 9);
@@ -474,7 +489,9 @@ export const TOUR_SMALL: Record<Tour, string[]> = {
   japan: ['tuft', 'flower-2', 'pebble', 'tuft', 'lantern', 'flower-1'],
   russia: ['tuft', 'sunflower', 'tuft', 'mushroom', 'flower-2', 'sunflower'],
   germany: ['tuft', 'flower-0', 'tuft', 'flower-3', 'gnome', 'tuft', 'flower-1'],
+  italy: ['tuft', 'tomato', 'flower-0', 'tuft', 'tomato', 'scooter', 'flower-1'],
+  australia: ['tuft', 'pebble', 'road-sign', 'pebble', 'tuft'],
 };
 
 export const isCountry = (theme: string): theme is Country => theme === 'picnic' || theme === 'ice' || isTour(theme);
-export const isTour = (theme: string): theme is Tour => theme === 'japan' || theme === 'russia' || theme === 'germany';
+export const isTour = (theme: string): theme is Tour => theme in TOUR_SMALL;

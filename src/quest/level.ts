@@ -1,7 +1,7 @@
 import type { DinoId } from '../state';
 
-export type Theme = 'jungle' | 'picnic' | 'beach' | 'desert' | 'ice' | 'volcano' | 'disco' | 'castle' | 'japan' | 'russia' | 'germany';
-export type Boss = 'knight' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chili' | 'dj' | 'king' | 'sumo' | 'matryoshka' | 'mayor';
+export type Theme = 'jungle' | 'picnic' | 'beach' | 'desert' | 'ice' | 'volcano' | 'disco' | 'castle' | 'japan' | 'russia' | 'germany' | 'italy' | 'australia';
+export type Boss = 'knight' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chili' | 'dj' | 'king' | 'sumo' | 'matryoshka' | 'mayor' | 'mama' | 'kangaroo';
 
 // A level seen from above. Every letter is one step wide:
 // # hedge or grove   . meadow   P start   D gate   R red gate   = fence of the boss   r thing to find   X cracked rock   T treasure   S sign with a joke
@@ -9,12 +9,8 @@ export type Boss = 'knight' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chi
 export interface Level {
   theme: Theme;
   boss: Boss;
-  // What happens to the boss when half of his HP are gone: he loses his hat, slips, has to dance or a smaller one comes out
-  goof: 'hat' | 'slip' | 'dance' | 'smaller';
-  // Multiplies the HP of all sausages
-  strength: number;
-  // Journeys are open from the beginning and get harder together with you
-  tour?: boolean;
+  // What happens to the boss when half of his HP are gone: he loses his hat, slips, has to dance, a smaller one comes out or the whole world turns upside down
+  goof: 'hat' | 'slip' | 'dance' | 'smaller' | 'upside';
   rows: string[];
 }
 
@@ -23,7 +19,6 @@ export const LEVELS: Level[] = [
     theme: 'jungle',
     boss: 'knight',
     goof: 'slip',
-    strength: 1,
     rows: [
       '####################################',
       '########..##.....#####.##=######.###',
@@ -57,7 +52,6 @@ export const LEVELS: Level[] = [
     theme: 'picnic',
     boss: 'frenchdog',
     goof: 'hat',
-    strength: 2,
     rows: [
       '####################################',
       '###..########....#.############..###',
@@ -91,7 +85,6 @@ export const LEVELS: Level[] = [
     theme: 'beach',
     boss: 'octopus',
     goof: 'slip',
-    strength: 3,
     rows: [
       '####################################',
       '##########=.########..##########...#',
@@ -125,7 +118,6 @@ export const LEVELS: Level[] = [
     theme: 'desert',
     boss: 'mummy',
     goof: 'dance',
-    strength: 3.5,
     rows: [
       '####################################',
       '##..########.......######=##########',
@@ -159,7 +151,6 @@ export const LEVELS: Level[] = [
     theme: 'ice',
     boss: 'frost',
     goof: 'hat',
-    strength: 4.5,
     rows: [
       '####################################',
       '###..............................###',
@@ -193,7 +184,6 @@ export const LEVELS: Level[] = [
     theme: 'volcano',
     boss: 'chili',
     goof: 'slip',
-    strength: 5,
     rows: [
       '####################################',
       '#..........#############.=.#########',
@@ -227,7 +217,6 @@ export const LEVELS: Level[] = [
     theme: 'disco',
     boss: 'dj',
     goof: 'dance',
-    strength: 6,
     rows: [
       '####################################',
       '#....############..#####.#.........#',
@@ -261,7 +250,6 @@ export const LEVELS: Level[] = [
     theme: 'castle',
     boss: 'king',
     goof: 'hat',
-    strength: 7,
     rows: [
       '####################################',
       '#..................................#',
@@ -295,8 +283,6 @@ export const LEVELS: Level[] = [
     theme: 'japan',
     boss: 'sumo',
     goof: 'hat',
-    strength: 1,
-    tour: true,
     rows: [
       '####################################',
       '####..##..=..#.##..#...#############',
@@ -330,8 +316,6 @@ export const LEVELS: Level[] = [
     theme: 'russia',
     boss: 'matryoshka',
     goof: 'smaller',
-    strength: 1,
-    tour: true,
     rows: [
       '####################################',
       '##.#..............................##',
@@ -365,8 +349,6 @@ export const LEVELS: Level[] = [
     theme: 'germany',
     boss: 'mayor',
     goof: 'hat',
-    strength: 1,
-    tour: true,
     rows: [
       '####################################',
       '#########...#.######.####=##########',
@@ -396,12 +378,83 @@ export const LEVELS: Level[] = [
       '####################################',
     ],
   },
+  {
+    theme: 'italy',
+    boss: 'mama',
+    goof: 'hat',
+    rows: [
+      '####################################',
+      '#########.#....############.###.####',
+      '###......s...s.....#.###.........###',
+      '##.........f.....P..........f.s....#',
+      '###..mV..#...................#....##',
+      '###.....###.s...............##.m..##',
+      '###...f.........S.....##....##....##',
+      '###....................#.W........##',
+      '###.m.....##....F.....##...........#',
+      '###...........#...........#...f.####',
+      '###........mx.##....x.....#.....#T##',
+      '###..#...#.....#................XZ##',
+      '###..##..##.......###.........b.#T##',
+      '###..#.x..................#.....####',
+      '###..........m.m.m........##..b..###',
+      '###.f..............s........s...r.##',
+      '###...............................##',
+      '#===============R==================#',
+      '###................................#',
+      '##...........F....................##',
+      '##...............................###',
+      '##................K...............##',
+      '###..........#.........#..........##',
+      '###..................E............##',
+      '##.#.............................###',
+      '####################################',
+    ],
+  },
+  {
+    theme: 'australia',
+    boss: 'kangaroo',
+    goof: 'upside',
+    rows: [
+      '####################################',
+      '##.....#..=.########################',
+      '#.........=..##TZT#########.######.#',
+      '#.........=...##X##................#',
+      '#.........=................x...s..##',
+      '#.........=.....F.....##.....m...###',
+      '#.........=......V...m............##',
+      '#.........=........m.......#.f....##',
+      '#..#....F.=..##............##...m.##',
+      '#.........=........s..f.....#....###',
+      '#.........=..f.m.##........s.....###',
+      '#.........R...............x......###',
+      '#.........=...#.....s............###',
+      '#....K....=.s.#....#....##...S....##',
+      '#.........=........##..f........P.##',
+      '#.........=.......................##',
+      '#.E.......=...f...................##',
+      '#.........=..............##......###',
+      '#..#......=....##..##............###',
+      '#.........=...###..#..s...W...#..###',
+      '#.........=.x......#.........##...##',
+      '#.........=......b....m...........##',
+      '###.......=........b.....m........##',
+      '###.......=......r...####.....##...#',
+      '####......=##.#....#################',
+      '####################################',
+    ],
+  },
 ];
 
-// The castle of the king, after it come the journeys
+// The castle of the king is always the last one
 export const LAST_LEVEL = LEVELS.findIndex(({ boss }) => boss === 'king');
 
-export const strengthOf = (level: Level, done: number): number => (level.tour ? LEVELS[Math.min(done, LAST_LEVEL)].strength : level.strength);
+// The king opens when so many eggs are back in the nest
+export const CASTLE_AFTER = 7;
+
+// Multiplies the HP of all sausages. It gets harder with every level you finish, no matter in which order.
+const STRENGTHS = [1, 2, 3, 3.5, 4.5, 5, 6, 6.5];
+export const strengthOf = (level: Level, done: number): number => (level.theme === 'castle' ? 7 : STRENGTHS[Math.min(done, STRENGTHS.length - 1)]);
 
 export const SAUSAGE_HP = { s: 20, m: 40, b: 80, K: 700 };
 

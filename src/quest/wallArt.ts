@@ -64,6 +64,14 @@ export const LOOKS: Record<Theme, Look> = {
     wall: timberWall,
     sky: [0x9fd3f2, 0xeaf6fd], ground: [0x9fcf83, 0xcbe8b2], trail: [0xb9b0a4, 0xdfd8cc], sun: 0xf7c81e,
   },
+  italy: {
+    wall: (pen) => thicket(pen, '#55803f', ['#86b45c', '#79a852', '#96c06c'], '#bcd98a', ['#e0524a', '#ffffff', '#f7c81e']),
+    sky: [0xffd79a, 0xfff5de], ground: [0xc2cf83, 0xe5eab6], trail: [0x5fb5cf, 0xa6e2ee], sun: 0xf59a4a,
+  },
+  australia: {
+    wall: (pen) => thicket(pen, '#8a6a3a', ['#c9a860', '#bb9850', '#d6b872'], '#ead49a', ['#f7c81e', '#e0524a', '#ffffff']),
+    sky: [0x7fcaf2, 0xfdebd0], ground: [0xdb8f62, 0xf0bd92], trail: [0xc9774c, 0xf6d8ae], sun: 0xf7c81e,
+  },
   castle: {
     wall: (pen) => bricks(pen, '#6f6385', ['#cfc4dd', '#c2b6d3', '#dad0e6'], banner),
     sky: [0xc9b2e6, 0xf6e4f2], ground: [0xc8c0d4, 0xe0d9ea], trail: [0xd9a514, 0x8f6fd6], sun: 0xf7c81e,

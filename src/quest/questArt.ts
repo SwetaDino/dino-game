@@ -303,7 +303,7 @@ const SMALL: Record<Theme, string[]> = {
   ...TOUR_SMALL,
   jungle: ['tuft', 'tuft', 'flower-0', 'flower-1', 'flower-2', 'flower-3'],
   picnic: ['lavender', 'lavender', 'lavender', 'tuft', 'flower-0', 'lavender', 'pennants'],
-  beach: ['starfish', 'pebble', 'tuft'],
+  beach: ['starfish', 'pebble', 'tuft', 'starfish', 'paella'],
   desert: ['pebble', 'tuft', 'pebble'],
   ice: ['mound', 'mound', 'pebble', 'mound', 'mound', 'reindeer'],
   volcano: ['pebble', 'splash'],
@@ -431,6 +431,13 @@ export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
   bake(scene, 'splash', 160, 70, 2, (g) => g.fillStyle(COLORS.mustard).fillEllipse(0, 6, 66, 16).fillCircle(-32, 0, 5).fillCircle(34, 10, 4));
   bake(scene, 'starfish', 120, 100, 2, (g) => {
     for (const [width, color] of [[17, 0xc9574f], [10, COLORS.hpSoft]]) for (let i = 0; i < 5; i++) marker(g, [[0, 4], [Math.sin(i * 1.257) * 20, 4 - Math.cos(i * 1.257) * 14]], width, color);
+  });
+  // The beach is in Spain: a pan of paella with shrimps
+  bake(scene, 'paella', 230, 110, 2, (g) => {
+    for (const x of [-43, 43]) marker(g, [[x, 0], [x + Math.sign(x) * 3, 0]], 11, COLORS.ink);
+    g.fillStyle(COLORS.ink).fillEllipse(0, 3, 84, 38).fillStyle(0xf7c23c).fillEllipse(0, 0, 72, 27);
+    for (const [x, y] of [[-20, -4], [4, 5], [22, -3]]) marker(g, curve([x - 7, y + 2], [x, y - 8], [x + 7, y + 2]), 5, 0xf0705c);
+    for (const [x, y] of [[-8, -6], [12, -7], [-14, 6], [18, 6]]) g.fillStyle(0x6fa03c).fillCircle(x, y, 2.5);
   });
   bake(scene, 'item-S', 260, 240, 1, (g) => {
     marker(g, [[0, 0], [0, 110]], 24, COLORS.bunLine);
