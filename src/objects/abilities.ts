@@ -56,7 +56,7 @@ function combo({ scene, dino, targets, hit, done }: AbilityContext, bites: numbe
   const target = strongest(targets);
   scene.tweens.add({
     targets: dino,
-    x: target.x - target.reach,
+    ...target.biteSpot(dino),
     duration: 160,
     onComplete: () => {
       scene.tweens.add({
@@ -79,10 +79,10 @@ function slash({ scene, dino, targets, hit, done }: AbilityContext): void {
   scene.tweens.add({ targets: dino.pose, hop: 3, jaw: 1, duration: 260, yoyo: true, ease: 'Sine.Out' });
   scene.tweens.add({
     targets: dino,
-    x: target.x - target.reach,
+    ...target.biteSpot(dino),
     duration: 520,
     onComplete: () => {
-      const claws = scene.add.graphics({ x: target.x, y: target.y }).setDepth(17);
+      const claws = scene.add.graphics({ x: target.x, y: target.y }).setScale(target.scale).setDepth(17);
       for (const x of [-60, 0, 60]) marker(claws, curve([x + 60, -130], [x + 30, 20], [x - 50, 120]), 16, COLORS.sail);
       scene.tweens.add({ targets: claws, alpha: 0, delay: 200, duration: 400, onComplete: () => claws.destroy() });
       scene.cameras.main.shake(200, 0.008);

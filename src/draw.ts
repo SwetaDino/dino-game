@@ -176,19 +176,21 @@ export function drawSausageFace(g: G, mood: Mood): void {
   marker(g, curve([-18, 2], [-2, -14], [14, 2]), 8, c);
 }
 
-export function drawAxe(g: G): void {
-  marker(g, [[-22, 48], [18, -44]], 13, 0x8a5a2b);
-  g.fillStyle(0xb9c2cc);
-  g.lineStyle(5, COLORS.ink);
-  g.beginPath();
-  g.moveTo(16, -18);
-  g.lineTo(-20, -8);
-  g.lineTo(-38, -42);
-  g.lineTo(-10, -58);
-  g.lineTo(24, -44);
-  g.closePath();
-  g.fillPath();
-  g.strokePath();
+// Traced from the sketch: a flared blade with a double line along the edge, the handle comes out below.
+// The head sits around (0, 0), the handle points straight down.
+export function drawAxe(g: G, handleLength: number, line: number): void {
+  const handle = curve([4, -10], [12, handleLength / 2], [0, handleLength], 24);
+  marker(g, handle, 40 + line, COLORS.ink);
+  marker(g, handle, 40 - line, 0xa8713c);
+  const head: Point[] = [
+    ...curve([-135, -192], [-50, -118], [51, -144], 14),
+    [86, -123], [81, 20], [-9, 6],
+    ...curve([-9, 6], [-62, 28], [-110, 115], 14),
+    ...curve([-110, 115], [-215, -10], [-135, -192], 24),
+  ];
+  g.fillStyle(0xe3e8ed).fillPoints(head.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+  marker(g, head, line, COLORS.ink);
+  marker(g, curve([-103, -166], [-166, -20], [-88, 84], 24), line * 0.8, COLORS.ink);
 }
 
 export function drawDinoHead(g: G): void {

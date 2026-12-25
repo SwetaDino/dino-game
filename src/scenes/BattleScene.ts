@@ -1,16 +1,18 @@
 import * as Phaser from 'phaser';
 import { ABILITY_CHARGE, AXE, BOSS, DINOS, ISLAND, RAGE_MS, SAUSAGES, XXL_SAUSAGE } from '../config';
-import { drawCastle, drawEgg } from '../draw';
+import { drawEgg } from '../draw';
 import { useAbility } from '../objects/abilities';
 import { Dino } from '../objects/Dino';
+import { drawFightView } from '../objects/fightView';
 import { FirstPersonAxe } from '../objects/FirstPersonAxe';
-import { Sausage, type SausageLook } from '../objects/Sausage';
+import { DINO_CLOSENESS, Sausage, type SausageLook } from '../objects/Sausage';
+import { feetAt } from '../perspective';
 import { sounds } from '../sound';
 import { CASTLE_GATE } from '../islandMap';
 import { journey, nextDino, save, state, starterSausageHp } from '../state';
 import { FONT, HEIGHT, WIDTH } from '../theme';
 import { AbilityButton } from '../ui/AbilityButton';
-import { FieldScene, groundAt } from './FieldScene';
+import { FieldScene } from './FieldScene';
 
 // Time the dino needs to jump to a sausage
 const DINO_JUMP_MS = 150;
@@ -24,6 +26,8 @@ let xxlClock = 0;
 export class BattleScene extends FieldScene {
   private sausages: (Sausage | undefined)[] = [];
   private lastHitAt = 0;
+  // Middle of the path on the screen
+  private middle = 0;
   private axe!: FirstPersonAxe;
   private companion?: Dino;
   private abilityButton?: AbilityButton;
@@ -49,16 +53,17 @@ export class BattleScene extends FieldScene {
     this.gangWaiting = Math.max(0, ISLAND.gangSize - SAUSAGES.onField);
     this.usingAbility = false;
     this.rageUntil = 0;
-    if (this.bossFight) drawCastle(this.add.graphics());
+    // The dino needs room on the left
+    this.middle = state.companion ? 1060 : WIDTH / 2;
+    drawFightView(this, this.middle, this.bossFight);
     this.sausages = [];
     this.lastHitAt = 0;
-    this.drawGround();
     this.addInterface(this.bossFight ? 'boss' : 'battle');
     this.axe = new FirstPersonAxe(this);
     this.companion = undefined;
     this.abilityButton = undefined;
     if (state.companion) {
-      const dino = new Dino(this, DINO_X, groundAt(DINO_X), state.companion).faceRight();
+      const dino = new Dino(this, DINO_X, feetAt(1 / DINO_CLOSENESS), state.companion).faceRight();
       dino.on('pointerdown', () => dino.showHearts(3));
       this.companion = dino;
       this.abilityButton = new AbilityButton(this, state.companion, dino.info.ability.name, () => this.startAbility());
@@ -81,6 +86,7 @@ export class BattleScene extends FieldScene {
 
   override update(_time: number, delta: number): void {
     this.axe.update(delta);
+    for (const sausage of this.sausages) sausage?.walk(Math.min(delta, 50));
     if (this.bossFight || this.gang !== undefined || !this.companion || this.companion.info.damage <= XXL_SAUSAGE.minDinoDamage) return;
     if (this.sausages[XXL_PLACE]?.look === 'xxl') return;
     xxlClock += delta;
@@ -102,11 +108,9 @@ export class BattleScene extends FieldScene {
   private spawn(place: number, look: SausageLook = 'normal'): void {
     // The XXL sausage may have taken this place in the meantime
     if (this.sausages[place]) return;
-    // The dino needs room on the left
-    const left = this.companion ? 380 : 0;
-    const x = left + ((WIDTH - left) / (SAUSAGES.onField + 1)) * (place + 1);
+    const side = (place - (SAUSAGES.onField - 1) / 2) * (this.companion ? 440 : 520);
     const { hp, size } = this.measure(look);
-    const sausage = new Sausage(this, x, groundAt(x), hp, size, look);
+    const sausage = new Sausage(this, this.middle, side, hp, size, look);
     sausage.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.attack(sausage, pointer));
     this.sausages[place] = sausage;
   }
@@ -133,8 +137,13 @@ export class BattleScene extends FieldScene {
     }
     if (this.time.now - this.lastHitAt < AXE.cooldownMs) return;
     this.lastHitAt = this.time.now;
+    this.axe.swing(pointer.worldX, pointer.worldY, sausage.closeness * 1.2);
+    if (!sausage.inReach) {
+      sounds.whoosh();
+      this.showText(pointer.worldX, pointer.worldY, 'Zu weit weg!');
+      return;
+    }
     sounds.chop();
-    this.axe.swing(pointer.worldX, pointer.worldY);
     this.strike(sausage, AXE.damage, pointer.worldX, pointer.worldY);
     this.chargeAbility();
     this.dinoAttack(sausage);
@@ -144,7 +153,7 @@ export class BattleScene extends FieldScene {
   private dinoAttack(sausage: Sausage): void {
     const dino = this.companion;
     if (!dino || this.usingAbility || sausage.hp <= 0) return;
-    dino.jumpAt(sausage.x - sausage.reach, DINO_JUMP_MS);
+    dino.jumpAt(sausage.biteSpot(dino), DINO_JUMP_MS);
     this.time.delayedCall(DINO_JUMP_MS, () => {
       this.strike(sausage, dino.info.damage, sausage.x + 60, sausage.y - 40);
     });

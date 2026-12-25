@@ -1,11 +1,15 @@
 import * as Phaser from 'phaser';
-import { BOSS, SAUSAGES } from '../config';
+import { BOSS, FIGHT, SAUSAGES } from '../config';
 import { drawSausageBody, drawBunShield, drawKnightBody, drawSausageFace, drawXxlBody } from '../draw';
+import { closeness, depthAt, feetAt, NEAR_SCALE } from '../perspective';
 import { sounds } from '../sound';
 import { COLORS, FONT } from '../theme';
+import type { Dino } from './Dino';
 
 const FEET = 188;
 const BAR_WIDTH = 170;
+// Closeness of the dino that stands beside you
+export const DINO_CLOSENESS = 0.75;
 
 export type SausageLook = 'normal' | 'xxl' | 'knight';
 
@@ -26,9 +30,22 @@ export class Sausage extends Phaser.GameObjects.Container {
   private readonly shieldAt: number[];
   private laughTimer?: Phaser.Time.TimerEvent;
   private calmTimer?: Phaser.Time.TimerEvent;
+  private distance: number;
+  private mode: 'coming' | 'teasing' | 'back' = 'coming';
+  private teaseLeft = 0;
+  private clock = Math.random() * 10;
 
-  constructor(scene: Phaser.Scene, x: number, groundY: number, maxHp: number, size: number, readonly look: SausageLook = 'normal') {
-    super(scene, x, groundY - FEET * size);
+  constructor(
+    scene: Phaser.Scene,
+    // Middle of the path, and how far beside it this sausage walks when it is close
+    private readonly middle: number,
+    private readonly side: number,
+    maxHp: number,
+    private readonly size: number,
+    readonly look: SausageLook = 'normal',
+  ) {
+    super(scene, middle, 0);
+    this.distance = FIGHT.startDistance + (look === 'normal' ? Math.random() * 1.2 : 0);
     this.maxHp = maxHp;
     this.hp = maxHp;
     this.shieldAt = look === 'knight' ? BOSS.shieldAt.map((share) => Math.ceil(maxHp * share)) : [];
@@ -51,8 +68,7 @@ export class Sausage extends Phaser.GameObjects.Container {
     this.setSize(look === 'normal' ? 260 : 330, 400).setInteractive({ useHandCursor: true });
     scene.add.existing(this);
 
-    this.setScale(0);
-    scene.tweens.add({ targets: this, scale: size, duration: 300, ease: 'Back.Out' });
+    this.place();
     scene.tweens.add({ targets: this.figure, angle: { from: -3, to: 3 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.planLaugh();
   }
@@ -72,13 +88,60 @@ export class Sausage extends Phaser.GameObjects.Container {
       this.fallOver();
       return true;
     }
+    if (this.look === 'normal') this.distance += FIGHT.push;
     this.scene.tweens.add({ targets: this.figure, x: { from: 16, to: 0 }, duration: 220, ease: 'Bounce.Out' });
     return false;
   }
 
-  // Distance at which a dino can bite
-  get reach(): number {
-    return this.look === 'normal' ? 230 : 330;
+  // Walks towards you, laughs into your face and runs back to come again
+  walk(delta: number): void {
+    if (this.hp <= 0) return;
+    const step = (delta / 1000) * FIGHT.speed;
+    const stop = this.look === 'normal' ? FIGHT.stopDistance : FIGHT.bossStopDistance;
+    this.clock += delta / 1000;
+    if (this.mode === 'coming') {
+      this.distance -= this.look === 'normal' ? step : step * 0.8;
+      if (this.distance <= stop) {
+        this.distance = stop;
+        this.mode = 'teasing';
+        this.teaseLeft = FIGHT.teaseMs;
+        this.laugh();
+      }
+    } else if (this.mode === 'teasing') {
+      this.teaseLeft -= delta;
+      // Pushed back a little, it steps up to you again
+      this.distance = Math.max(stop, this.distance - step);
+      // The big ones are not afraid and stay
+      if (this.teaseLeft <= 0 && this.look === 'normal') this.mode = 'back';
+    } else {
+      this.distance += step * 2;
+      if (this.distance >= FIGHT.backDistance) this.mode = 'coming';
+    }
+    this.place();
+  }
+
+  get inReach(): boolean {
+    return this.distance <= FIGHT.axeReach;
+  }
+
+  // Size compared with something right in front of you
+  get closeness(): number {
+    return closeness(this.distance);
+  }
+
+  // Where a dino stands to bite it
+  biteSpot(dino: Dino): { x: number; y: number; scale: number } {
+    const halfWidth = (this.look === 'normal' ? 60 : 110) * this.scale;
+    return dino.spotAt(this.x - halfWidth, feetAt(this.distance), this.closeness / DINO_CLOSENESS);
+  }
+
+  private place(): void {
+    const near = this.closeness;
+    const scale = near * NEAR_SCALE * this.size;
+    const hop = this.mode === 'teasing' ? 0 : Math.abs(Math.sin(this.clock * 8)) * 16 * scale;
+    this.setPosition(this.middle + (this.side + Math.sin(this.clock * 0.9) * 45) * near, feetAt(this.distance) - FEET * scale - hop)
+      .setScale(scale)
+      .setDepth(depthAt(this.distance));
   }
 
   get shielded(): boolean {
@@ -124,7 +187,11 @@ export class Sausage extends Phaser.GameObjects.Container {
     sounds.laugh(this.look !== 'normal');
     this.scene.tweens.add({ targets: this.figure, y: -16, duration: 110, yoyo: true, repeat: 4 });
     const text = this.scene.add
-      .text(this.x + 90, this.y - 90, 'HAHAHA!', { fontFamily: FONT, fontSize: '46px', color: '#b5278f', fontStyle: 'bold' })
+      .text(this.x + 90 * this.scale, this.y - 90 * this.scale, 'HAHAHA!', {
+        fontFamily: FONT, fontSize: '56px', color: '#b5278f', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8,
+      })
+      .setScale(Math.max(0.45, this.scale))
+      .setDepth(8)
       .setAngle(-10);
     this.scene.tweens.add({ targets: text, y: text.y - 70, alpha: 0, duration: 1200, onComplete: () => text.destroy() });
     this.calmTimer = this.scene.time.delayedCall(1100, () => {

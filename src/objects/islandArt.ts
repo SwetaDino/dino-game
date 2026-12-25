@@ -37,6 +37,10 @@ export function prepareIslandArt(scene: Phaser.Scene): void {
     g.commandBuffer.push(...face.commandBuffer);
     face.destroy();
   });
+  bakeTree(scene);
+}
+
+export function bakeTree(scene: Phaser.Scene): void {
   bake(scene, 'tree', 300, 380, 1, (g) => {
     marker(g, curve([6, 40], [-10, 110], [0, 172]), 38, COLORS.trunk);
     g.fillStyle(COLORS.grass);

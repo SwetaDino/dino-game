@@ -70,9 +70,14 @@ export class Dino extends Phaser.GameObjects.Container {
     });
   }
 
+  // Where the dino has to stand to bite something: `size` is 1 at home and smaller in the distance
+  spotAt(x: number, feetY: number, size: number): { x: number; y: number; scale: number } {
+    const scale = this.figure.size * size;
+    return { x: x - 150 * scale, y: feetY - FEET * scale, scale };
+  }
+
   // Leaps forward with open mouth, bites after `duration` and runs back
-  jumpAt(x: number, duration: number): void {
-    const y = this.home.y + groundAt(x) - groundAt(this.home.x);
+  jumpAt(spot: { x: number; y: number; scale: number }, duration: number): void {
     const { tweens } = this.scene;
     tweens.killTweensOf([this, this.pose]);
     Object.assign(this.pose, { walk: 0, look: 0, hop: 0, flap: 1 });
@@ -81,8 +86,8 @@ export class Dino extends Phaser.GameObjects.Container {
     tweens.chain({
       targets: this,
       tweens: [
-        { x, y, duration, ease: 'Quad.In', onComplete: () => this.bite() },
-        { x: this.home.x, y: this.home.y, delay: 130, duration: 480, ease: 'Sine.InOut', onComplete: () => this.rest() },
+        { ...spot, duration, ease: 'Quad.In', onComplete: () => this.bite() },
+        { x: this.home.x, y: this.home.y, scale: this.figure.size, delay: 130, duration: 480, ease: 'Sine.InOut', onComplete: () => this.rest() },
       ],
     });
   }
@@ -100,6 +105,7 @@ export class Dino extends Phaser.GameObjects.Container {
       targets: this,
       x: this.home.x,
       y: this.home.y,
+      scale: this.figure.size,
       duration: 450,
       ease: 'Sine.Out',
       onComplete: () => {

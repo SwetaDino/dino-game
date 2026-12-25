@@ -43,8 +43,8 @@ export class Hud {
 
     this.addMuteButton();
 
-    const axe = scene.add.graphics();
-    drawAxe(axe);
+    const axe = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
+    drawAxe(axe, 270, 22);
     this.addSlot('sausage', this.sausageSlot, this.miniSausage(0.33));
     this.addSlot('axe', this.axeSlot, axe);
     this.selection = scene.add.graphics().setDepth(12);

@@ -136,3 +136,20 @@ export const ISLAND = {
   // A beaten gang comes back after this many seconds
   gangReturns: 40,
 };
+
+// The first-person fight. Distances: 1 is right in front of you, bigger is further away.
+export const FIGHT = {
+  startDistance: 4.6,
+  // The axe reaches sausages up to this distance
+  axeReach: 2.8,
+  // Here they stop and laugh into your face
+  stopDistance: 1.15,
+  bossStopDistance: 1.35,
+  // Distance walked per second
+  speed: 1,
+  // How long they stand in front of you before they run back, in milliseconds
+  teaseMs: 2600,
+  backDistance: 3.2,
+  // How far an axe hit pushes a normal sausage back
+  push: 0.12,
+};
