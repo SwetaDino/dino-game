@@ -7,6 +7,7 @@
     "dev": "vite",
     "wlan": "npm run build && vite preview --host --port 5181",
     "build": "tsc --noEmit && vite build",
+    "apk": "bash android/build.sh",
     "preview": "vite preview"
   },
   "dependencies": {

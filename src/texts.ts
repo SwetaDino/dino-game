@@ -1,4 +1,5 @@
 import { BOSS, DINOS, ISLAND } from './config';
+import { usingRemote } from './inputMode';
 import type { DinoId } from './state';
 
 // Everything the game says, in every language
@@ -71,6 +72,9 @@ const de = {
   letsGo: 'Los geht’s!',
   // Fight
   laugh: 'HAHAHA!',
+  tooFar: 'Zu weit weg!',
+  shieldHolds: 'Pling!',
+  shieldBreaks: 'Knack!',
   shield: (hits: number) => `Brötchen-Schild: ${hits}`,
   bossGuards: 'Der Hotdog-Ritter bewacht ein gestohlenes Dino-Ei!',
   gangAppears: `Eine Würstchen-Bande! Besiege alle ${ISLAND.gangSize}!`,
@@ -131,6 +135,9 @@ const ru: typeof de = {
   howToTame: 'Приручение: выбери сосиски и накорми дикого динозавра. Тогда он станет твоим другом!',
   letsGo: 'Поехали!',
   laugh: 'ХА-ХА-ХА!',
+  tooFar: 'Далеко!',
+  shieldHolds: 'Дзынь!',
+  shieldBreaks: 'Хрусь!',
   shield: (hits) => `Щит из булки: ${hits}`,
   bossGuards: 'Хотдог-рыцарь охраняет украденное яйцо!',
   gangAppears: `Банда сосисок! Победи всех, их ${ISLAND.gangSize}!`,
@@ -165,7 +172,29 @@ const ru: typeof de = {
   allFriends: 'Все динозавры теперь твои друзья!',
 };
 
+// Said instead when you play with a remote control or a gamepad
+const REMOTE: Record<Language, Partial<typeof de>> = {
+  de: {
+    tapToStart: 'Drücke OK!',
+    howToWalk: () => 'Laufen: mit den Pfeilen. Der gelbe Pfeil zeigt dir den Weg! Mit OK kommst du zu deinen Dinos, mit Zurück zum Titel.',
+    howToFight: 'Kämpfen: Pfeile wählen ein Würstchen, OK haut drauf! Unten wählst du Axt, Dino und nach 8 Treffern die Superkraft.',
+    howToTame: 'Zähmen: Wähle unten rechts die Würstchen und drücke OK. Dann drücke OK beim wilden Dino!',
+    whoFights: (id) => `Wer kämpft? Wähle unten die Axt oder ${germanDinos[id].name}!`,
+    tapSausages: 'Drücke OK und hau die bösen Würstchen!',
+    findSausages: 'Lauf mit den Pfeilen. Finde die bösen Würstchen!',
+  },
+  ru: {
+    tapToStart: 'Нажми OK!',
+    howToWalk: () => 'Ходьба: стрелками. Жёлтая стрелка покажет путь! OK: выбрать динозавра, «Назад»: на заставку.',
+    howToFight: 'Бой: стрелками выбери сосиску и бей кнопкой OK! Внизу можно выбрать топор, динозавра, а после 8 ударов и суперсилу.',
+    howToTame: 'Приручение: выбери внизу справа сосиски и нажми OK. Потом нажми OK на диком динозавре!',
+    tapSausages: 'Нажимай OK и бей злые сосиски!',
+    findSausages: 'Иди стрелками. Найди злые сосиски!',
+  },
+};
+
 const TEXTS = { de, ru };
+const REMOTE_TEXTS = { de: { ...de, ...REMOTE.de }, ru: { ...ru, ...REMOTE.ru } };
 
 let language: Language = readLanguage();
 
@@ -181,7 +210,7 @@ function readLanguage(): Language {
 
 // The texts in the chosen language
 export function t(): typeof de {
-  return TEXTS[language];
+  return (usingRemote() ? REMOTE_TEXTS : TEXTS)[language];
 }
 
 export function getLanguage(): Language {

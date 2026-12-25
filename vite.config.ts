@@ -5,5 +5,6 @@ export default defineConfig({
   base: './',
   // 5173 is already used by Docker on this machine
   server: { port: 5180, strictPort: true },
-  build: { chunkSizeWarningLimit: 2000 },
+  // TV boxes can have an older browser inside
+  build: { target: 'chrome80', chunkSizeWarningLimit: 2000 },
 });

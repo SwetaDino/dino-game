@@ -3,6 +3,7 @@ import { BattleScene } from './scenes/BattleScene';
 import { IntroScene } from './scenes/IntroScene';
 import { IslandScene } from './scenes/IslandScene';
 import { JungleScene } from './scenes/JungleScene';
+import { startRemote } from './remote';
 import { unlockSound } from './sound';
 import { load } from './state';
 import { COLORS, HEIGHT, WIDTH } from './theme';
@@ -23,6 +24,8 @@ const game = new Phaser.Game({
   // The first one starts by itself
   scene: [IntroScene, IslandScene, BattleScene, JungleScene],
 });
+
+startRemote(game);
 
 // Lets us inspect the running game while developing
 if (import.meta.env.DEV) Object.assign(window, { game });

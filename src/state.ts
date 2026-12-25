@@ -68,7 +68,7 @@ export function load(): void {
     if (Number.isInteger(data.eggs) && data.eggs >= 0) state.eggs = data.eggs;
     state.introSeen = data.introSeen === true;
     if (Array.isArray(data.tamed)) {
-      state.tamed = data.tamed.filter((id: unknown) => typeof id === 'string' && Object.hasOwn(DINOS, id));
+      state.tamed = data.tamed.filter((id: unknown) => typeof id === 'string' && id in DINOS);
     }
     if (state.tamed.includes(data.companion)) {
       state.companion = data.companion;

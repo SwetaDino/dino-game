@@ -14,6 +14,7 @@ const SLOT_SIZE = 150;
 export class Hud {
   // Sausages that are already saved but still flying to the inventory
   flying = 0;
+  homeButton!: Phaser.GameObjects.Container;
 
   readonly sausageSlot = { x: WIDTH - 290, y: HEIGHT - 110 };
   private readonly axeSlot = { x: WIDTH - 115, y: HEIGHT - 110 };
@@ -79,6 +80,13 @@ export class Hud {
     this.selection.lineStyle(12, COLORS.ink).strokeRoundedRect(x - size / 2, y - size / 2, size, size, 26);
   }
 
+  // In a fight between the axe and the dino, otherwise between the axe and the sausages
+  nextSlot(): void {
+    const other = this.fighting ? 'dino' : 'sausage';
+    state.slot = state.slot === 'axe' ? other : 'axe';
+    this.refresh();
+  }
+
   bumpCount(): void {
     this.scene.tweens.add({ targets: this.count, scale: { from: 1.6, to: 1 }, duration: 250 });
   }
@@ -94,7 +102,7 @@ export class Hud {
     const house = this.scene.add.graphics();
     house.fillStyle(COLORS.ink).fillTriangle(-38, 0, 38, 0, 0, -36).fillRect(-26, -2, 52, 36);
     house.fillStyle(0xffffff).fillRect(-8, 10, 16, 24);
-    this.scene.add
+    this.homeButton = this.scene.add
       .container(WIDTH - 205, 85, [box, house])
       .setDepth(21)
       .setSize(110, 110)

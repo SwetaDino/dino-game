@@ -38,6 +38,10 @@ export class JungleScene extends FieldScene {
     this.wildDinoArrives();
   }
 
+  remoteDefault(): Dino | undefined {
+    return this.wild?.listenerCount('pointerdown') ? this.wild : undefined;
+  }
+
   // The egg from the first boss rests in a nest
   private addNest(): void {
     const egg = this.add.graphics({ y: -34 });

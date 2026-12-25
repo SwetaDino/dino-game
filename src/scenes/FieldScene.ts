@@ -42,6 +42,16 @@ export abstract class FieldScene extends Phaser.Scene {
     }
   }
 
+  remoteBack(): boolean {
+    this.scene.start('island');
+    return true;
+  }
+
+  // The next thing in the inventory
+  remoteSwitch(): void {
+    this.hud.nextSlot();
+  }
+
   protected say(text: string): void {
     this.tweens.killTweensOf(this.message);
     this.message.setText(text).setAlpha(1);
@@ -54,6 +64,10 @@ export abstract class FieldScene extends Phaser.Scene {
     this.canChooseDino = allowed;
     this.dinoSlots = [];
     this.refreshDinoSlots();
+  }
+
+  protected get chosenDinoSlot(): Phaser.GameObjects.Container | undefined {
+    return this.dinoSlots[state.tamed.findIndex((id) => id === state.companion)];
   }
 
   protected refreshDinoSlots(): void {

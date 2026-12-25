@@ -21,6 +21,9 @@ export class IntroScene extends Phaser.Scene {
   private demo?: Demo;
   // Shows the rest of the text at once, while it is still being written
   private finishText?: () => void;
+  // The button a remote control starts at
+  private mainButton?: Phaser.GameObjects.Container;
+  private startButton?: Phaser.GameObjects.Container;
   // What you held before the demo changed it
   private slot = state.slot;
 
@@ -47,6 +50,18 @@ export class IntroScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     this.demo?.(Math.min(delta, 50));
+  }
+
+  remoteDefault(): Phaser.GameObjects.Container | undefined {
+    return this.mainButton?.active ? this.mainButton : undefined;
+  }
+
+  // From the pages and the question to the title, from there out of the game
+  remoteBack(): boolean {
+    if (!isSoundUnlocked() || (this.pages.length === 0 && this.mainButton === this.startButton)) return false;
+    this.pages = [];
+    this.showTitle();
+    return true;
   }
 
   private story(): Page[] {
@@ -90,6 +105,7 @@ export class IntroScene extends Phaser.Scene {
 
   private clear(): void {
     this.demo = undefined;
+    this.mainButton = undefined;
     this.finishText = undefined;
     state.slot = this.slot;
     this.tweens.killAll();
@@ -130,6 +146,8 @@ export class IntroScene extends Phaser.Scene {
     this.tweens.add({ targets: egg, angle: { from: -9, to: 9 }, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     const start = this.button(WIDTH / 2, 885, `${t().play}  ▶`, 76, COLORS.dino, () => (state.introSeen ? this.play() : this.open([...this.story(), ...this.controls()])));
+    this.startButton = start;
+    this.mainButton = start;
     this.tweens.add({ targets: start, scale: 1.07, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.button(360, 920, t().story, 46, COLORS.battleTab, () => this.open([...this.story(), ...this.controls()]));
     this.button(1560, 920, t().controls, 46, COLORS.dinoTab, () => this.open(this.controls()));
@@ -165,7 +183,9 @@ export class IntroScene extends Phaser.Scene {
       .setDepth(41);
     const keep = this.button(700, 695, t().keep, 50, COLORS.dino, () => {
       for (const part of [shade, wall, box, text, keep, wipe]) part.destroy();
+      this.mainButton = this.startButton;
     }).setDepth(42);
+    this.mainButton = keep;
     const wipe = this.button(1220, 695, t().wipe, 50, COLORS.hp, () => {
       resetProgress();
       this.slot = state.slot;

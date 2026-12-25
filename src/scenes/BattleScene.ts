@@ -101,6 +101,20 @@ export class BattleScene extends FieldScene {
     }
   }
 
+  // The closest sausage
+  remoteDefault(): Sausage | undefined {
+    return this.sausages.filter((s): s is Sausage => s !== undefined && s.hp > 0).sort((a, b) => b.closeness - a.closeness)[0];
+  }
+
+  // Your own dino only shows hearts, it would be in the way
+  remoteIgnores(target: unknown): boolean {
+    return target === this.companion;
+  }
+
+  remoteAbility(): void {
+    this.startAbility();
+  }
+
   private spawnXxl(): void {
     this.sausages[XXL_PLACE]?.runAway();
     this.sausages[XXL_PLACE] = undefined;
@@ -149,7 +163,7 @@ export class BattleScene extends FieldScene {
     this.axe.swing(pointer.worldX, pointer.worldY, sausage.closeness * 1.2);
     if (!sausage.inReach) {
       sounds.whoosh();
-      this.showText(pointer.worldX, pointer.worldY, 'Zu weit weg!');
+      this.showText(pointer.worldX, pointer.worldY, t().tooFar);
       return;
     }
     sounds.chop();
@@ -174,7 +188,7 @@ export class BattleScene extends FieldScene {
     if (sausage.hp <= 0) return;
     if (sausage.shielded) {
       sausage.hitShield(byAbility);
-      this.showText(x, y, sausage.shielded ? 'Pling!' : 'Knack!');
+      this.showText(x, y, sausage.shielded ? t().shieldHolds : t().shieldBreaks);
       return;
     }
     const damage = Math.round(baseDamage * (this.time.now < this.rageUntil ? 2 : 1));
