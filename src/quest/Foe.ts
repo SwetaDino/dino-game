@@ -1,0 +1,250 @@
+import * as Phaser from 'phaser';
+import { sounds } from '../sound';
+import { t } from '../texts';
+import { COLORS, FONT } from '../theme';
+import type { Maze, Spot } from './Maze';
+import type { Place, QuestView } from './QuestView';
+
+const SPEED = 1.35;
+const LAUGH_EVERY_MS = 3200;
+// How often a sausage that was hit runs off and slips on ketchup
+const SLIP_CHANCE = 0.22;
+
+export type FoeKind = 's' | 'm' | 'b' | 'K';
+type Mode = 'hiding' | 'coming' | 'blocking' | 'running' | 'lying' | 'fetching';
+
+const SIZES: Record<FoeKind, number> = { s: 0.85, m: 1, b: 1.25, K: 1.5 };
+
+// A sausage that hides in a bush, jumps out, laughs and stands in your way. It never hurts you.
+export class Foe {
+  x: number;
+  y: number;
+  hp: number;
+  // Where it is on the screen right now
+  place?: Place;
+  private readonly stand: Phaser.GameObjects.Container;
+  private readonly picture: Phaser.GameObjects.Image;
+  private readonly bush: Phaser.GameObjects.Image;
+  private readonly puddle: Phaser.GameObjects.Image;
+  private readonly bar: Phaser.GameObjects.Graphics;
+  private readonly shoutText: Phaser.GameObjects.Text;
+  private mode: Mode = 'hiding';
+  private modeLeft = 0;
+  private shoutLeft = 0;
+  private laughing = false;
+  private shake = 0;
+  private jump = 0;
+  private clock = Math.random() * 10;
+  // The Frenchdog loses his beret once and runs after it
+  private beret?: Spot & { picture: Phaser.GameObjects.Image };
+  private beretLost = false;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    readonly kind: FoeKind,
+    // Which pictures it uses
+    private readonly figure: string,
+    spot: Spot,
+    readonly maxHp: number,
+  ) {
+    this.x = spot.x;
+    this.y = spot.y;
+    this.hp = maxHp;
+    this.puddle = scene.add.image(0, 0, 'puddle').setVisible(false);
+    this.picture = scene.add.image(0, 0, this.look('angry')).setOrigin(0.5, 0.96);
+    this.bush = scene.add.image(0, 0, 'bush').setOrigin(0.5, 0.9);
+    this.bar = scene.add.graphics({ y: -430 });
+    this.shoutText = scene.add
+      .text(0, -510, '', { fontFamily: FONT, fontSize: '64px', color: '#b5278f', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 10 })
+      .setOrigin(0.5);
+    this.stand = scene.add.container(0, 0, [this.puddle, this.picture, this.bush, this.bar, this.shoutText]);
+    // Only the bush with two eyes can be seen at first. Bosses do not hide.
+    this.picture.setVisible(this.isBoss);
+    this.bar.setVisible(this.isBoss);
+    this.bush.setVisible(!this.isBoss);
+    this.drawBar();
+  }
+
+  get isBoss(): boolean {
+    return this.kind === 'K';
+  }
+
+  get alive(): boolean {
+    return this.hp > 0;
+  }
+
+  get awake(): boolean {
+    return this.mode !== 'hiding';
+  }
+
+  // Lying ones can be walked over
+  get inTheWay(): boolean {
+    return this.alive && this.awake && this.mode !== 'lying';
+  }
+
+  distanceTo(spot: Spot): number {
+    return Math.hypot(spot.x - this.x, spot.y - this.y);
+  }
+
+  update(delta: number, you: Spot, maze: Maze, others: Foe[], view: QuestView): void {
+    this.clock += delta / 1000;
+    if (this.alive && delta > 0) this.move(delta, you, maze, others);
+    this.shoutLeft -= delta;
+    this.shake = Math.max(0, this.shake - delta);
+    const shouting = this.shoutLeft > 0;
+    this.shoutText.setVisible(shouting && this.alive);
+    if (!this.awake) {
+      this.bush.setAngle(Math.sin(this.clock * 9) * (Math.sin(this.clock * 0.9) > 0.6 ? 4 : 0));
+    } else if (this.alive && this.mode !== 'lying') {
+      const quick = shouting && this.laughing ? 14 : 9;
+      this.picture
+        .setTexture(this.look(shouting && this.laughing ? 'laugh' : 'angry'))
+        .setY(-Math.abs(Math.sin(this.clock * quick)) * 20 - this.jump)
+        .setX(this.shake > 0 ? Math.sin(this.clock * 90) * 16 : 0)
+        .setAngle(Math.sin(this.clock * 9) * 5);
+    }
+    this.place = view.place(this.stand, this, SIZES[this.kind] * 1.75);
+    if (this.beret) view.place(this.beret.picture, this.beret, 2.2);
+  }
+
+  // Returns true when this hit defeated it
+  hit(damage: number, from: Spot, maze: Maze): boolean {
+    if (!this.alive) return false;
+    if (!this.awake) this.jumpOut();
+    this.hp = Math.max(0, this.hp - damage);
+    this.shake = 200;
+    this.drawBar();
+    const distance = Math.max(0.1, this.distanceTo(from));
+    const push = this.isBoss ? 0.05 : 0.28;
+    const [dx, dy] = [(this.x - from.x) / distance, (this.y - from.y) / distance];
+    maze.walk(this, dx * push, dy * push, 0.25);
+    if (this.alive) {
+      if (this.figure === 'frenchdog' && !this.beretLost && this.hp <= this.maxHp / 2) this.loseBeret(dx, dy, maze);
+      else if (!this.isBoss && this.mode !== 'lying' && Math.random() < SLIP_CHANCE) {
+        this.mode = 'running';
+        this.modeLeft = 650;
+      }
+      return false;
+    }
+    this.scene.tweens.killTweensOf(this.picture);
+    this.puddle.setVisible(false);
+    this.beret?.picture.destroy();
+    this.beret = undefined;
+    this.picture.setTexture(this.look('defeated')).setX(0);
+    this.bar.setVisible(false);
+    this.scene.tweens.add({ targets: this.picture, angle: -85, y: -60, duration: 350, ease: 'Bounce.Out' });
+    return true;
+  }
+
+  private jumpOut(): void {
+    this.mode = 'coming';
+    this.modeLeft = LAUGH_EVERY_MS;
+    if (this.isBoss) {
+      this.laugh();
+      return;
+    }
+    this.picture.setVisible(true);
+    this.bar.setVisible(true);
+    this.scene.tweens.add({ targets: this, jump: { from: 0, to: 240 }, duration: 230, yoyo: true, ease: 'Sine.Out' });
+    // The bush is torn apart
+    this.scene.tweens.add({ targets: this.bush, scaleX: 1.7, scaleY: 0.4, alpha: 0, duration: 380, onComplete: () => this.bush.setVisible(false) });
+    this.shout(t().quest.boo, 900);
+    sounds.boo();
+  }
+
+  private laugh(): void {
+    this.shout(t().laugh, 1100, true);
+    sounds.laugh(this.isBoss);
+  }
+
+  private shout(text: string, duration: number, laughing = false): void {
+    this.shoutText.setText(text);
+    this.shoutLeft = duration;
+    this.laughing = laughing;
+  }
+
+  private move(delta: number, you: Spot, maze: Maze, others: Foe[]): void {
+    const distance = this.distanceTo(you);
+    if (this.mode === 'hiding') {
+      if (distance < (this.isBoss ? 6 : 3.4) && maze.sees(this, you)) this.jumpOut();
+      return;
+    }
+    const step = (SPEED * delta) / 1000;
+    const toYou = Math.atan2(you.y - this.y, you.x - this.x);
+    const stop = this.isBoss ? 1.4 : 1.05;
+    this.modeLeft -= delta;
+    if (this.mode === 'coming' || this.mode === 'blocking') {
+      if (distance > stop + (this.mode === 'blocking' ? 0.25 : 0)) {
+        this.mode = 'coming';
+        const angle = toYou + Math.sin(this.clock * 1.7) * 0.4;
+        maze.walk(this, Math.cos(angle) * step, Math.sin(angle) * step, 0.25);
+      } else this.mode = 'blocking';
+      if (this.modeLeft < 0 && distance < 4) {
+        this.modeLeft = LAUGH_EVERY_MS * (0.8 + Math.random() * 0.6);
+        this.laugh();
+      }
+    } else if (this.mode === 'running') {
+      maze.walk(this, -Math.cos(toYou) * step * 2.2, -Math.sin(toYou) * step * 2.2, 0.25);
+      if (this.modeLeft < 0) this.slip();
+    } else if (this.mode === 'lying') {
+      if (this.modeLeft < 0) this.standUp();
+      return;
+    } else if (this.beret) {
+      const { x, y } = this.beret;
+      const angle = Math.atan2(y - this.y, x - this.x);
+      const moved = maze.walk(this, Math.cos(angle) * step * 1.5, Math.sin(angle) * step * 1.5, 0.25);
+      if (this.distanceTo(this.beret) < 0.3 || !moved || this.modeLeft < 0) {
+        this.beret.picture.destroy();
+        this.beret = undefined;
+        this.mode = 'coming';
+        this.modeLeft = LAUGH_EVERY_MS;
+        this.shout(t().quest.beretBack, 1200);
+      }
+    }
+    // Nobody stands inside somebody else
+    for (const other of others) {
+      if (other === this || !other.alive || !other.awake) continue;
+      const gap = this.distanceTo(other);
+      if (gap < 0.65 && gap > 0) maze.walk(this, ((this.x - other.x) / gap) * step, ((this.y - other.y) / gap) * step, 0.25);
+    }
+  }
+
+  private slip(): void {
+    this.mode = 'lying';
+    this.modeLeft = 1700;
+    this.puddle.setVisible(true);
+    this.picture.setTexture(this.look('defeated')).setX(0);
+    this.scene.tweens.add({ targets: this.picture, angle: { from: 0, to: 450 }, y: { from: -160, to: -50 }, duration: 420, ease: 'Quad.In' });
+    this.shout(t().quest.slip, 1300);
+    sounds.slip();
+  }
+
+  private standUp(): void {
+    this.scene.tweens.killTweensOf(this.picture);
+    this.picture.setAngle(0);
+    this.puddle.setVisible(false);
+    this.mode = 'coming';
+    this.modeLeft = LAUGH_EVERY_MS;
+  }
+
+  private loseBeret(dx: number, dy: number, maze: Maze): void {
+    this.beretLost = true;
+    const spot = { x: this.x, y: this.y };
+    for (let i = 0; i < 12; i++) maze.walk(spot, dx * 0.2, dy * 0.2, 0.3);
+    this.beret = { ...spot, picture: this.scene.add.image(0, 0, 'beret').setOrigin(0.5, 0.9) };
+    this.mode = 'fetching';
+    this.modeLeft = 3500;
+    this.shout(t().quest.beretLost, 1600);
+    sounds.slip();
+  }
+
+  private look(mood: 'angry' | 'laugh' | 'defeated'): string {
+    return `${this.figure}${this.mode === 'fetching' && this.beret ? '-bald' : ''}-${mood}`;
+  }
+
+  private drawBar(): void {
+    this.bar.clear().fillStyle(0xffffff).fillRect(-90, 0, 180, 30);
+    this.bar.fillStyle(COLORS.hp).fillRect(-90, 0, (180 * this.hp) / this.maxHp, 30);
+    this.bar.lineStyle(6, COLORS.ink).strokeRect(-90, 0, 180, 30);
+  }
+}

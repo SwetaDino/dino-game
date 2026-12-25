@@ -103,6 +103,106 @@ export function drawKnightBody(g: G): void {
   marker(g, [[-72, -98], [76, -98]], 9, 0xe3e8ed);
 }
 
+// The second boss: a sausage deep inside a baguette, with beret, moustache and scarf
+export function drawFrenchdogBody(g: G, withBeret = true): void {
+  const c = COLORS.sausage;
+  marker(g, [[-30, 130], [-34, 180]], 20, c);
+  marker(g, [[30, 130], [34, 180]], 20, c);
+  marker(g, curve([-84, 40], [-150, 30], [-118, -30]), 18, c);
+  marker(g, curve([84, 40], [150, 60], [112, 100]), 18, c);
+  // The sausage looks out at the top
+  const spine = curve([4, -120], [-4, -60], [0, 20], 20);
+  marker(g, spine, 126, c);
+  marker(g, spine, 104, COLORS.sausageFill);
+  // Baguette with cuts
+  const bread = curve([0, 40], [-8, 70], [0, 100], 16);
+  marker(g, bread, 184, COLORS.bunLine);
+  marker(g, bread, 162, COLORS.bun);
+  for (const y of [66, 104, 142]) marker(g, curve([-44, y + 14], [0, y - 16], [46, y - 12]), 13, 0xfff3d6);
+  // Striped scarf
+  marker(g, curve([-72, 14], [0, 44], [72, 14]), 34, COLORS.ink);
+  marker(g, curve([-72, 14], [0, 44], [72, 14]), 24, 0xffffff);
+  for (const x of [-48, -16, 16, 48]) marker(g, [[x, 16 + (1 - Math.abs(x) / 72) * 6], [x, 36 + (1 - Math.abs(x) / 72) * 6]], 11, COLORS.hp);
+  if (withBeret) drawBeret(g, -10, -166);
+  else for (const lean of [-16, 0, 16]) marker(g, curve([lean / 2, -178], [lean, -196], [lean * 1.8, -204]), 7, COLORS.ink);
+}
+
+export function drawBeret(g: G, x = 0, y = 0): void {
+  g.fillStyle(COLORS.ink).fillEllipse(x, y, 180, 66);
+  g.fillStyle(0x4f6fd0).fillEllipse(x, y, 162, 48);
+  marker(g, [[x, y - 24], [x + 6, y - 44]], 11, COLORS.ink);
+}
+
+// Dark glasses for the dancing sausage
+export function drawGlasses(g: G): void {
+  g.fillStyle(COLORS.ink).fillRoundedRect(-54, -62, 48, 36, 12).fillRoundedRect(4, -62, 48, 36, 12);
+  marker(g, [[-60, -56], [58, -56]], 9, COLORS.ink);
+  marker(g, [[-42, -52], [-34, -38]], 6, 0xffffff);
+  marker(g, [[16, -52], [24, -38]], 6, 0xffffff);
+}
+
+// Somebody hides in here
+export function drawBush(g: G): void {
+  const leaves = [[-78, 20, 56], [78, 20, 56], [-36, -34, 60], [40, -30, 58], [0, 26, 70]];
+  g.fillStyle(COLORS.grass);
+  for (const [x, y, r] of leaves) g.fillCircle(x, y, r);
+  g.fillStyle(COLORS.leafDark);
+  for (const [x, y, r] of leaves) g.fillCircle(x, y, r - 9);
+  g.fillStyle(COLORS.leaf);
+  for (const [x, y, r] of [[-60, -4, 20], [50, -52, 20], [84, 14, 16]]) g.fillCircle(x, y, r);
+  g.fillStyle(COLORS.ink).fillEllipse(0, 2, 124, 58);
+  for (const x of [-28, 28]) {
+    g.fillStyle(0xffffff).fillEllipse(x, 2, 42, 38);
+    g.fillStyle(COLORS.sausage).fillCircle(x + 4, 4, 11);
+  }
+}
+
+export function drawPuddle(g: G): void {
+  g.fillStyle(COLORS.hp).fillEllipse(0, 0, 330, 74).fillEllipse(-120, 18, 120, 40).fillEllipse(130, -12, 130, 44);
+  g.fillStyle(COLORS.hpSoft).fillEllipse(-50, -14, 90, 16);
+}
+
+// Drawn on top of the face
+export function drawMoustache(g: G): void {
+  for (const side of [-1, 1]) marker(g, curve([-2, -22], [side * 30 - 2, -4], [side * 52 - 2, -36]), 11, COLORS.ink);
+}
+
+export function drawBerries(g: G): void {
+  marker(g, curve([0, -20], [8, -50], [30, -58]), 8, COLORS.grass);
+  g.fillStyle(COLORS.grass).fillEllipse(30, -56, 44, 24);
+  for (const [x, y] of [[-26, 2], [24, 4], [0, -16], [0, 26]]) {
+    g.fillStyle(0xb8322d).fillCircle(x, y, 27);
+    g.fillStyle(COLORS.hpSoft).fillCircle(x, y, 20);
+    g.fillStyle(0xffffff).fillCircle(x - 7, y - 7, 6);
+  }
+}
+
+// A drumstick
+export function drawMeal(g: G): void {
+  for (const [width, color] of [[30, COLORS.ink], [18, 0xffffff]]) {
+    marker(g, [[20, 20], [62, 56]], width, color);
+    g.fillStyle(color).fillCircle(70, 48, width / 2 + 3).fillCircle(56, 66, width / 2 + 3);
+  }
+  g.fillStyle(COLORS.bunLine).fillEllipse(-14, -10, 116, 100);
+  g.fillStyle(0xd98b4a).fillEllipse(-14, -10, 98, 82);
+  g.fillStyle(0xf3c08c).fillEllipse(-34, -28, 34, 20);
+}
+
+export function drawBone(g: G): void {
+  for (const [width, color] of [[38, COLORS.ink], [24, COLORS.hp]]) {
+    marker(g, [[-46, 0], [46, 0]], width, color);
+    for (const [x, y] of [[-54, -15], [-54, 15], [54, -15], [54, 15]]) g.fillStyle(color).fillCircle(x, y, width / 2 + 3);
+  }
+}
+
+export function drawChest(g: G): void {
+  g.fillStyle(COLORS.ink).fillRoundedRect(-70, -52, 140, 104, 24);
+  g.fillStyle(COLORS.bun).fillRoundedRect(-62, -44, 124, 88, 18);
+  g.fillStyle(COLORS.ink).fillRect(-66, -10, 132, 8);
+  g.fillStyle(COLORS.ink).fillRoundedRect(-20, -26, 40, 44, 8);
+  g.fillStyle(COLORS.mustard).fillRoundedRect(-13, -19, 26, 30, 5);
+}
+
 // The closed bun he hides in, only the eyes peek out
 export function drawBunShield(g: G): void {
   g.fillStyle(COLORS.bunLine).fillEllipse(0, 0, 300, 350);

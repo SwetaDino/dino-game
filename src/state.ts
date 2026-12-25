@@ -1,5 +1,6 @@
 import { DINOS, SAUSAGES, XXL_SAUSAGE } from './config';
 import { NEST } from './islandMap';
+import { resetQuest } from './quest/progress';
 
 // What you hold: with the axe you hit yourself, with 'dino' only your dino attacks
 export type Slot = 'sausage' | 'axe' | 'dino';
@@ -73,6 +74,7 @@ export function save(): void {
 export function resetProgress(): void {
   Object.assign(state, { sausages: 0, slot: 'axe', tamed: [], companion: null, eggs: 0, charge: 0, introSeen: false });
   Object.assign(journey, { x: START.x, y: START.y, heading: undefined, carryingEgg: false, gangsBack: [] });
+  resetQuest();
   save();
 }
 

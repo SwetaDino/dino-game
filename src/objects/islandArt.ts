@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
-import { curve, drawKnightBody, drawSausageBody, drawSausageFace, marker, type G } from '../draw';
+import {
+  curve, drawBeret, drawBerries, drawBone, drawBush, drawChest, drawEgg, drawFrenchdogBody, drawGlasses, drawKnightBody, drawMeal, drawMoustache, drawPuddle, drawSausageBody, drawSausageFace, marker, type G,
+} from '../draw';
 import { isLand, MAP, PATH, shore, treePlaces } from '../islandMap';
 import { COLORS } from '../theme';
 
@@ -19,7 +21,29 @@ function bake(scene: Phaser.Scene, key: string, width: number, height: number, s
 
 export function prepareIslandArt(scene: Phaser.Scene): void {
   bakeGround(scene);
-  for (const mood of ['angry', 'laugh'] as const) {
+  prepareFigures(scene);
+}
+
+// Sausages and plants, used on the island and in the 3D jungle
+export function prepareFigures(scene: Phaser.Scene): void {
+  for (const mood of ['angry', 'laugh', 'defeated'] as const) {
+    bake(scene, `knight-${mood}`, 440, 480, 1, (g) => {
+      drawKnightBody(g);
+      const face = scene.make.graphics({}, false);
+      drawSausageFace(face, mood);
+      g.translateCanvas(0, 22);
+      g.commandBuffer.push(...face.commandBuffer);
+      face.destroy();
+    });
+    for (const beret of [true, false]) bake(scene, `frenchdog${beret ? '' : '-bald'}-${mood}`, 440, 480, 1, (g) => {
+      drawFrenchdogBody(g, beret);
+      const face = scene.make.graphics({}, false);
+      drawSausageFace(face, mood);
+      drawMoustache(face);
+      g.translateCanvas(2, -62);
+      g.commandBuffer.push(...face.commandBuffer);
+      face.destroy();
+    });
     bake(scene, `sausage-${mood}`, 310, 405, 1, (g) => {
       drawSausageBody(g);
       const face = scene.make.graphics({}, false);
@@ -36,6 +60,17 @@ export function prepareIslandArt(scene: Phaser.Scene): void {
     g.translateCanvas(0, 22);
     g.commandBuffer.push(...face.commandBuffer);
     face.destroy();
+  });
+  for (const [key, draw] of Object.entries({ f: drawBerries, F: drawMeal, r: drawBone, T: drawChest, E: drawEgg })) {
+    bake(scene, `item-${key}`, 180, 180, 1, draw);
+  }
+  bake(scene, 'bush', 300, 240, 1, drawBush);
+  bake(scene, 'puddle', 420, 110, 1, drawPuddle);
+  bake(scene, 'beret', 200, 120, 1, (g) => drawBeret(g, 0, 15));
+  bake(scene, 'dancer', 310, 405, 1, (g) => {
+    drawSausageBody(g);
+    drawGlasses(g);
+    marker(g, curve([-26, -4], [0, 22], [26, -8]), 9, COLORS.sausage);
   });
   bakeTree(scene, 'tree-big', 2);
   bake(scene, 'tuft', 120, 90, 3, (g) => {

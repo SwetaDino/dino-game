@@ -20,6 +20,8 @@ export interface RemoteScene extends Phaser.Scene {
   remoteIgnores?(target: Target): boolean;
   // False while the arrows walk
   remoteSelects?(): boolean;
+  // OK while the arrows walk. Without it OK opens the menu.
+  remoteOk?(): void;
   // Opens or closes the way to all buttons at the top and bottom
   remoteMenu?(open: boolean): void;
   // Returns false when the app should be closed
@@ -150,7 +152,8 @@ function moveFocus(scene: RemoteScene, key: Key): void {
 
 function press(scene: RemoteScene, selects: boolean): void {
   if (!selects) {
-    scene.remoteMenu?.(true);
+    if (scene.remoteOk) scene.remoteOk();
+    else scene.remoteMenu?.(true);
     return;
   }
   const target = currentFocus(scene);

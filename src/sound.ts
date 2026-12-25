@@ -159,6 +159,17 @@ export const sounds = {
     tone('square', pitch * 1.12, pitch * 0.55, { length, volume: volume * 0.45, attack: 0.09 });
     hiss('lowpass', pitch * 9, pitch * 3, { length, volume: volume * 0.8, attack: 0.05 });
   },
+  boo: () => {
+    tone('sawtooth', 180, 420, { length: 0.28, volume: 0.22, attack: 0.03 });
+    hiss('highpass', 1500, 3000, { length: 0.2, volume: 0.2 });
+  },
+  slip: () => {
+    tone('sine', 300, 1300, { length: 0.28, volume: 0.25 });
+    hiss('lowpass', 900, 200, { at: 0.34, length: 0.2, volume: 0.5 });
+  },
+  burp: () => {
+    for (let i = 0; i < 9; i++) tone('sawtooth', 95 + (i % 3) * 16, 70, { at: i * 0.07, length: 0.09, volume: 0.35 });
+  },
   collect: () => {
     tone('sine', 520, 780, { length: 0.09, volume: 0.25 });
     tone('sine', 780, 1170, { at: 0.08, length: 0.12, volume: 0.25 });

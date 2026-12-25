@@ -4,6 +4,7 @@ import { drawAxe, drawDinoHead, drawKnightBody, drawSausageBody, drawSausageFace
 import { DinoFigure } from '../objects/dinoRigs';
 import { state, type Slot } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { addHomeButton } from './homeButton';
 import { addMuteButton } from './muteButton';
 
 export type Field = 'battle' | 'jungle' | 'boss' | 'island';
@@ -46,7 +47,7 @@ export class Hud {
     this.tabs = { battle: battleTab, jungle: dinoTab, boss: bossTab, island: islandTab };
 
     addMuteButton(scene);
-    this.addHomeButton();
+    this.homeButton = addHomeButton(scene, 'intro');
 
     const axe = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
     drawAxe(axe, 270, 22);
@@ -98,21 +99,6 @@ export class Hud {
 
   pulseTab(field: Field): void {
     this.scene.tweens.add({ targets: this.tabs[field], scale: 1.15, duration: 350, yoyo: true, repeat: 5 });
-  }
-
-  // Back to the title screen, where the story and the controls are explained too
-  private addHomeButton(): void {
-    const box = this.scene.add.graphics();
-    box.fillStyle(0xffffff).fillRoundedRect(-50, -50, 100, 100, 20).lineStyle(4, COLORS.ink).strokeRoundedRect(-50, -50, 100, 100, 20);
-    const house = this.scene.add.graphics();
-    house.fillStyle(COLORS.ink).fillTriangle(-38, 0, 38, 0, 0, -36).fillRect(-26, -2, 52, 36);
-    house.fillStyle(0xffffff).fillRect(-8, 10, 16, 24);
-    this.homeButton = this.scene.add
-      .container(WIDTH - 205, 85, [box, house])
-      .setDepth(21)
-      .setSize(110, 110)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.scene.scene.start('intro'));
   }
 
   private miniSausage(scale: number): Phaser.GameObjects.Container {

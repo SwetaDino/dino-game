@@ -1,0 +1,117 @@
+import * as Phaser from 'phaser';
+import { curve, drawCrown, marker, type Point } from '../draw';
+import { playMusic } from '../music';
+import { bakeTree, prepareFigures } from '../objects/islandArt';
+import { sounds } from '../sound';
+import { t } from '../texts';
+import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { addHomeButton } from '../ui/homeButton';
+import { addMuteButton } from '../ui/muteButton';
+import { LEVELS } from './level';
+import { quest } from './progress';
+
+const PLACES: Point[] = [[330, 790], [790, 560], [1190, 800], [1590, 520]];
+const PICTURES = ['knight-angry', 'frenchdog-angry', undefined, 'sausage-laugh'];
+const TREES: Point[] = [[180, 520], [420, 440], [560, 830], [980, 380], [1010, 890], [1400, 650], [1420, 900], [1760, 800], [1290, 420], [620, 370], [1780, 370]];
+
+interface Result { finished?: number; first?: boolean; score?: [number, number, number, number] }
+
+// Between the levels you see the whole jungle and how the way goes on
+export class QuestMapScene extends Phaser.Scene {
+  private buttons: Phaser.GameObjects.Container[] = [];
+  private message!: Phaser.GameObjects.Text;
+
+  constructor() {
+    super('questMap');
+  }
+
+  create({ finished, first, score }: Result): void {
+    playMusic('intro');
+    prepareFigures(this);
+    bakeTree(this);
+    const g = this.add.graphics();
+    g.fillStyle(0x8fd0ea).fillRect(0, 0, WIDTH, HEIGHT);
+    g.fillStyle(0xf6e6b8).fillEllipse(960, 670, 1860, 790);
+    g.fillStyle(0xb9dca4).fillEllipse(960, 665, 1770, 715);
+    for (const [x, y] of TREES) this.add.image(x, y, 'tree').setScale(0.42).setDepth(y / 1000);
+
+    addMuteButton(this);
+    addHomeButton(this, 'intro');
+    const title = finished === undefined ? t().quest.mapTitle : t().quest.levelDone;
+    this.text(WIDTH / 2, 80, title, 76);
+    this.message = this.text(WIDTH / 2, 185, score ? t().quest.score(...score) : '', 46);
+
+    // Open ways are drawn, a new one grows step by step
+    for (let i = 0; i < PLACES.length - 1; i++) {
+      if (i < quest.done) this.drawWay(i, first === true && finished === i);
+    }
+    this.buttons = PLACES.map((at, i) => this.addPlace(at, i));
+    const next = this.buttons[this.current];
+    this.tweens.add({ targets: next, scale: 1.09, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.cameras.main.fadeIn(280, 255, 255, 255);
+  }
+
+  remoteDefault(): Phaser.GameObjects.Container {
+    return this.buttons[this.current];
+  }
+
+  remoteBack(): boolean {
+    this.scene.start('intro');
+    return true;
+  }
+
+  private get current(): number {
+    return Math.min(quest.done, LEVELS.length - 1);
+  }
+
+  private drawWay(i: number, growing: boolean): void {
+    const [a, b] = [PLACES[i], PLACES[i + 1]];
+    const bend: Point = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 60];
+    curve(a, bend, b, 18).slice(3, -3).forEach(([x, y], n) => {
+      const step = this.add.graphics({ x, y }).setDepth(0.1);
+      step.fillStyle(COLORS.bunLine).fillEllipse(0, 0, 40, 26).fillStyle(0xf3e3b6).fillEllipse(0, 0, 30, 18);
+      if (!growing) return;
+      step.setScale(0);
+      this.tweens.add({ targets: step, scale: 1, delay: 500 + n * 130, duration: 250, ease: 'Back.Out', onStart: () => sounds.collect() });
+    });
+  }
+
+  private addPlace([x, y]: Point, i: number): Phaser.GameObjects.Container {
+    const open = i <= quest.done;
+    const playable = i < LEVELS.length;
+    const box = this.add.graphics();
+    box.fillStyle(COLORS.ink).fillCircle(0, 0, 112).fillStyle(open ? 0xffffff : 0xd7dbe0).fillCircle(0, 0, 103);
+    const parts: Phaser.GameObjects.GameObject[] = [box];
+    const picture = PICTURES[i];
+    if (picture) parts.push(this.add.image(0, 4, picture).setScale(0.4).setAlpha(open ? 1 : 0.45));
+    else parts.push(this.text(0, 0, '?', 130));
+    if (i === 3) {
+      const crown = this.add.graphics({ x: 0, y: -70 }).setScale(0.6);
+      drawCrown(crown);
+      parts.push(crown);
+    }
+    if (i < quest.done) {
+      const tick = this.add.graphics({ x: 80, y: -75 });
+      tick.fillStyle(COLORS.ink).fillCircle(0, 0, 38).fillStyle(COLORS.grass).fillCircle(0, 0, 32);
+      marker(tick, [[-14, 1], [-3, 13], [16, -12]], 10, 0xffffff);
+      parts.push(tick);
+    }
+    parts.push(this.text(0, 148, t().quest.places[i], 44));
+    return this.add
+      .container(x, y, parts)
+      .setDepth(5)
+      .setSize(230, 230)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => {
+        if (open && playable) this.scene.start('quest', { level: i });
+        else this.message.setText(open ? t().quest.soon : t().quest.notYet);
+      });
+  }
+
+  private text(x: number, y: number, content: string, size: number): Phaser.GameObjects.Text {
+    return this.add
+      .text(x, y, content, { fontFamily: FONT, fontSize: `${size}px`, color: '#2b2b2b', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 10, align: 'center' })
+      .setOrigin(0.5)
+      .setDepth(6);
+  }
+}
