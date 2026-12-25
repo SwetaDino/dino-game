@@ -7,6 +7,7 @@ import { withPose } from '../pose';
 import { COLORS } from '../theme';
 import { bodyLine, plainBody, type Figure } from './figures';
 import type { Boss, Theme } from './level';
+import { SPAIN } from './spain';
 import { MOVES } from './moves';
 import { COUNTRY_SAUSAGES, isCountry, prepareCountryArt, TOUR_BALD, TOUR_BOSSES, TOUR_HATS, TOUR_PLANTS, TOUR_SMALL, TOUR_THINGS, type Country } from './tourArt';
 
@@ -59,12 +60,6 @@ function bakeMoves(scene: Phaser.Scene, key: string, figure: Figure, theme: Them
 
 const CLOTHES: Record<Exclude<Theme, Country>, ((g: G) => void) | undefined> = {
   jungle: undefined,
-  // A swimming ring
-  beach: (g) => {
-    marker(g, curve([-82, 48], [-6, 92], [82, 48]), 42, COLORS.ink);
-    marker(g, curve([-82, 48], [-6, 92], [82, 48]), 32, 0xffffff);
-    for (const [x, y] of [[-62, 58], [-6, 70], [58, 58]]) marker(g, [[x - 8, y], [x + 8, y]], 28, COLORS.hp);
-  },
   // A turban
   desert: (g) => {
     g.fillStyle(COLORS.bunLine).fillEllipse(8, -108, 152, 74);
@@ -258,6 +253,20 @@ function leafy(g: G, colors: [number, number, number, number]): void {
   for (const [x, y, r] of [[-56, -46, 26], [18, -116, 38], [58, -44, 24]]) g.fillCircle(x, y, r);
 }
 
+// Only a few of them stand between the orange trees
+function palm(g: G): void {
+  const trunk = curve([10, -80], [-34, 40], [14, 174], 20);
+  marker(g, trunk, 34, COLORS.bunLine);
+  marker(g, trunk, 22, COLORS.bun);
+  for (const n of [4, 8, 12, 16]) marker(g, [[trunk[n][0] - 12, trunk[n][1]], [trunk[n][0] + 12, trunk[n][1] + 4]], 5, COLORS.bunLine);
+  for (const [x, y] of [[-130, -60], [-104, -138], [-26, -180], [62, -170], [124, -112], [132, -38]]) {
+    const leaf = curve([10, -84], [x * 0.6, y - 44], [x, y + 20], 16);
+    marker(g, leaf, 38, COLORS.grass);
+    marker(g, leaf, 22, COLORS.leafDark);
+  }
+  for (const [x, y] of [[-8, -66], [26, -62]]) g.fillStyle(COLORS.bunLine).fillCircle(x, y, 19).fillStyle(0xb97b45).fillCircle(x, y, 13);
+}
+
 const PLANTS: Partial<Record<Theme, (g: G) => void>> = {
   ...TOUR_PLANTS,
   picnic: (g) => {
@@ -275,18 +284,7 @@ const PLANTS: Partial<Record<Theme, (g: G) => void>> = {
       g.restore();
     }
   },
-  beach: (g) => {
-    const trunk = curve([10, -80], [-34, 40], [14, 174], 20);
-    marker(g, trunk, 34, COLORS.bunLine);
-    marker(g, trunk, 22, COLORS.bun);
-    for (const n of [4, 8, 12, 16]) marker(g, [[trunk[n][0] - 12, trunk[n][1]], [trunk[n][0] + 12, trunk[n][1] + 4]], 5, COLORS.bunLine);
-    for (const [x, y] of [[-130, -60], [-104, -138], [-26, -180], [62, -170], [124, -112], [132, -38]]) {
-      const leaf = curve([10, -84], [x * 0.6, y - 44], [x, y + 20], 16);
-      marker(g, leaf, 38, COLORS.grass);
-      marker(g, leaf, 22, COLORS.leafDark);
-    }
-    for (const [x, y] of [[-8, -66], [26, -62]]) g.fillStyle(COLORS.bunLine).fillCircle(x, y, 19).fillStyle(0xb97b45).fillCircle(x, y, 13);
-  },
+  beach: SPAIN.plant,
   desert: (g) => {
     const parts = [[[0, -110], [0, 172]], [[0, 60], [-84, 60], [-84, -20]], [[0, 20], [82, 20], [82, -64]]] as Point[][];
     for (const [width, color] of [[66, COLORS.grass], [48, COLORS.leafDark]]) for (const part of parts) marker(g, part, width, color);
@@ -322,7 +320,7 @@ const SMALL: Record<Theme, string[]> = {
   ...TOUR_SMALL,
   jungle: ['tuft', 'tuft', 'flower-0', 'flower-1', 'flower-2', 'flower-3'],
   picnic: ['lavender', 'lavender', 'lavender', 'tuft', 'flower-0', 'lavender', 'pennants'],
-  beach: ['starfish', 'pebble', 'tuft', 'starfish', 'paella'],
+  beach: ['starfish', 'pebble', 'parasol', 'starfish', 'paella', 'sandcastle', 'tuft', 'starfish'],
   desert: ['pebble', 'tuft', 'pebble'],
   ice: ['mound', 'mound', 'pebble', 'mound', 'mound', 'reindeer'],
   volcano: ['pebble', 'splash'],
@@ -402,6 +400,7 @@ const THINGS_TO_FIND: Record<Theme, (g: G) => void> = {
 export function preparePlant(scene: Phaser.Scene, theme: Theme): void {
   const plant = PLANTS[theme];
   if (plant) bake(scene, `plant-${theme}`, 600, 760, 2, plant);
+  if (theme === 'beach') bake(scene, 'palm', 600, 760, 2, palm);
 }
 
 export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
@@ -459,7 +458,7 @@ export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
   bake(scene, 'starfish', 120, 100, 2, (g) => {
     for (const [width, color] of [[17, 0xc9574f], [10, COLORS.hpSoft]]) for (let i = 0; i < 5; i++) marker(g, [[0, 4], [Math.sin(i * 1.257) * 20, 4 - Math.cos(i * 1.257) * 14]], width, color);
   });
-  // The beach is in Spain: a pan of paella with shrimps
+  // A pan of paella with shrimps
   bake(scene, 'paella', 230, 110, 2, (g) => {
     for (const x of [-43, 43]) marker(g, [[x, 0], [x + Math.sign(x) * 3, 0]], 11, COLORS.ink);
     g.fillStyle(COLORS.ink).fillEllipse(0, 3, 84, 38).fillStyle(0xf7c23c).fillEllipse(0, 0, 72, 27);

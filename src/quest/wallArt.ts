@@ -28,8 +28,8 @@ export const LOOKS: Record<Theme, Look> = {
     air: { colors: [0xb39be8, 0xd4c4f5], fall: 45, size: 7 },
   },
   beach: {
-    wall: bamboo,
-    sky: [0x8fd6f2, 0xe2f7fd], ground: [0xf2dba0, 0xfaedc6], trail: [0x6cc4e0, 0xb5e8f5], sun: 0xf7c81e,
+    wall: whiteWall,
+    sky: [0x8fd6f2, 0xe2f7fd], ground: [0xf2dba0, 0xfaedc6], trail: [0xd08a5c, 0xf0c39a], sun: 0xf7c81e,
   },
   desert: {
     wall: (pen) => bricks(pen, '#b98a45', ['#ecc987', '#e4bd78', '#f2d49a'], hieroglyphs),
@@ -280,20 +280,21 @@ function torii(pen: Pen): void {
   stroke(pen, [[57, 156], [64, 161], [71, 156]], 3, '#2f3547');
 }
 
-function bamboo(pen: Pen): void {
+// Whitewashed, with a row of painted tiles and flowers on top
+function whiteWall(pen: Pen): void {
+  box(pen, 0, 30, STRIPS, HIGH, '#fffaf0');
   for (let i = 0; i < 4; i++) {
-    const top = 14 + ((i * 23) % 34);
-    box(pen, i * 32, top, 32, HIGH, '#7d8f3a');
-    box(pen, i * 32 + 4, top + 4, 24, HIGH, i % 2 ? '#c4cf73' : '#d3dc88');
-    box(pen, i * 32 + 8, top + 8, 6, HIGH, '#eef2b8');
-    for (let y = top + 44 + i * 9; y < HIGH; y += 62) box(pen, i * 32, y, 32, 7, '#7d8f3a');
+    dot(pen, i * 32 + 16, 34, 18, '#8f452f');
+    dot(pen, i * 32 + 16, 34, 12, '#d9734f');
+    // Tiles
+    box(pen, i * 32, 104, 32, 34, '#3f7fc4');
+    box(pen, i * 32 + 3, 107, 26, 28, i % 2 ? '#ffffff' : '#fbe6a2');
+    for (const [x, y] of [[8, 113], [24, 113], [8, 129], [24, 129]]) dot(pen, i * 32 + x, y, 4, '#3f7fc4');
+    dot(pen, i * 32 + 16, 121, 5, i % 2 ? '#d9734f' : '#3f7fc4');
   }
-  for (const y of [84, 196]) {
-    stroke(pen, [[0, y], [STRIPS, y]], 15, '#a8672a');
-    stroke(pen, [[0, y], [STRIPS, y]], 7, '#e9b56b');
-  }
-  // A starfish
-  for (let i = 0; i < 5; i++) stroke(pen, [[80, 140], [80 + Math.sin(i * 1.257) * 17, 140 - Math.cos(i * 1.257) * 17]], 11, '#f28b82');
+  box(pen, 0, 44, STRIPS, 6, '#8f452f');
+  for (const [x, y] of [[20, 66], [34, 78], [12, 82], [88, 62], [102, 74], [80, 80]]) dot(pen, x, y, 10, '#63b06a');
+  for (const [x, y] of [[22, 60], [30, 74], [14, 76], [90, 58], [100, 70], [84, 76]]) dot(pen, x, y, 6, '#ff5f98');
 }
 
 function gate(pen: Pen, wood: string, line: string): void {

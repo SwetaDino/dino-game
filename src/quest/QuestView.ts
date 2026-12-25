@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { marker } from '../draw';
 import { HEIGHT, WIDTH } from '../theme';
 import type { Hit, Maze, Spot } from './Maze';
 import type { Theme } from './level';
@@ -23,6 +24,16 @@ type Thing = Phaser.GameObjects.Components.AlphaSingle & Phaser.GameObjects.Comp
 
 export interface Place { x: number; y: number; size: number; distance: number }
 
+// The sea lies all around, with waves that glitter
+function addSea(g: Phaser.GameObjects.Graphics): void {
+  g.fillGradientStyle(0x2f9bc9, 0x2f9bc9, 0x7fd3e6, 0x7fd3e6).fillRect(0, HORIZON - 62, WIDTH, 62);
+  for (let i = 0; i < 46; i++) {
+    const row = i % 4;
+    marker(g, [[(i * 173) % WIDTH, HORIZON - 52 + row * 14], [((i * 173) % WIDTH) + 22 + row * 12, HORIZON - 52 + row * 14]], 3 + row, 0xffffff);
+  }
+  g.fillStyle(0xffffff).fillRect(0, HORIZON - 5, WIDTH, 7);
+}
+
 export class QuestView {
   private readonly strips: Phaser.GameObjects.Image[][];
   private readonly hits: Hit[] = [0, 1].map(() => ({ distance: 0, cell: '#', along: 0, shade: false, open: 0 }));
@@ -42,6 +53,7 @@ export class QuestView {
     const back = scene.add.graphics();
     back.fillGradientStyle(sky[0], sky[0], sky[1], sky[1]).fillRect(0, 0, WIDTH, HORIZON);
     back.fillGradientStyle(ground[0], ground[0], ground[1], ground[1]).fillRect(0, HORIZON, WIDTH, HEIGHT - HORIZON);
+    if (theme === 'beach') addSea(back);
     this.addSky(scene, sun);
     if (isCountry(theme)) this.sky.push({ thing: scene.add.image(0, HORIZON - 125, `horizon-${theme}`).setScale(0.9), angle: 2.4 }, { thing: scene.add.image(0, HORIZON - 125, `horizon-${theme}`).setScale(0.9), angle: -0.75 });
     for (let i = 0; air && i < 26; i++) {
@@ -79,7 +91,7 @@ export class QuestView {
           const gate = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => 'DRX'.includes(this.maze.at(x + dx, y + dy)));
           // Now and then a house stands between the trees
           const house = isCountry(theme) && atTheWay && !gate && random.frac() < 0.09;
-          add(house ? `house-${theme}` : tree, { x: x + 0.5 + random.realInRange(-0.12, 0.12), y: y + 0.5 + random.realInRange(-0.12, 0.12) }, random.realInRange(gate ? 1.5 : 1.7, gate ? 1.65 : 2.35), FARTHEST);
+          add(house ? `house-${theme}` : theme === 'beach' && random.frac() < 0.14 ? 'palm' : tree, { x: x + 0.5 + random.realInRange(-0.12, 0.12), y: y + 0.5 + random.realInRange(-0.12, 0.12) }, random.realInRange(gate ? 1.5 : 1.7, gate ? 1.65 : 2.35), FARTHEST);
         } else if (small.length > 0 && cell === '.') {
           if (random.frac() < 0.75) add(random.pick(small), { x: x + random.frac(), y: y + random.frac() }, random.realInRange(1.1, 1.7), 10);
         }

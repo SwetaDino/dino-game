@@ -25,7 +25,7 @@ const SHARPNESS = 2;
 const PLANTS: [number, number, string][] = [
   [100, 650, 'tree'], [330, 690, 'tree'], [395, 900, 'tree'], [110, 800, 'tree'],
   [290, 505, 'plant-picnic'], [585, 385, 'plant-picnic'], [385, 400, 'plant-picnic'],
-  [545, 900, 'plant-beach'], [845, 900, 'plant-beach'], [560, 720, 'plant-beach'],
+  [545, 900, 'plant-beach'], [845, 900, 'plant-beach'], [560, 720, 'palm'],
   [760, 600, 'plant-desert'], [1035, 420, 'plant-desert'], [1010, 640, 'plant-desert'],
   [985, 960, 'plant-ice'], [1275, 960, 'plant-ice'], [990, 780, 'plant-ice'], [1270, 790, 'plant-ice'],
   [1190, 400, 'plant-volcano'], [1465, 590, 'plant-volcano'], [1190, 600, 'plant-volcano'],
@@ -40,7 +40,7 @@ export function drawMapLand(scene: Phaser.Scene): void {
   drawDetails(scene.add.graphics().setDepth(-1));
   drawCastle(scene.add.graphics({ x: 1782 - 1090 * 0.125, y: 690 - 850 * 0.125 }).setScale(0.125).setDepth(0.69), true);
   for (const [px, py, key] of PLANTS) {
-    const theme = key === 'tree' ? 'jungle' : (key.slice(6) as Theme);
+    const theme = key === 'tree' ? 'jungle' : key === 'palm' ? 'beach' : (key.slice(6) as Theme);
     const [[fromX, fromY], [toX, toY]] = [DRAWN_AT[theme]!, PLACES[theme]];
     const [x, y] = [toX + (px - fromX) * SMALLER, toY + (py - fromY) * SMALLER];
     scene.add.image(x, y, key).setScale((key === 'tree' ? 0.4 : 0.2) * SMALLER).setDepth(y / 1000);
