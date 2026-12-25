@@ -4,7 +4,7 @@ import { playMusic } from '../music';
 import { fightDemo, tameDemo, walkDemo, type Demo } from '../objects/controlDemos';
 import { Dino } from '../objects/Dino';
 import { sounds } from '../sound';
-import { save, state } from '../state';
+import { resetProgress, save, state } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 
 const GROUND_Y = 760;
@@ -114,10 +114,35 @@ export class IntroScene extends Phaser.Scene {
     const egg = this.egg(345, 225, 1.5);
     this.tweens.add({ targets: egg, angle: { from: -9, to: 9 }, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
-    const start = this.button(WIDTH / 2, 900, 'Spielen  ▶', 76, COLORS.dino, () => (state.introSeen ? this.play() : this.open([...this.story(), ...this.controls()])));
+    const start = this.button(WIDTH / 2, 885, 'Spielen  ▶', 76, COLORS.dino, () => (state.introSeen ? this.play() : this.open([...this.story(), ...this.controls()])));
     this.tweens.add({ targets: start, scale: 1.07, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.button(360, 920, 'Geschichte', 46, COLORS.battleTab, () => this.open([...this.story(), ...this.controls()]));
     this.button(1560, 920, 'Steuerung', 46, COLORS.dinoTab, () => this.open(this.controls()));
+    if (state.introSeen) this.button(WIDTH / 2, 1035, 'Neu anfangen', 30, COLORS.hpSoft, () => this.askReset());
+  }
+
+  // Asks first, because the progress cannot be brought back
+  private askReset(): void {
+    const shade = this.add.graphics().setDepth(40);
+    shade.fillStyle(COLORS.ink, 0.55).fillRect(0, 0, WIDTH, HEIGHT);
+    // Nothing behind the question can be touched
+    const wall = this.add.zone(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT).setDepth(40).setInteractive();
+    const box = this.add.graphics().setDepth(41);
+    box.fillStyle(0xffffff).fillRoundedRect(360, 270, 1200, 540, 44).lineStyle(8, COLORS.ink).strokeRoundedRect(360, 270, 1200, 540, 44);
+    const text = this.add
+      .text(WIDTH / 2, 455, `Wirklich von vorne anfangen?\nDeine ${state.sausages} Würstchen und alle Dinos sind dann weg!`, {
+        fontFamily: FONT, fontSize: '54px', color: '#2b2b2b', align: 'center', wordWrap: { width: 1080 }, lineSpacing: 12,
+      })
+      .setOrigin(0.5)
+      .setDepth(41);
+    const keep = this.button(700, 695, 'Nein, behalten', 50, COLORS.dino, () => {
+      for (const part of [shade, wall, box, text, keep, wipe]) part.destroy();
+    }).setDepth(42);
+    const wipe = this.button(1220, 695, 'Ja, alles löschen', 50, COLORS.hp, () => {
+      resetProgress();
+      this.slot = state.slot;
+      this.open([...this.story(), ...this.controls()]);
+    }).setDepth(42);
   }
 
   // Every letter drops in and then bobs in a wave

@@ -21,10 +21,13 @@ export const state = {
   introSeen: false,
 };
 
+// In front of the nest
+const START = { x: NEST.x + 170, y: NEST.y + 70 };
+
 // Your walk on the island. Not saved, a new game day starts at the nest.
 export const journey = {
-  x: NEST.x + 170,
-  y: NEST.y + 70,
+  x: START.x,
+  y: START.y,
   // Where you look to, in radians. Unknown means towards the next goal.
   heading: undefined as number | undefined,
   // True while you bring a rescued egg home
@@ -49,6 +52,13 @@ export function save(): void {
   } catch {
     // Storage can be blocked, the game then simply runs without saving
   }
+}
+
+// Forgets everything, the game starts from the very beginning
+export function resetProgress(): void {
+  Object.assign(state, { sausages: 0, slot: 'axe', tamed: [], companion: null, eggs: 0, charge: 0, introSeen: false });
+  Object.assign(journey, { x: START.x, y: START.y, heading: undefined, carryingEgg: false, gangsBack: [] });
+  save();
 }
 
 export function load(): void {
