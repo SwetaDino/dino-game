@@ -57,6 +57,33 @@ function bakeMoves(scene: Phaser.Scene, key: string, figure: Figure, theme: Them
   });
 }
 
+// Something smells: small ones hold their nose and fan the air with the other hand, bosses have a clothes peg
+function bakeNose(scene: Phaser.Scene, key: string, figure: Figure, isBoss = false): void {
+  const { width, height = width === 310 ? 405 : 480, face = [0, 0, 1], body, holds } = figure;
+  const nose: Point = [face[0] - 2, face[1] - 19 * face[2]];
+  bake(scene, `${key}-nose`, width, height, 1, (g) => {
+    if (isBoss) {
+      body(g);
+      addFace(scene, g, figure, 'silly');
+      for (const [thick, color] of [[25, COLORS.ink], [12, COLORS.bun]]) for (const side of [-1, 1]) marker(g, [[nose[0] + side * 5, nose[1] - 20], [nose[0] + side * 15, nose[1] + 30]], thick, color);
+      marker(g, [[nose[0] - 12, nose[1]], [nose[0] + 12, nose[1]]], 8, COLORS.steel);
+      return;
+    }
+    const arms: [Point[], Point[]] = [[[-54, 22], [-112, 52], [nose[0] - 6, nose[1] + 4]], [[54, 4], [112, -26], [104, -104]]];
+    // A fist around the nose
+    const hands = (to: G, x: number, y: number, side: number): void => {
+      const size = side < 0 ? 19 : 15;
+      to.fillStyle(COLORS.sausage).fillCircle(x, y, size).fillStyle(0xf7c3d6).fillCircle(x, y, size - 7);
+    };
+    withPose(g, { arms, hands, legs: [[[-28, 110], [-30, 180]], [[30, 110], [32, 180]]], front: true }, holds ?? false, () => {
+      body(g);
+      addFace(scene, g, figure, 'defeated');
+      // Green in the face
+      for (const side of [-1, 1]) g.fillStyle(0x8fc25a, 0.55).fillCircle(nose[0] + side * 42 * face[2], nose[1] + 8, 15);
+    });
+  });
+}
+
 // ---- What the sausages wear in each place
 
 const CLOTHES: Record<Exclude<Theme, Country>, ((g: G) => void) | undefined> = {
@@ -226,6 +253,7 @@ export function prepareBossPicture(scene: Phaser.Scene, boss: Boss): void {
 
 export function prepareBoss(scene: Phaser.Scene, boss: Boss): void {
   bakeFigure(scene, boss, BOSSES[boss]);
+  bakeNose(scene, boss, BOSSES[boss], true);
   const bald = BALD[boss];
   if (!bald) return;
   bakeFigure(scene, `${boss}-bald`, bald);
@@ -398,6 +426,21 @@ const THINGS_TO_FIND: Record<Theme, (g: G) => void> = {
   },
 };
 
+// A pod with three cheeky peas
+function drawPeas(g: G): void {
+  g.scaleCanvas(0.8, 0.8);
+  const pod = curve([-70, -20], [0, 70], [70, -20], 20);
+  marker(g, pod, 62, COLORS.ink);
+  marker(g, pod, 46, 0x5fa04e);
+  marker(g, pod, 26, 0x3f7a35);
+  for (const [x, y] of [[-42, -4], [0, 18], [42, -4]]) {
+    g.fillStyle(COLORS.ink).fillCircle(x, y, 27).fillStyle(0xa3d95f).fillCircle(x, y, 20).fillStyle(0xe0f5b0).fillCircle(x - 8, y - 9, 5);
+    for (const side of [-1, 1]) g.fillStyle(COLORS.ink).fillCircle(x + side * 7, y - 2, 3);
+    marker(g, curve([x - 6, y + 6], [x, y + 13], [x + 6, y + 6], 6), 3, COLORS.ink);
+  }
+  marker(g, curve([72, -24], [84, -44], [70, -60]), 9, 0x3f7a35);
+}
+
 export function preparePlant(scene: Phaser.Scene, theme: Theme): void {
   const plant = PLANTS[theme];
   if (plant) bake(scene, `plant-${theme}`, 600, 760, 2, plant);
@@ -412,18 +455,20 @@ export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
       const figure = COUNTRY_SAUSAGES[theme][kind];
       bakeFigure(scene, `sausage-${theme}-${kind}`, figure);
       bakeMoves(scene, `sausage-${theme}-${kind}`, figure, theme);
+      bakeNose(scene, `sausage-${theme}-${kind}`, figure);
     }
     prepareCountryArt(scene, theme);
   } else {
     const figure = { width: 310, body: drawSausageBody, top: CLOTHES[theme] };
     bakeFigure(scene, `sausage-${theme}`, figure);
     bakeMoves(scene, `sausage-${theme}`, figure, theme);
+    bakeNose(scene, `sausage-${theme}`, figure);
   }
   bake(scene, 'puff', 120, 120, 1, (g) => g.fillStyle(0xc9d1da).fillCircle(0, 0, 56).fillStyle(0xffffff).fillCircle(-4, -6, 46));
   bakeTree(scene, 'tree-big', 2);
   preparePlant(scene, theme);
   // The thief wears a mask
-  bakeFigure(scene, 'sausage-thief', {
+  const thief: Figure = {
     width: 310, body: drawSausageBody, topIsFace: true,
     top: (g) => {
       marker(g, [[-52, -44], [48, -44]], 36, COLORS.ink);
@@ -431,6 +476,15 @@ export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
       marker(g, [[50, -44], [80, -34]], 12, COLORS.ink);
       for (const x of [-24, 18]) g.fillStyle(0xffffff).fillCircle(x, -44, 12).fillStyle(COLORS.ink).fillCircle(x + 3, -42, 6);
     },
+  };
+  bakeFigure(scene, 'sausage-thief', thief);
+  bakeNose(scene, 'sausage-thief', thief);
+  bake(scene, 'item-p', 180, 180, 1, drawPeas);
+  bake(scene, 'stink', 240, 200, 1, (g) => {
+    const puffs = [[-52, 14, 40], [50, 16, 42], [-22, -24, 46], [30, -26, 42], [0, 22, 48]];
+    for (const [x, y, r] of puffs) g.fillStyle(0x7fa83e).fillCircle(x, y, r + 7);
+    for (const [x, y, r] of puffs) g.fillStyle(0xbfdc7a).fillCircle(x, y, r);
+    for (const x of [-34, 6, 44]) marker(g, curve([x - 14, 6], [x, -14], [x + 14, 6], 8), 7, 0x9cc256);
   });
   bake(scene, `thing-${theme}`, 150, 150, 1, THINGS_TO_FIND[theme]);
   bake(scene, 'dig', 260, 130, 2, (g) => {

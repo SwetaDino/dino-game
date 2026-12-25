@@ -134,6 +134,18 @@ function ha(at: number, pitch: number, volume: number): void {
 }
 
 export const sounds = {
+  // First the belly rumbles, then it happens
+  rumble: () => {
+    for (let i = 0; i < 5; i++) tone('sine', 70 + (i % 2) * 25, 55, { at: i * 0.15, length: 0.16, volume: 0.4, attack: 0.04 });
+  },
+  fart: () => {
+    for (let i = 0; i < 16; i++) {
+      const pitch = 150 - i * 4 + (i % 2) * 26;
+      tone('sawtooth', pitch, pitch * 0.72, { at: i * 0.043, length: 0.055, volume: 0.34 });
+    }
+    tone('sawtooth', 120, 260, { at: 0.72, length: 0.16, volume: 0.22 });
+    hiss('lowpass', 700, 250, { length: 0.75, volume: 0.22, attack: 0.03 });
+  },
   // A kettle that boils
   kettle: () => {
     hiss('bandpass', 1800, 3600, { length: 1.6, volume: 0.16, attack: 0.3 });

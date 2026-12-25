@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
-import type { Level } from './level';
+import { PEAS_CHANCE, type Level } from './level';
+import { TRYOUT } from './progress';
 
 // Every visit is a bit different: the map can be mirrored, and nearly everything on the meadows is somewhere else.
 // Gates, the boss, the egg and the secret room keep their places.
 const WALLS = '#=DRX';
 // How far apart things of one kind should be, and how far from the start
-const APART: Record<string, [number, number]> = { P: [0, 0], r: [8, 10], V: [8, 9], x: [7, 5], W: [6, 7], F: [7, 4], f: [6, 3], S: [5, 3], C: [5, 5], b: [2.5, 6], m: [2, 5], s: [1.6, 4] };
+const APART: Record<string, [number, number]> = { P: [0, 0], r: [8, 10], V: [8, 9], x: [7, 5], W: [6, 7], F: [7, 4], p: [5, 8], f: [6, 3], S: [5, 3], C: [5, 5], b: [2.5, 6], m: [2, 5], s: [1.6, 4] };
 
 type Cell = [number, number];
 
@@ -44,6 +45,8 @@ export function shuffled({ rows, theme }: Level): string[] {
       cells[y][x] = '.';
     }
     const isStart = letters.includes('P');
+    // A rare find, only for trying out it is always there
+    if (isStart && (TRYOUT || random.frac() < PEAS_CHANCE)) letters.push('p');
     if (isStart && theme === 'ice') letters.push('C', ...'sssmmmff');
     const gates = cells.flatMap((row, y) => row.flatMap((letter, x) => (letter === 'R' ? [[x, y] as Cell] : [])));
     const free = random.shuffle(region.filter(([x, y]) => at(x, y) === '.' && [-1, 0, 1].every((dx) => [-1, 0, 1].every((dy) => !'DRX'.includes(at(x + dx, y + dy))))));

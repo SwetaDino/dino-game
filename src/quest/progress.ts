@@ -5,7 +5,7 @@ import { CASTLE_AFTER, LEVELS, NEIGHBORS, type Theme } from './level';
 export type Weapon = 'axe' | DinoId;
 
 // For trying things out: with ?alle in the address every level is open. It has its own save, so the real one stays as it is.
-const TRYOUT = new URLSearchParams(location.search).has('alle');
+export const TRYOUT = new URLSearchParams(location.search).has('alle');
 const KEY = TRYOUT ? 'sweta-dino-quest-alle' : 'sweta-dino-quest';
 export const MOST_HEARTS = 3;
 const isTheme = (theme: unknown): theme is Theme => LEVELS.some((level) => level.theme === theme);

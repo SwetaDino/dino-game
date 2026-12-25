@@ -125,7 +125,7 @@ export class QuestScene extends Phaser.Scene {
     this.heading = Math.atan2(ahead.y - start.y, ahead.x - start.x);
 
     this.gates = this.maze.find('DRX').map((gate) => ({ ...gate, moving: false }));
-    this.items = this.maze.find('fFrTES').map((spot) => ({ ...spot, picture: this.add.image(0, 0, spot.letter === 'r' ? this.thing : `item-${spot.letter}`).setOrigin(0.5, 0.85), backAt: 0, gone: spot.letter === 'E' }));
+    this.items = this.maze.find('fFprTES').map((spot) => ({ ...spot, picture: this.add.image(0, 0, spot.letter === 'r' ? this.thing : `item-${spot.letter}`).setOrigin(0.5, 0.85), backAt: 0, gone: spot.letter === 'E' }));
     const hides = Phaser.Math.RND.shuffle<DigSpot['hides']>(['thing', 'sock', 'duck']);
     this.digs = this.maze.find('x').map((spot, i) => ({ x: spot.x, y: spot.y, hides: hides[i], dug: false, picture: this.add.image(0, 0, 'dig') }));
     this.exits = theme === 'castle' ? [] : addExits(this, this.maze, theme);
@@ -454,6 +454,32 @@ export class QuestScene extends Phaser.Scene {
     }
   }
 
+  // Everybody near you runs away
+  private fart(): void {
+    if (this.leaving) return;
+    sounds.fart();
+    this.cameras.main.shake(420, 0.007);
+    const from = this.dino?.visible ? { x: this.dino.x - 150, y: this.dino.y - 60 } : { x: WIDTH / 2, y: HEIGHT + 40 };
+    for (let i = 0; i < 20; i++) {
+      const angle = -Math.PI * (0.06 + 0.88 * Math.random());
+      const far = 350 + Math.random() * 750;
+      const cloud = this.add.image(from.x, from.y, 'stink').setDepth(9.5).setScale(0.3).setAlpha(0.9);
+      this.tweens.add({
+        targets: cloud, x: from.x + Math.cos(angle) * far * 1.2, y: from.y + Math.sin(angle) * far * 0.8, scale: 1.3 + Math.random(), angle: Math.random() * 60 - 30, alpha: 0,
+        delay: i * 35, duration: 1300 + Math.random() * 700, ease: 'Quad.Out', onComplete: () => cloud.destroy(),
+      });
+    }
+    const word = this.add
+      .text(WIDTH / 2, 420, t().quest.fart, { fontFamily: FONT, fontSize: '230px', color: '#6f9a2c', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 26 })
+      .setOrigin(0.5).setDepth(9.6).setScale(0.2).setAngle(-7);
+    this.tweens.add({ targets: word, scale: 1, duration: 260, ease: 'Back.Out' });
+    this.tweens.add({ targets: word, alpha: 0, y: 330, delay: 1000, duration: 400, onComplete: () => word.destroy() });
+    const smelling = this.foes.filter((foe) => foe.distanceTo(this.you) < ENERGY.smell.range && foe.smell(ENERGY.smell.ms)).length;
+    this.time.delayedCall(1300, () => {
+      if (!this.leaving) this.hud.say(smelling > 0 ? Phaser.Math.RND.pick(t().quest.notMe) : t().quest.nobodySmells);
+    });
+  }
+
   private checkPlaces(): void {
     for (const item of this.items) {
       if (item.letter === 'S') {
@@ -488,7 +514,13 @@ export class QuestScene extends Phaser.Scene {
 
   private take(item: Item): void {
     const { letter } = item;
-    if (letter === 'f' || letter === 'F') {
+    if (letter === 'p') {
+      this.energy = Math.min(ENERGY.full, this.energy + ENERGY.food.p);
+      sounds.munch();
+      this.hud.say(t().quest.peas);
+      this.time.delayedCall(1100, () => sounds.rumble());
+      this.time.delayedCall(2100, () => this.fart());
+    } else if (letter === 'f' || letter === 'F') {
       // Nobody eats without being hungry
       if (this.energy >= ENERGY.full) return;
       this.energy = Math.min(ENERGY.full, this.energy + ENERGY.food[letter]);

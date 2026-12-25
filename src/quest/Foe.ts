@@ -15,7 +15,7 @@ const SLIP_CHANCE = 0.22;
 const VANISH_CHANCE = 0.35;
 
 export type FoeKind = 's' | 'm' | 'b' | 'K';
-type Mode = 'hiding' | 'coming' | 'blocking' | 'running' | 'lying' | 'fetching' | 'dancing';
+type Mode = 'hiding' | 'coming' | 'blocking' | 'running' | 'lying' | 'fetching' | 'dancing' | 'fleeing';
 
 // 'act' is the special dance of each place
 type Tease = 'tongue' | 'silly' | 'back' | 'act';
@@ -132,7 +132,7 @@ export class Foe {
 
   // Lying ones can be walked over
   get inTheWay(): boolean {
-    return this.alive && this.awake && this.mode !== 'lying' && this.away <= 0;
+    return this.alive && this.awake && this.mode !== 'lying' && this.mode !== 'fleeing' && this.away <= 0;
   }
 
   distanceTo(spot: Spot): number {
@@ -153,6 +153,8 @@ export class Foe {
       this.bush.setAngle(Math.sin(this.clock * 9) * (Math.sin(this.clock * 0.9) > 0.6 ? 4 : 0));
     } else if (this.alive && this.tease && this.mode === 'blocking') {
       this.showTease(this.tease);
+    } else if (this.alive && this.mode === 'fleeing') {
+      this.picture.setTexture(this.look('nose')).setX(0).setY(-Math.abs(Math.sin(this.clock * 15)) * 34).setAngle(Math.sin(this.clock * 15) * 9);
     } else if (this.alive && this.mode !== 'lying') {
       const quick = shouting && this.laughing ? 14 : 9;
       this.picture
@@ -242,6 +244,20 @@ export class Foe {
         });
       },
     });
+  }
+
+  // Somebody has eaten peas. Returns false when it does not smell anything.
+  smell(ms: number): boolean {
+    if (!this.alive || this.away > 0 || this.hat || this.mode === 'lying' || this.mode === 'dancing') return false;
+    if (!this.awake) {
+      if (this.isBoss) return false;
+      this.jumpOut();
+    }
+    this.tease = undefined;
+    this.mode = 'fleeing';
+    this.modeLeft = ms * (0.8 + Math.random() * 0.4);
+    this.shout(this.isBoss ? t().quest.peg : Phaser.Math.RND.pick(t().quest.stinks), 2300);
+    return true;
   }
 
   private jumpOut(): void {
@@ -381,6 +397,16 @@ export class Foe {
       if (this.modeLeft < 0) {
         this.mode = 'coming';
         this.modeLeft = LAUGH_EVERY_MS;
+      }
+    } else if (this.mode === 'fleeing') {
+      // Bosses are too proud to run, they only step back
+      const quick = this.isBoss ? 0.4 : 2.3;
+      const angle = toYou + Math.PI + Math.sin(this.clock * 3) * 0.5;
+      maze.walk(this, Math.cos(angle) * step * quick, Math.sin(angle) * step * quick, 0.25);
+      if (this.modeLeft < 0) {
+        this.mode = 'coming';
+        this.modeLeft = LAUGH_EVERY_MS;
+        this.shout(t().quest.freshAir, 1500);
       }
     } else if (this.mode === 'running') {
       maze.walk(this, -Math.cos(toYou) * step * 2.2, -Math.sin(toYou) * step * 2.2, 0.25);
@@ -548,7 +574,7 @@ export class Foe {
     sounds.crack();
   }
 
-  private look(mood: 'angry' | 'laugh' | 'defeated' | Exclude<Tease, 'act'>): string {
+  private look(mood: 'nose' | 'angry' | 'laugh' | 'defeated' | Exclude<Tease, 'act'>): string {
     return `${this.figure}${this.mode === 'fetching' && this.hat ? '-bald' : ''}-${mood}`;
   }
 

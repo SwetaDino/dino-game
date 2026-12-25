@@ -5,7 +5,7 @@ export type Boss = 'tarzan' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chi
 
 // A level seen from above. Every letter is one step wide:
 // # hedge or grove   . meadow   P start   D gate   R red gate   = fence of the boss   r thing to find   X cracked rock   T treasure   S sign with a joke
-// s m b small, middle and big sausages   W wild dino   K boss   E stolen egg   V thief with a thing to find   x place to dig   Z dancer   f berries   F big meal   C Santa
+// s m b small, middle and big sausages   W wild dino   K boss   E stolen egg   V thief with a thing to find   x place to dig   Z dancer   f berries   F big meal   p peas (added by chance)   C Santa
 export interface Level {
   theme: Theme;
   boss: Boss;
@@ -545,13 +545,18 @@ export const SAUSAGE_HP = { s: 20, m: 40, b: 80, K: 700 };
 
 // Sausages never hurt you, but fighting them makes you tired.
 // You cannot lose: without energy you only hit half as hard until you eat.
+// Peas that make your dino fart
+export const PEAS_CHANCE = 0.45;
+
 export const ENERGY = {
   full: 100,
   // Used up by every hit
   hit: {
     axe: 0.5, microraptor: 1, velociraptor: 1, deinonychus: 2, babyGiganotosaurus: 2.5, spinosaurus: 2.5, giganotosaurus: 3, tyrannosaurus: 3,
   },
-  food: { f: 40, F: 100 },
+  food: { f: 40, F: 100, p: 40 },
+  // How far the sausages smell the peas, and for how long they run away
+  smell: { range: 8, ms: 4600 },
   // Food grows again after this many seconds
   growsAgain: 30,
 };
