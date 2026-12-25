@@ -6,6 +6,7 @@ import { sounds } from '../sound';
 import { nextDino, save, state, type DinoId } from '../state';
 import { COLORS, WIDTH } from '../theme';
 import { FieldScene, groundAt } from './FieldScene';
+import { t } from '../texts';
 
 const COMPANION_X = 480;
 const WILD_X = 1250;
@@ -53,7 +54,7 @@ export class JungleScene extends FieldScene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
         wobble();
-        this.say('Im Ei bewegt sich etwas …');
+        this.say(t().eggMoves);
       });
     this.time.addEvent({ delay: 4000, loop: true, callback: wobble });
   }
@@ -78,7 +79,7 @@ export class JungleScene extends FieldScene {
   private wildDinoArrives(): void {
     const id = nextDino();
     if (!id) {
-      this.say('Super! Du hast alle Dinos gezähmt!');
+      this.say(t().allTamed);
       return;
     }
     const dino = new Dino(this, WIDTH + 260, groundAt(WIDTH + 260), id);
@@ -86,25 +87,24 @@ export class JungleScene extends FieldScene {
     dino.walkTo(WILD_X, 1900, () => {
       dino.on('pointerdown', () => this.tapWild(id));
       this.showSign(this.priceSign(dino.info.cost));
-      this.say(`${dino.info.article} ${dino.info.name} kommt vorbei und hat Hunger!`);
+      this.say(t().wildArrives(id));
     });
   }
 
   private tapWild(id: DinoId): void {
     if (this.feeding) return;
-    const { article, name, cost } = DINOS[id];
+    const { cost } = DINOS[id];
     if (state.slot !== 'sausage') {
-      this.say('Nicht hauen! Nimm die Würstchen.');
+      this.say(t().doNotHit);
     } else if (state.sausages < cost) {
-      const missing = cost - state.sausages;
-      this.say(`${article} ${name} will ${cost} Würstchen. Dir ${missing === 1 ? 'fehlt' : 'fehlen'} noch ${missing}!`);
+      this.say(t().wantsMore(id, cost - state.sausages));
     } else {
       this.tame(id);
     }
   }
 
   private tame(id: DinoId): void {
-    const { article, name, cost } = DINOS[id];
+    const { cost } = DINOS[id];
     this.feeding = true;
     // Pay and save first: leaving during the animation must not lose anything
     state.sausages -= cost;
@@ -122,7 +122,7 @@ export class JungleScene extends FieldScene {
       this.wild?.showHearts(10);
       sounds.win();
       this.showSign(this.heartSign());
-      this.say(`${article} ${name} ist jetzt dein Freund und kämpft mit!`);
+      this.say(t().newFriend(id));
       this.hud.pulseTab(this.fromIsland ? 'island' : 'battle');
     });
     this.time.delayedCall(4200, () => this.joinYou());

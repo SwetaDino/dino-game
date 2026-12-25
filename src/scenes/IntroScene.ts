@@ -7,6 +7,7 @@ import { isSoundUnlocked, sounds } from '../sound';
 import { resetProgress, save, state } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 import { addMuteButton } from '../ui/muteButton';
+import { getLanguage, setLanguage, t } from '../texts';
 
 const GROUND_Y = 760;
 
@@ -53,19 +54,18 @@ export class IntroScene extends Phaser.Scene {
   }
 
   private controls(): Page[] {
-    const keys = this.sys.game.device.input.touch ? '' : ' Die Pfeiltasten gehen auch.';
     return [
       () => {
         this.demo = walkDemo(this);
-        this.caption(`Laufen: Halte den Finger dorthin, wo du hinwillst.${keys} Der gelbe Pfeil zeigt dir den Weg!`, true);
+        this.caption(t().howToWalk(!this.sys.game.device.input.touch), true);
       },
       () => {
         this.demo = fightDemo(this);
-        this.caption('Kämpfen: Wähle Axt oder Dino und tippe auf die Würstchen. Nach 8 Treffern leuchtet links die Superkraft!', true);
+        this.caption(t().howToFight, true);
       },
       () => {
         this.demo = tameDemo(this);
-        this.caption('Zähmen: Wähle die Würstchen und füttere damit wilde Dinos. Dann sind sie deine Freunde!', true, 'Los geht’s!');
+        this.caption(t().howToTame, true, t().letsGo);
       },
     ];
   }
@@ -110,7 +110,7 @@ export class IntroScene extends Phaser.Scene {
     this.background(false);
     const egg = this.egg(WIDTH / 2, 430, 3);
     this.tweens.add({ targets: egg, angle: { from: -9, to: 9 }, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const hint = this.button(WIDTH / 2, 885, 'Tippe zum Starten!', 76, COLORS.dino, () => {});
+    const hint = this.button(WIDTH / 2, 885, t().tapToStart, 76, COLORS.dino, () => {});
     this.tweens.add({ targets: hint, scale: 1.07, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     // On release, otherwise the same tap would already press a button of the title
     this.input.once('pointerup', () => this.showTitle());
@@ -121,26 +121,32 @@ export class IntroScene extends Phaser.Scene {
     addMuteButton(this);
     this.background(false);
     this.chase();
-    this.titleLine('DINOS', 215, 210, '#2f9e3f', 26);
-    this.titleLine('gegen böse Würstchen', 400, 112, '#b5278f', 18);
+    this.titleLine(t().title[0], 215, 210, '#2f9e3f', 26);
+    this.titleLine(t().title[1], 400, 112, '#b5278f', 18);
     const axe = this.add.graphics({ x: 1560, y: 215 }).setScale(0.75).setAngle(28);
     drawAxe(axe, 270, 12);
     this.tweens.add({ targets: axe, angle: 12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     const egg = this.egg(345, 225, 1.5);
     this.tweens.add({ targets: egg, angle: { from: -9, to: 9 }, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
-    const start = this.button(WIDTH / 2, 885, 'Spielen  ▶', 76, COLORS.dino, () => (state.introSeen ? this.play() : this.open([...this.story(), ...this.controls()])));
+    const start = this.button(WIDTH / 2, 885, `${t().play}  ▶`, 76, COLORS.dino, () => (state.introSeen ? this.play() : this.open([...this.story(), ...this.controls()])));
     this.tweens.add({ targets: start, scale: 1.07, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.button(360, 920, 'Geschichte', 46, COLORS.battleTab, () => this.open([...this.story(), ...this.controls()]));
-    this.button(1560, 920, 'Steuerung', 46, COLORS.dinoTab, () => this.open(this.controls()));
+    this.button(360, 920, t().story, 46, COLORS.battleTab, () => this.open([...this.story(), ...this.controls()]));
+    this.button(1560, 920, t().controls, 46, COLORS.dinoTab, () => this.open(this.controls()));
     // The game idea and all drawings are the child's own work
     this.add
-      .text(40, HEIGHT - 24, 'Idee und Zeichnungen:\n© 2026 Sweta', {
+      .text(40, HEIGHT - 24, `${t().credits}\n© 2026 Sweta`, {
         fontFamily: FONT, fontSize: '30px', color: '#2b2b2b', lineSpacing: 4,
       })
       .setOrigin(0, 1);
+    // Shows the other language, in its own words
+    const [other, label] = getLanguage() === 'de' ? (['ru', 'Русский'] as const) : (['de', 'Deutsch'] as const);
+    this.button(1740, 1030, label, 34, COLORS.sausage, () => {
+      setLanguage(other);
+      this.showTitle();
+    });
     const somethingToLose = state.sausages > 0 || state.tamed.length > 0 || state.eggs > 0;
-    if (somethingToLose) this.button(WIDTH / 2, 1035, 'Neu anfangen', 30, COLORS.hpSoft, () => this.askReset());
+    if (somethingToLose) this.button(WIDTH / 2, 1035, t().startOver, 30, COLORS.hpSoft, () => this.askReset());
   }
 
   // Asks first, because the progress cannot be brought back
@@ -152,15 +158,15 @@ export class IntroScene extends Phaser.Scene {
     const box = this.add.graphics().setDepth(41);
     box.fillStyle(0xffffff).fillRoundedRect(360, 270, 1200, 540, 44).lineStyle(8, COLORS.ink).strokeRoundedRect(360, 270, 1200, 540, 44);
     const text = this.add
-      .text(WIDTH / 2, 455, `Wirklich von vorne anfangen?\nDeine ${state.sausages} Würstchen und alle Dinos sind dann weg!`, {
+      .text(WIDTH / 2, 455, t().startOverQuestion(state.sausages), {
         fontFamily: FONT, fontSize: '54px', color: '#2b2b2b', align: 'center', wordWrap: { width: 1080 }, lineSpacing: 12,
       })
       .setOrigin(0.5)
       .setDepth(41);
-    const keep = this.button(700, 695, 'Nein, behalten', 50, COLORS.dino, () => {
+    const keep = this.button(700, 695, t().keep, 50, COLORS.dino, () => {
       for (const part of [shade, wall, box, text, keep, wipe]) part.destroy();
     }).setDepth(42);
-    const wipe = this.button(1220, 695, 'Ja, alles löschen', 50, COLORS.hp, () => {
+    const wipe = this.button(1220, 695, t().wipe, 50, COLORS.hp, () => {
       resetProgress();
       this.slot = state.slot;
       this.open([...this.story(), ...this.controls()]);
@@ -216,7 +222,7 @@ export class IntroScene extends Phaser.Scene {
       },
     });
     this.fireflies();
-    this.caption('Es ist Nacht auf der Dino-Insel. Im Nest schlafen vier Dino-Eier.');
+    this.caption(t().storyNight);
   }
 
   private kingSteals(): void {
@@ -242,7 +248,7 @@ export class IntroScene extends Phaser.Scene {
         this.tweens.add({ targets: egg, y: GROUND_Y - 420, duration: 210, yoyo: true, ease: 'Sine.Out', onComplete: () => egg.setY(GROUND_Y - 200) });
       });
     });
-    this.caption('Da schleicht der böse Wurstkönig heran. Er klaut die Eier!');
+    this.caption(t().storyKing);
   }
 
   private eggRollsAway(): void {
@@ -269,7 +275,7 @@ export class IntroScene extends Phaser.Scene {
     this.tweens.add({ targets: egg, y: GROUND_Y - 60, duration: 700, ease: 'Bounce.Out' });
     this.tweens.add({ targets: egg, x: 600, angle: -720, duration: 2300, ease: 'Sine.Out' });
     this.tweens.add({ targets: egg, y: GROUND_Y - 110, duration: 200, delay: 2600, yoyo: true, repeat: -1, repeatDelay: 700, ease: 'Sine.Out' });
-    this.caption('Er rennt zu seinen Schlössern. Aber ein Ei rollt heimlich davon!');
+    this.caption(t().storyEgg);
   }
 
   private newDay(): void {
@@ -291,7 +297,7 @@ export class IntroScene extends Phaser.Scene {
         this.tweens.add({ targets: heart, scale: 1.5, duration: 350, ease: 'Back.Out', onComplete: () => this.tweens.add({ targets: heart, scale: 2, duration: 450, yoyo: true, repeat: -1 }) });
       },
     });
-    this.caption('Das bist du! Finde Dino-Freunde und hol die Eier zurück!');
+    this.caption(t().storyYou);
   }
 
   private background(night: boolean): void {
@@ -377,7 +383,7 @@ export class IntroScene extends Phaser.Scene {
   }
 
   // The story is told at the bottom, the explanations at the top, because the buttons are at the bottom
-  private caption(content: string, atTop = false, button = 'Weiter'): void {
+  private caption(content: string, atTop = false, button = t().next): void {
     const top = atTop ? 35 : 840;
     const box = this.add.graphics().setDepth(31);
     box.fillStyle(0xffffff).fillRoundedRect(160, top, 1600, 205, 36);
@@ -413,6 +419,6 @@ export class IntroScene extends Phaser.Scene {
       },
     });
     this.finishText = finish;
-    if (!atTop) this.button(1730, 80, 'Überspringen', 34, COLORS.hpSoft, () => (state.introSeen ? this.play() : this.open(this.controls())));
+    if (!atTop) this.button(1730, 80, t().skip, 34, COLORS.hpSoft, () => (state.introSeen ? this.play() : this.open(this.controls())));
   }
 }

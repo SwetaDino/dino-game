@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
-import { BOSS, DINOS } from '../config';
+import { BOSS } from '../config';
 import { drawSausageBody, drawSausageFace } from '../draw';
 import { playMusic } from '../music';
 import { dinoIcon } from '../objects/Dino';
 import { save, state, type DinoId } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 import { Hud, type Field } from '../ui/Hud';
+import { t } from '../texts';
 
 export const groundAt = (x: number): number => 850 - x * 0.04;
 
@@ -29,7 +30,7 @@ export abstract class FieldScene extends Phaser.Scene {
     this.hud = new Hud(this, active, (field) => {
       if (field === active) return;
       if (field === 'boss' && state.tamed.length < BOSS.dinosNeeded) {
-        this.say(`Zähme zuerst ${BOSS.dinosNeeded} Dinos, dann kommt der Boss!`);
+        this.say(t().bossNotYet);
         return;
       }
       if (field === 'island' || field === 'jungle') this.scene.start(field);
@@ -81,7 +82,7 @@ export abstract class FieldScene extends Phaser.Scene {
       this.refreshDinoSlots();
     }
     this.chooseDino(id);
-    this.say(`${DINOS[id].name} kommt mit! Schaden: ${DINOS[id].damage}`);
+    this.say(t().comesAlong(id));
   }
 
   protected miniSausage(): Phaser.GameObjects.Container {

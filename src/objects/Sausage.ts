@@ -5,6 +5,7 @@ import { closeness, depthAt, feetAt, NEAR_SCALE } from '../perspective';
 import { sounds } from '../sound';
 import { COLORS, FONT } from '../theme';
 import type { Dino } from './Dino';
+import { t } from '../texts';
 
 const FEET = 188;
 const BAR_WIDTH = 170;
@@ -187,7 +188,7 @@ export class Sausage extends Phaser.GameObjects.Container {
     sounds.laugh(this.look !== 'normal');
     this.scene.tweens.add({ targets: this.figure, y: -16, duration: 110, yoyo: true, repeat: 4 });
     const text = this.scene.add
-      .text(this.x + 90 * this.scale, this.y - 90 * this.scale, 'HAHAHA!', {
+      .text(this.x + 90 * this.scale, this.y - 90 * this.scale, t().laugh, {
         fontFamily: FONT, fontSize: '56px', color: '#b5278f', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8,
       })
       .setScale(Math.max(0.45, this.scale))
@@ -224,7 +225,7 @@ export class Sausage extends Phaser.GameObjects.Container {
   }
 
   private drawBar(): void {
-    this.label.setText(this.shielded ? `Brötchen-Schild: ${this.shield}` : `${this.hp}/${this.maxHp} HP`);
+    this.label.setText(this.shielded ? t().shield(this.shield) : `${this.hp}/${this.maxHp} HP`);
     this.bar.clear();
     this.bar.fillStyle(0xffffff).fillRect(-BAR_WIDTH / 2, -232, BAR_WIDTH, 30);
     this.bar.fillStyle(COLORS.hp).fillRect(-BAR_WIDTH / 2, -232, (BAR_WIDTH * this.hp) / this.maxHp, 30);

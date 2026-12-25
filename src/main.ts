@@ -6,8 +6,10 @@ import { JungleScene } from './scenes/JungleScene';
 import { unlockSound } from './sound';
 import { load } from './state';
 import { COLORS, HEIGHT, WIDTH } from './theme';
+import { translatePage } from './texts';
 
 load();
+translatePage();
 window.addEventListener('pointerdown', unlockSound, { capture: true });
 window.addEventListener('pointerup', unlockSound, { capture: true });
 

@@ -13,6 +13,7 @@ import { sounds } from '../sound';
 import { journey, nextDino, state } from '../state';
 import { COLORS, WIDTH } from '../theme';
 import { FieldScene } from './FieldScene';
+import { t } from '../texts';
 
 interface Spot { x: number; y: number }
 
@@ -210,7 +211,7 @@ export class IslandScene extends FieldScene {
 
   private visitNest(): void {
     if (!journey.carryingEgg) {
-      this.say(state.companion ? 'Im Ei bewegt sich etwas …' : 'Dein Nest ist leer. Such dir einen Dino-Freund!');
+      this.say(state.companion ? t().eggMoves : t().nestEmpty);
       return;
     }
     journey.carryingEgg = false;
@@ -222,12 +223,12 @@ export class IslandScene extends FieldScene {
     sounds.win();
     this.player?.cheer();
     this.target = undefined;
-    this.say('Das Ei ist wieder zu Hause! Super gemacht!');
+    this.say(t().eggHome);
   }
 
   private visitCastle(): void {
     if (state.tamed.length < BOSS.dinosNeeded) {
-      this.say(`Das Schloss vom ${BOSS.name}! Zähme zuerst ${BOSS.dinosNeeded} Dinos.`);
+      this.say(t().castleClosed);
       return;
     }
     this.leaveFor('battle', { boss: true, fromIsland: true });
@@ -236,10 +237,10 @@ export class IslandScene extends FieldScene {
   private visitDino(): void {
     const next = nextDino();
     if (!next) return;
-    const { article, name, cost } = DINOS[next];
+    const { cost } = DINOS[next];
     const missing = cost - state.sausages;
     if (missing > 0) {
-      this.say(`${article} ${name} hat Hunger! Dir ${missing === 1 ? 'fehlt' : 'fehlen'} noch ${missing} Würstchen.`);
+      this.say(t().hungry(next, missing));
       return;
     }
     this.leaveFor('jungle', { fromIsland: true });
@@ -264,11 +265,11 @@ export class IslandScene extends FieldScene {
 
   private sayGoal(): void {
     const next = nextDino();
-    if (journey.carryingEgg) this.say('Bring das Ei zurück ins Nest!');
-    else if (next && state.sausages >= DINOS[next].cost) this.say(`Genug Würstchen! ${DINOS[next].article} ${DINOS[next].name} wartet auf dich.`);
-    else if (state.tamed.length >= BOSS.dinosNeeded && state.eggs === 0) this.say(`Im Schloss vom ${BOSS.name} ist ein Dino-Ei!`);
-    else if (next) this.say('Tippe, wohin du laufen willst. Finde die bösen Würstchen!');
-    else this.say('Alle Dinos sind deine Freunde!');
+    if (journey.carryingEgg) this.say(t().bringEgg);
+    else if (next && state.sausages >= DINOS[next].cost) this.say(t().dinoWaits(next));
+    else if (state.tamed.length >= BOSS.dinosNeeded && state.eggs === 0) this.say(t().eggInCastle);
+    else if (next) this.say(t().findSausages);
+    else this.say(t().allFriends);
   }
 
   private pointToGoal(): void {

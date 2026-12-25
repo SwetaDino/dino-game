@@ -13,6 +13,7 @@ import { journey, nextDino, save, state, starterSausageHp } from '../state';
 import { FONT, HEIGHT, WIDTH } from '../theme';
 import { AbilityButton } from '../ui/AbilityButton';
 import { FieldScene } from './FieldScene';
+import { t } from '../texts';
 
 // Time the dino needs to jump to a sausage
 const DINO_JUMP_MS = 150;
@@ -68,7 +69,7 @@ export class BattleScene extends FieldScene {
       const dino = new Dino(this, DINO_X, feetAt(1 / DINO_CLOSENESS), state.companion).faceRight();
       dino.on('pointerdown', () => dino.showHearts(3));
       this.companion = dino;
-      this.abilityButton = new AbilityButton(this, state.companion, dino.info.ability.name, () => this.startAbility());
+      this.abilityButton = new AbilityButton(this, state.companion, t().dinos[state.companion].ability, () => this.startAbility());
     }
     if (this.bossFight) this.spawn(XXL_PLACE, 'knight');
     else for (let place = 0; place < Math.min(SAUSAGES.onField, this.gang === undefined ? Infinity : ISLAND.gangSize); place++) this.spawn(place);
@@ -82,10 +83,10 @@ export class BattleScene extends FieldScene {
       Phaser.Utils.Array.GetRandom(this.sausages.filter((s) => s && s.hp > 0))?.laugh();
     });
     if (this.bossFight) sounds.boss();
-    if (this.bossFight) this.say(`Der ${BOSS.name} bewacht ein gestohlenes Dino-Ei!`);
-    else if (this.gang !== undefined) this.say(`Eine Würstchen-Bande! Besiege alle ${ISLAND.gangSize}!`);
+    if (this.bossFight) this.say(t().bossGuards);
+    else if (this.gang !== undefined) this.say(t().gangAppears);
     else if (this.canTame()) this.announceTaming();
-    else this.say(this.companion ? `Wer kämpft? Tippe unten auf die Axt oder auf ${this.companion.info.name}!` : 'Tippe auf die bösen Würstchen!');
+    else this.say(state.companion ? t().whoFights(state.companion) : t().tapSausages);
   }
 
   override update(_time: number, delta: number): void {
@@ -106,7 +107,7 @@ export class BattleScene extends FieldScene {
     this.spawn(XXL_PLACE, 'xxl');
     this.cameras.main.shake(500, 0.008);
     sounds.boss();
-    this.say('Achtung! Ein XXL-Würstchen!');
+    this.say(t().xxlComes);
   }
 
   private spawn(place: number, look: SausageLook = 'normal'): void {
@@ -139,7 +140,7 @@ export class BattleScene extends FieldScene {
       return;
     }
     if (state.slot !== 'axe') {
-      this.say('Nimm zuerst die Axt!');
+      this.say(t().takeAxe);
       sausage.laugh();
       return;
     }
@@ -179,7 +180,7 @@ export class BattleScene extends FieldScene {
     const damage = Math.round(baseDamage * (this.time.now < this.rageUntil ? 2 : 1));
     this.showText(x, y, `-${damage}`);
     const defeated = sausage.hit(damage);
-    if (sausage.shielded) this.say(`Er ist im Brötchen! ${this.companion ? 'Nimm die Superkraft!' : 'Hau drauf!'}`);
+    if (sausage.shielded) this.say(t().shielded(this.companion !== undefined));
     if (defeated) this.collect(sausage, this.sausages.indexOf(sausage));
   }
 
@@ -193,19 +194,19 @@ export class BattleScene extends FieldScene {
     const dino = this.companion;
     if (!dino || this.usingAbility) return;
     if (state.charge < ABILITY_CHARGE) {
-      this.say(`Superkraft lädt: noch ${ABILITY_CHARGE - state.charge} Treffer!`);
+      this.say(t().abilityLoads(ABILITY_CHARGE - state.charge));
       return;
     }
     const targets = this.sausages.filter((s): s is Sausage => s !== undefined && s.hp > 0);
     if (targets.length === 0) return;
-    const { name, power } = dino.info.ability;
+    const { power } = dino.info.ability;
     state.charge = 0;
     // The axe goes down, so it does not hit the dino
     state.slot = 'dino';
     this.hud.refresh();
     this.usingAbility = true;
     this.abilityButton?.refresh();
-    this.say(`${name}!`);
+    this.say(`${t().dinos[state.companion!].ability}!`);
     sounds.roar(dino.info.damage, true);
     useAbility({
       scene: this,
@@ -214,7 +215,7 @@ export class BattleScene extends FieldScene {
       hit: (target) => this.strike(target, dino.info.damage * power, target.x + 40, target.y - 60, true),
       enrage: () => {
         this.rageUntil = this.time.now + RAGE_MS;
-        this.say('Alle zittern! Doppelter Schaden!');
+        this.say(t().rage);
       },
       done: () => {
         this.usingAbility = false;
@@ -230,7 +231,7 @@ export class BattleScene extends FieldScene {
   private announceTaming(): void {
     const next = nextDino();
     if (!next) return;
-    this.say(`${DINOS[next].cost} Würstchen! Im Dschungel wartet ein neuer Dino!`);
+    this.say(t().enoughSausages(DINOS[next].cost));
     this.hud.pulseTab('jungle');
   }
 
@@ -274,7 +275,7 @@ export class BattleScene extends FieldScene {
         }
         const next = nextDino();
         if (next && before < DINOS[next].cost && this.canTame()) this.announceTaming();
-        else if (amount > 1) this.say(`XXL-Würstchen besiegt! +${amount} Würstchen!`);
+        else if (amount > 1) this.say(t().xxlBeaten(amount));
       },
     });
     if (this.bossFight) return;
@@ -286,7 +287,7 @@ export class BattleScene extends FieldScene {
     journey.gangsBack[gang] = Date.now() + ISLAND.gangReturns * 1000;
     sounds.win();
     this.companion?.showHearts(6);
-    this.say('Die ganze Bande ist besiegt!');
+    this.say(t().gangBeaten);
     this.time.delayedCall(2200, () => this.scene.start('island'));
   }
 
@@ -294,13 +295,13 @@ export class BattleScene extends FieldScene {
     sounds.win();
     this.companion?.showHearts(8);
     if (firstWin) {
-      this.say('Gewonnen! Du hast ein Dino-Ei gerettet!');
+      this.say(t().eggRescued);
       const egg = this.add.graphics({ x: WIDTH / 2, y: HEIGHT / 2 }).setDepth(19).setScale(0);
       drawEgg(egg);
       this.tweens.add({ targets: egg, scale: 3, duration: 600, ease: 'Back.Out' });
       this.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 250, yoyo: true, repeat: -1 });
     } else {
-      this.say(`Der ${BOSS.name} ist besiegt! +${BOSS.reward} Würstchen!`);
+      this.say(t().bossBeaten);
     }
     // The first egg is carried home across the island
     this.time.delayedCall(4000, () => this.scene.start(firstWin || this.fromIsland ? 'island' : 'battle'));

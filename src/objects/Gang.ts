@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { sounds } from '../sound';
 import { FONT } from '../theme';
 import type { WalkView } from './WalkView';
+import { t } from '../texts';
 
 const MEMBERS = [[-62, 8], [0, 30], [62, 0]];
 
@@ -23,7 +24,7 @@ export class Gang {
       return { picture, stand: scene.add.container(0, 0, [picture]) };
     });
     const text = scene.add
-      .text(0, -205, 'HAHAHA!', { fontFamily: FONT, fontSize: '40px', color: '#b5278f', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8 })
+      .text(0, -205, t().laugh, { fontFamily: FONT, fontSize: '40px', color: '#b5278f', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8 })
       .setOrigin(0.5);
     this.laugh = scene.add.container(0, 0, [text]);
   }
