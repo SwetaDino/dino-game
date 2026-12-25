@@ -4,7 +4,9 @@ import { CASTLE_AFTER, LEVELS, NEIGHBORS, type Theme } from './level';
 
 export type Weapon = 'axe' | DinoId;
 
-const KEY = 'sweta-dino-quest';
+// For trying things out: with ?alle in the address every level is open. It has its own save, so the real one stays as it is.
+const TRYOUT = new URLSearchParams(location.search).has('alle');
+const KEY = TRYOUT ? 'sweta-dino-quest-alle' : 'sweta-dino-quest';
 export const MOST_HEARTS = 3;
 const isTheme = (theme: unknown): theme is Theme => LEVELS.some((level) => level.theme === theme);
 
@@ -31,7 +33,7 @@ export const eggsHome = (): number => quest.done.length;
 // The king only opens when enough eggs are back
 export const castleOpen = (): boolean => quest.done.filter((theme) => theme !== 'castle').length >= CASTLE_AFTER;
 
-export const isOpen = (theme: Theme): boolean => quest.done.includes(theme) || quest.next === theme || (theme === 'castle' && castleOpen());
+export const isOpen = (theme: Theme): boolean => TRYOUT || quest.done.includes(theme) || quest.next === theme || (theme === 'castle' && castleOpen());
 
 export const unfinished = (): Theme[] => LEVELS.map(({ theme }) => theme).filter((theme) => theme !== 'castle' && !quest.done.includes(theme));
 
@@ -50,7 +52,8 @@ export function resetQuest(): void {
 
 export function loadQuest(): void {
   try {
-    const data = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
+    const fresh = TRYOUT ? { dinos: Object.keys(DINOS), weapon: 'velociraptor', sausages: 200 } : {};
+    const data = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? fresh;
     if (Array.isArray(data.dinos)) quest.dinos = data.dinos.filter((id: unknown) => typeof id === 'string' && id in DINOS);
     if (quest.dinos.includes(data.weapon)) quest.weapon = data.weapon;
     quest.ownEyes = data.ownEyes !== false;
