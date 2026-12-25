@@ -93,13 +93,9 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_BACK:
             case KeyEvent.KEYCODE_ESCAPE:
             case KeyEvent.KEYCODE_BUTTON_B: return "back";
-            // 1 and minus on a Wii Remote
-            case KeyEvent.KEYCODE_BUTTON_1:
             case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
             case KeyEvent.KEYCODE_BUTTON_X: return "ability";
-            // 2 and plus on a Wii Remote
-            case KeyEvent.KEYCODE_BUTTON_2:
             case KeyEvent.KEYCODE_MEDIA_NEXT:
             case KeyEvent.KEYCODE_BUTTON_L1:
             case KeyEvent.KEYCODE_BUTTON_R1:
@@ -108,9 +104,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static boolean fromWiiRemote(InputDevice device) {
+        return device != null && device.getName().startsWith("Nintendo Wii Remote");
+    }
+
+    // Android has no names for some buttons of the Wii Remote, so these are the numbers of the Linux driver
+    private static String wiiButton(int scanCode) {
+        switch (scanCode) {
+            case 257: // 1
+            case 412: // minus
+                return "ability";
+            case 258: // 2
+            case 407: // plus
+                return "switch";
+            default: return null;
+        }
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        String key = button(event.getKeyCode());
+        String key = fromWiiRemote(event.getDevice()) ? wiiButton(event.getScanCode()) : null;
+        if (key == null) key = button(event.getKeyCode());
         if (key == null) return super.dispatchKeyEvent(event);
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) send(key, true);
         if (event.getAction() == KeyEvent.ACTION_UP) send(key, false);
@@ -122,6 +136,8 @@ public class MainActivity extends Activity {
         if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.getAction() != MotionEvent.ACTION_MOVE) {
             return super.dispatchGenericMotionEvent(event);
         }
+        // The camera and the motion sensors of a Wii Remote look like sticks, only the Nunchuk really has one
+        if (fromWiiRemote(event.getDevice()) && !event.getDevice().getName().endsWith("Nunchuk")) return true;
         float x = strongest(event, MotionEvent.AXIS_X, MotionEvent.AXIS_HAT_X);
         float y = strongest(event, MotionEvent.AXIS_Y, MotionEvent.AXIS_HAT_Y);
         lean("left", x < -0.5f);
