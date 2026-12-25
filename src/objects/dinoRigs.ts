@@ -288,11 +288,18 @@ export function drawDino(g: G, id: DinoId): void {
 // These parts move along when the head turns
 const ON_HEAD: Part[] = ['jaw', 'eye'];
 
+type ModelFactory = (figure: DinoFigure, id: DinoId) => Pick<DinoFigure, 'turn'> | undefined;
+let makeModel: ModelFactory | undefined;
+export function useDinoModels(factory: ModelFactory): void {
+  makeModel = factory;
+}
+
 // A dino picture whose parts can be turned one by one
 export class DinoFigure extends Phaser.GameObjects.Container {
   readonly size: number;
   readonly jawAngle: number;
   private readonly pivots: Rig['pivots'];
+  private readonly model?: ReturnType<ModelFactory>;
   private readonly pieces: { part: Part; box: Phaser.GameObjects.Container }[];
 
   constructor(scene: Phaser.Scene, private readonly id: DinoId) {
@@ -301,7 +308,8 @@ export class DinoFigure extends Phaser.GameObjects.Container {
     this.size = size;
     this.jawAngle = jawAngle;
     this.pivots = pivots;
-    this.pieces = layers.map(([part, draw]) => {
+    this.model = makeModel?.(this, id);
+    this.pieces = this.model ? [] : layers.map(([part, draw]) => {
       const [x, y] = pivots[part] ?? [0, 0];
       const g = scene.add.graphics({ x: -x, y: -y });
       draw(g);
@@ -326,6 +334,8 @@ export class DinoFigure extends Phaser.GameObjects.Container {
   turn(part: Part, angle: number, scaleY = 1, headAngle = 0): void {
     const pivot = this.pivots[part];
     if (!pivot) return;
+    this.model?.turn(part, angle, scaleY);
+    if (!this.pieces.length) return;
     let [x, y] = pivot;
     if (ON_HEAD.includes(part)) {
       const [hx, hy] = this.pivots.head ?? [0, 0];

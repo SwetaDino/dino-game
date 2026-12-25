@@ -24,20 +24,26 @@ translatePage();
 window.addEventListener('pointerdown', unlockSound, { capture: true });
 window.addEventListener('pointerup', unlockSound, { capture: true });
 
-await loadFont();
+// Keep the original drawings available on devices without WebGL 2.
+Promise.all([
+  loadFont(),
+  import('./objects/dinoModels').then(m => m.installDinoModels()).catch(console.warn),
+]).then(startGame);
 
-const game = new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game',
-  width: WIDTH,
-  height: HEIGHT,
-  backgroundColor: COLORS.paper,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  // The first one starts by itself
-  scene: [IntroScene, IslandScene, BattleScene, QuestMapScene, QuestScene, NestScene, WardrobeScene, EndScene, AlbumScene, DanceScene, HouseScene],
-});
+function startGame() {
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    width: WIDTH,
+    height: HEIGHT,
+    backgroundColor: COLORS.paper,
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    // The first one starts by itself
+    scene: [IntroScene, IslandScene, BattleScene, QuestMapScene, QuestScene, NestScene, WardrobeScene, EndScene, AlbumScene, DanceScene, HouseScene],
+  });
 
-startRemote(game);
+  startRemote(game);
 
-// Lets us inspect the running game while developing
-if (import.meta.env.DEV) Object.assign(window, { game });
+  // Lets us inspect the running game while developing
+  if (import.meta.env.DEV) Object.assign(window, { game });
+}

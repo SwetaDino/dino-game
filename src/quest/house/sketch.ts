@@ -34,9 +34,9 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
   const profile = bird ? profiles.microraptor : spino ? profiles.spinosaurus : profiles.raptor;
   const model = group(parent, 0, 1.34, 0);
   model.scale.setScalar(0.01);
-  function joint(part: Part, depth = 0) {
+  function joint(part: Part, depth = 0, parent = model) {
     const [x, y] = rig.pivots[part]!;
-    const pivot = group(model, depth, -y, -x);
+    const pivot = group(parent, depth, -y, -x);
     const layer = group(pivot, 0, y, x);
     return { pivot, layer };
   }
@@ -87,13 +87,14 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
     stroke(tail.layer, path, big ? 100 : 76, fill, 8);
   }
   const h = head.layer;
+  const jaw = joint('jaw', 0, h);
   if (big) {
     a.box(h, fill, 0, 112, 98, 102, 76, 160, 29);
-    a.box(h, fill, 0, 68, 101, 88, 42, 135, 18);
+    a.box(jaw.layer, fill, 0, 68, 101, 88, 42, 135, 18);
     a.box(h, line, 0, 81, 113, 96, 5, 119, 2);
   } else {
     stroke(h, profile.snout, spino ? 43 : 54, fill);
-    stroke(h, profile.jaw, 23, fill);
+    stroke(jaw.layer, profile.jaw, 23, fill);
   }
   if (spino) {
     fin(model, profiles.spinosaurus.sail, COLORS.sailFill, 15);
@@ -178,5 +179,5 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
   const [hx, hy, scale] = HAT_SEATS[id];
   const hat = group(h, 0, -hy, -hx);
   hat.scale.setScalar(100 * scale);
-  return { head: head.pivot, tail: tail.pivot, arms, legs, eyes, hat };
+  return { head: head.pivot, jaw: jaw.pivot, tail: tail.pivot, arms, legs, eyes, hat };
 }
