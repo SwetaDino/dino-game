@@ -1,6 +1,6 @@
 import { DINOS } from '../config';
 import type { DinoId } from '../state';
-import { CASTLE_AFTER, LEVELS, type Theme } from './level';
+import { CASTLE_AFTER, LEVELS, NEIGHBORS, type Theme } from './level';
 
 export type Weapon = 'axe' | DinoId;
 
@@ -60,7 +60,7 @@ export function loadQuest(): void {
     const first = Number.isInteger(data.done) ? LEVELS.slice(0, Math.min(8, Math.max(0, data.done))).map(({ theme }) => theme) : [];
     const done = Array.isArray(data.done) ? data.done : [...first, ...(Array.isArray(data.tours) ? data.tours : [])];
     quest.done = [...new Set<Theme>(done.filter(isTheme))];
-    quest.next = isTheme(data.next) ? data.next : (unfinished()[0] ?? 'castle');
+    quest.next = isTheme(data.next) ? data.next : (unfinished().find((theme) => NEIGHBORS[theme].some((other) => quest.done.includes(other))) ?? unfinished()[0] ?? 'castle');
   } catch {
     // A broken save starts a new game
   }

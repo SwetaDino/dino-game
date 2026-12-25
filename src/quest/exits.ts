@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { marker } from '../draw';
 import { t } from '../texts';
 import { COLORS, FONT } from '../theme';
-import { CASTLE_AFTER, LEVELS, type Theme } from './level';
+import { CASTLE_AFTER, LEVELS, NEIGHBORS, type Theme } from './level';
 import { LAND } from './mapArt';
 import type { Maze, Spot } from './Maze';
 import { quest } from './progress';
@@ -12,17 +12,19 @@ import { prepareBossPicture, preparePlant } from './questArt';
 
 export interface Exit extends Spot { to: Theme; secret: boolean; picture: Phaser.GameObjects.Container }
 
-// Different every time. New lands come first.
+// The signs show new lands across the border, at most three. The secret exit is a short cut to a land far away.
 export function chooseWays(from: Theme): { open: Theme[]; secret?: Theme } {
   const random = Phaser.Math.RND;
-  const others = LEVELS.map(({ theme }) => theme).filter((theme) => theme !== from && theme !== 'castle');
-  const fresh = random.shuffle(others.filter((theme) => !quest.done.includes(theme)));
-  const known = random.shuffle(others.filter((theme) => quest.done.includes(theme)));
-  const eggs = new Set([...quest.done, from].filter((theme) => theme !== 'castle')).size;
-  const open = fresh.splice(0, 2);
-  if (eggs >= CASTLE_AFTER && !quest.done.includes('castle')) open.push('castle');
-  while (open.length < 2 && known.length > 0) open.push(known.pop()!);
-  return { open, secret: fresh[0] ?? known.pop() };
+  const done = new Set<Theme>([...quest.done, from]);
+  const castleReady = [...done].filter((theme) => theme !== 'castle').length >= CASTLE_AFTER;
+  const fresh = LEVELS.map(({ theme }) => theme).filter((theme) => !done.has(theme) && (theme !== 'castle' || castleReady));
+  const across = random.shuffle(fresh.filter((theme) => NEIGHBORS[from].includes(theme)));
+  // When everything around is finished, the way goes on through the lands you know
+  const border = random.shuffle(fresh.filter((theme) => NEIGHBORS[theme].some((other) => done.has(other))));
+  const known = random.shuffle(NEIGHBORS[from].filter((theme) => theme !== 'castle'));
+  const open = across.length > 0 ? across.slice(0, 3) : border.length > 0 ? border.slice(0, 2) : known.slice(0, 2);
+  const far = random.shuffle(fresh.filter((theme) => theme !== 'castle' && !open.includes(theme) && !across.includes(theme)));
+  return { open, secret: far[0] ?? across[3] ?? known.find((theme) => !open.includes(theme)) };
 }
 
 // They stand apart from each other, but all can be seen from the place of the egg

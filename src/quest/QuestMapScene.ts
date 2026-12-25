@@ -8,7 +8,7 @@ import { COLORS, FONT } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
 import { addFieldTabs, addSlotBox, AXE_SLOT, miniSausage, openField } from '../ui/panels';
-import { CASTLE_AFTER, LEVELS, type Theme } from './level';
+import { CASTLE_AFTER, LEVELS, NEIGHBORS, type Theme } from './level';
 import { drawMapLand, PLACES } from './mapArt';
 import { eggsHome, isOpen, quest } from './progress';
 import { prepareBossPicture, preparePlant } from './questArt';
@@ -43,7 +43,7 @@ export class QuestMapScene extends Phaser.Scene {
     // Between the mini-games and the house
     const heading = this.text(1230, 80, title, 76);
     heading.setScale(Math.min(1, 860 / heading.width));
-    this.message = this.text(1220, 200, score ? t().quest.score(...score) : '', 46);
+    this.message = this.text(1220, 200, score ? t().quest.score(...score) : '', 46).setWordWrapWidth(960).setLineSpacing(-12);
 
     // The way you have come, and the new part grows step by step
     const way = quest.done.includes(quest.next) ? quest.done : [...quest.done, quest.next];
@@ -98,6 +98,13 @@ export class QuestMapScene extends Phaser.Scene {
     this.text(nest.x, 215, `${eggsHome()}/${LEVELS.length}`, 48);
   }
 
+  // Names the open lands whose exits lead there
+  private howToGetTo(theme: Theme): string {
+    const from = NEIGHBORS[theme].filter((other) => quest.done.includes(other) || quest.next === other);
+    if (from.length === 0) return t().quest.notYet;
+    return t().quest.wayFrom(from.map((other) => t().quest.places[LEVELS.findIndex((level) => level.theme === other)]).join(', '));
+  }
+
   private addPlace([x, y]: Point, i: number): Phaser.GameObjects.Container {
     const { theme } = LEVELS[i];
     const open = isOpen(theme);
@@ -123,7 +130,7 @@ export class QuestMapScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
         if (open) this.scene.start('quest', { level: i });
-        else this.message.setText(theme === 'castle' ? t().quest.castleShut(CASTLE_AFTER) : t().quest.notYet);
+        else this.message.setText(theme === 'castle' ? t().quest.castleShut(CASTLE_AFTER) : this.howToGetTo(theme));
       });
   }
 

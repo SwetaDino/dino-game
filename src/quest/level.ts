@@ -449,6 +449,23 @@ export const LEVELS: Level[] = [
 // The castle of the king is always the last one
 export const LAST_LEVEL = LEVELS.findIndex(({ boss }) => boss === 'king');
 
+// Which lands touch each other on the map. The exits of a level lead across these borders.
+export const NEIGHBORS: Record<Theme, Theme[]> = {
+  jungle: ['picnic', 'germany', 'beach'],
+  picnic: ['jungle', 'germany', 'ice'],
+  ice: ['picnic', 'germany', 'disco', 'russia'],
+  russia: ['ice', 'disco', 'volcano', 'japan'],
+  japan: ['russia', 'volcano', 'castle'],
+  germany: ['jungle', 'picnic', 'ice', 'disco', 'italy', 'beach'],
+  disco: ['ice', 'russia', 'germany', 'volcano', 'italy', 'desert'],
+  volcano: ['russia', 'japan', 'disco', 'castle', 'desert', 'australia'],
+  castle: ['japan', 'volcano', 'australia'],
+  beach: ['jungle', 'germany', 'italy'],
+  italy: ['beach', 'germany', 'disco', 'desert'],
+  desert: ['italy', 'disco', 'volcano', 'australia'],
+  australia: ['desert', 'volcano', 'castle'],
+};
+
 // The king opens when so many eggs are back in the nest
 export const CASTLE_AFTER = 7;
 
