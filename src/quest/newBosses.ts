@@ -43,6 +43,10 @@ export const tarzan: Figure = {
 const SKIN = 0xf09a7e;
 const SKIN_LINE = 0xb0583f;
 const SHINE = 0xf7b9a2;
+// The suit is only printed on the skin, the sleeves are lighter and darker tones of it
+const SUIT = 0x71819f;
+const SUIT_LIGHT = 0x93a2bd;
+const SUIT_DARK = 0x57657f;
 
 // A pen line through all points, thin at the ends and thick in the middle
 function pen(g: G, points: Point[], width: number): void {
@@ -53,8 +57,33 @@ function pen(g: G, points: Point[], width: number): void {
   }
 }
 
+const smooth = (points: Point[]): Point[] => new Phaser.Curves.Spline(points.flat()).getPoints(20).map(({ x, y }): Point => [x, y]);
+
+function patch(g: G, points: Point[], color: number): void {
+  g.fillStyle(color).fillPoints(points.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+}
+
+// The lines of the crossed arms: the upper one with its hand, the lower one, and the elbow behind
+const ARM_TOP: Point[] = [[-30, 42], [-2, 50], [20, 63], [33, 51], [36, 34]];
+const HAND: Point[] = [[9, 55], [19, 47], [29, 50]];
+const ARM_BOTTOM: Point[] = [[-39, 18], [-36, 44], [-21, 60], [2, 74], [19, 85], [31, 75], [37, 60]];
+const ELBOW: Point[] = [[-42, 54], [-34, 75], [-10, 80]];
+
+// Shirt, tie and lapels, and the tones of the sleeves
+function suitPrint(g: G): void {
+  patch(g, [[-24, 25], [0, 31], [24, 25], [0, 116]], 0xffffff);
+  patch(g, [[-6, 32], [6, 32], [10, 92], [0, 106], [-10, 92]], 0x4f86c9);
+  patch(g, [[-24, 22], [-41, 44], [-30, 58], [0, 122], [-3, 104]], SUIT_DARK);
+  patch(g, [[24, 22], [41, 44], [30, 58], [0, 122], [3, 104]], SUIT_DARK);
+  for (const y of [130, 148]) g.fillStyle(SUIT_DARK).fillCircle(0, y, 4);
+  patch(g, [...smooth(ELBOW), ...smooth(ARM_BOTTOM).slice(0, 12).reverse()], SUIT_DARK);
+  patch(g, [...smooth(ARM_BOTTOM), ...smooth(ARM_TOP).reverse()], SUIT_LIGHT);
+  patch(g, [...smooth(HAND), [32, 52], [20, 63]], SKIN);
+}
+
 // The offended face from the photo: heavy lids, black brows, a frown, and the crossed arms drawn on the skin
 function sulk(g: G, mood: Mood): void {
+  suitPrint(g);
   const eyes: [x: number, y: number, wide: number, high: number, pupilX: number, pupilY: number][] = [
     [-20, -40, 25, 45, -18, -27],
     [23, -33, 24, 40, 23, -22],
@@ -87,12 +116,10 @@ function sulk(g: G, mood: Mood): void {
     }
     pen(g, [[-28, 11], [-3, -1], [24, 8]], 8);
   }
-  // The crossed arms: the upper one with its hand, the lower one, and the elbow behind
-  g.translateCanvas(0, 8);
-  pen(g, [[-30, 34], [-2, 42], [20, 55], [33, 43], [36, 26]], 6);
-  pen(g, [[9, 47], [19, 39], [29, 42]], 5);
-  pen(g, [[-39, 10], [-36, 36], [-21, 52], [2, 66], [19, 77], [31, 67], [37, 52]], 8);
-  pen(g, [[-42, 46], [-34, 67], [-10, 72]], 5);
+  pen(g, ARM_TOP, 6);
+  pen(g, HAND, 5);
+  pen(g, ARM_BOTTOM, 8);
+  pen(g, ELBOW, 5);
 }
 
 // The end of the skin looks out of a metal clip
@@ -104,18 +131,26 @@ function clip(g: G): void {
   marker(g, [[-14, -190], [2, -190]], 4, 0xffffff);
 }
 
-// A long bare sausage, its only arms are the drawn ones
+// A long sausage, its only arms are the drawn ones
 const liver: Figure = {
   width: 440,
   body: (g) => {
     for (const side of [-1, 1]) {
-      marker(g, [[side * 24, 120], [side * 27, 174]], 22, SKIN_LINE);
-      g.fillStyle(SKIN_LINE).fillEllipse(side * 34, 180, 42, 18);
+      marker(g, [[side * 24, 120], [side * 27, 174]], 22, SUIT_DARK);
+      g.fillStyle(COLORS.ink).fillEllipse(side * 34, 180, 42, 18);
     }
     marker(g, [[0, -122], [0, 88]], 120, SKIN_LINE);
     marker(g, [[0, -122], [0, 88]], 108, SKIN);
     // Straight, smooth sides
     g.fillStyle(SKIN_LINE).fillRect(-60, -122, 120, 210).fillStyle(SKIN).fillRect(-54, -122, 108, 210);
+    // The printed jacket and trousers follow the round shape
+    const neck = curve([-54, -58], [0, -40], [54, -58]);
+    const hem = curve([54, 84], [0, 100], [-54, 84]);
+    const round = Array.from({ length: 25 }, (_, i): Point => [Math.cos((Math.PI * i) / 24) * 54, 88 + Math.sin((Math.PI * i) / 24) * 54]);
+    patch(g, [...neck, ...round], SUIT_DARK);
+    patch(g, [...neck, ...hem], SUIT);
+    for (const x of [-44, -30, -15, 15, 30, 44]) g.fillStyle(SUIT_LIGHT, 0.6).fillRect(x - 1, -44, 2, 134);
+    marker(g, [[0, 98], [0, 138]], 3, COLORS.ink);
     marker(g, curve([-43, -132], [-40, -158], [-22, -166], 10), 7, SHINE);
     // Folds below the clip
     for (const lean of [-2, -1, 0, 1, 2]) marker(g, [[lean * 6, -176], [lean * 11, -160 + Math.abs(lean) * 2]], 3, SKIN_LINE);
