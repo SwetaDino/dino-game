@@ -118,6 +118,8 @@ export class IntroScene extends Phaser.Scene {
     this.finishText = undefined;
     state.slot = this.slot;
     this.tweens.killAll();
+    // The ones that have not begun yet are kept in a list of their own
+    this.time.clearPendingEvents();
     this.time.removeAllEvents();
     // removeAll() would only hide the old buttons, they could still be tapped
     for (const thing of [...this.children.list]) thing.destroy();
@@ -147,7 +149,7 @@ export class IntroScene extends Phaser.Scene {
     this.background(false);
     this.chase();
     this.titleLine(t().title[0], 215, 210, '#2f9e3f', 26);
-    this.titleLine(t().title[1], 400, 112, '#b5278f', 18);
+    this.titleLine(t().title[1], 400, 112, '#e0488a', 18);
     const axe = this.add.graphics({ x: 1560, y: 215 }).setScale(0.75).setAngle(28);
     drawAxe(axe, 270, 12);
     this.tweens.add({ targets: axe, angle: 12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -421,6 +423,8 @@ export class IntroScene extends Phaser.Scene {
       .text(WIDTH / 2, top + 78, content, { fontFamily: FONT, fontSize: '46px', color: '#2b2b2b', wordWrap: { width: 1520 } })
       .setOrigin(0, 0.5)
       .setDepth(32);
+    // Longer explanations get smaller letters
+    for (let size = 44; text.height > 122 && size > 28; size -= 2) text.setFontSize(size);
     text.x -= text.width / 2;
     const next = this.add
       .text(WIDTH / 2, top + 170, `${button}  ▶`, { fontFamily: FONT, fontSize: '38px', color: '#2f9e3f', fontStyle: 'bold' })
@@ -443,6 +447,8 @@ export class IntroScene extends Phaser.Scene {
     const typing = this.time.addEvent({
       delay: 32, loop: true,
       callback: () => {
+        // The page was turned in the same moment
+        if (!text.active) return;
         text.setText(whole.slice(0, ++letters));
         if (letters >= whole.length) finish();
       },

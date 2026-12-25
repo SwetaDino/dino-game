@@ -1,13 +1,13 @@
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
-export const FONT = '"Comic Sans MS", "Chalkboard SE", "Comic Neue", sans-serif';
+export const FONT = '"Dino Sans", "Comic Sans MS", "Chalkboard SE", "Comic Neue", sans-serif';
 
 export const COLORS = {
   paper: 0xfdfaf0,
   ink: 0x2b2b2b,
   dinoEye: 0x000000,
-  sausage: 0xb5278f,
-  sausageFill: 0xf7c6e4,
+  sausage: 0xe0488a,
+  sausageFill: 0xffc2d6,
   hp: 0xe8413c,
   hpSoft: 0xf28b82,
   grass: 0x5fa85a,

@@ -163,6 +163,13 @@ export const sounds = {
     tone('sawtooth', 180, 420, { length: 0.28, volume: 0.22, attack: 0.03 });
     hiss('highpass', 1500, 3000, { length: 0.2, volume: 0.2 });
   },
+  // Na-na-na-na-na!
+  tease: (deep: boolean) => {
+    [392, 330, 440, 392, 330].forEach((pitch, i) => {
+      const at = [0, 0.17, 0.34, 0.51, 0.68][i];
+      tone('square', pitch * (deep ? 0.5 : 1.5), pitch * (deep ? 0.49 : 1.47), { at, length: 0.15, volume: 0.09 });
+    });
+  },
   slip: () => {
     tone('sine', 300, 1300, { length: 0.28, volume: 0.25 });
     hiss('lowpass', 900, 200, { at: 0.34, length: 0.2, volume: 0.5 });

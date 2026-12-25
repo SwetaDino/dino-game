@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import {
-  curve, drawBeret, drawBerries, drawBone, drawBush, drawChest, drawEgg, drawFrenchdogBody, drawGlasses, drawKnightBody, drawMeal, drawMoustache, drawPuddle, drawSausageBody, drawSausageFace, marker, type G,
+  curve, drawBerries, drawBone, drawBush, drawChest, drawEgg, drawGlasses, drawKnightBody, drawMeal, drawPuddle, drawSausageBody, drawSausageFace, marker, type G,
 } from '../draw';
 import { isLand, MAP, PATH, shore, treePlaces } from '../islandMap';
 import { COLORS } from '../theme';
@@ -9,7 +9,7 @@ import { COLORS } from '../theme';
 const GROUND_SCALE = 1;
 
 // Draws something once into a picture. Many copies of a picture are much faster than many drawings.
-function bake(scene: Phaser.Scene, key: string, width: number, height: number, scale: number, draw: (g: G) => void): void {
+export function bake(scene: Phaser.Scene, key: string, width: number, height: number, scale: number, draw: (g: G) => void): void {
   if (scene.textures.exists(key)) return;
   const g = scene.make.graphics({}, false);
   g.translateCanvas(width / 2, height / 2);
@@ -27,23 +27,6 @@ export function prepareIslandArt(scene: Phaser.Scene): void {
 // Sausages and plants, used on the island and in the 3D jungle
 export function prepareFigures(scene: Phaser.Scene): void {
   for (const mood of ['angry', 'laugh', 'defeated'] as const) {
-    bake(scene, `knight-${mood}`, 440, 480, 1, (g) => {
-      drawKnightBody(g);
-      const face = scene.make.graphics({}, false);
-      drawSausageFace(face, mood);
-      g.translateCanvas(0, 22);
-      g.commandBuffer.push(...face.commandBuffer);
-      face.destroy();
-    });
-    for (const beret of [true, false]) bake(scene, `frenchdog${beret ? '' : '-bald'}-${mood}`, 440, 480, 1, (g) => {
-      drawFrenchdogBody(g, beret);
-      const face = scene.make.graphics({}, false);
-      drawSausageFace(face, mood);
-      drawMoustache(face);
-      g.translateCanvas(2, -62);
-      g.commandBuffer.push(...face.commandBuffer);
-      face.destroy();
-    });
     bake(scene, `sausage-${mood}`, 310, 405, 1, (g) => {
       drawSausageBody(g);
       const face = scene.make.graphics({}, false);
@@ -66,7 +49,6 @@ export function prepareFigures(scene: Phaser.Scene): void {
   }
   bake(scene, 'bush', 300, 240, 1, drawBush);
   bake(scene, 'puddle', 420, 110, 1, drawPuddle);
-  bake(scene, 'beret', 200, 120, 1, (g) => drawBeret(g, 0, 15));
   bake(scene, 'dancer', 310, 405, 1, (g) => {
     drawSausageBody(g);
     drawGlasses(g);

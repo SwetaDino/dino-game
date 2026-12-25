@@ -1,26 +1,32 @@
 import type { DinoId } from '../state';
 
+export type Theme = 'jungle' | 'picnic' | 'beach' | 'desert' | 'ice' | 'volcano' | 'disco' | 'castle';
+export type Boss = 'knight' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chili' | 'dj' | 'king';
+
 // A level seen from above. Every letter is one step wide:
-// # thicket   . path   P start   D gate   R red gate   r red bone   X cracked rock   T treasure
-// s m b small, middle and big sausages   1-5 wild dinos   K boss   E stolen egg   Z dancer   f berries   F big meal
+// # wall   . path   P start   D gate   R red gate   r red bone   X cracked rock   T treasure   S sign with a joke
+// s m b small, middle and big sausages   1-7 wild dinos   K boss   E stolen egg   Z dancer   f berries   F big meal
 export interface Level {
-  boss: 'knight' | 'frenchdog';
+  theme: Theme;
+  boss: Boss;
+  // What happens to the boss when half of his HP are gone: he loses his hat, slips or has to dance
+  goof: 'hat' | 'slip' | 'dance';
   // Multiplies the HP of all sausages
   strength: number;
   rows: string[];
-  // The trail of sand on the ground, from corner to corner
-  trails: [number, number][][];
 }
 
 export const LEVELS: Level[] = [
   {
+    theme: 'jungle',
     boss: 'knight',
+    goof: 'slip',
     strength: 1,
     rows: [
       '########################',
       '###..f#####....####..f##',
       '##.....###..s.s.##..m..#',
-      '##P....D.....1...D....2#',
+      '##P.S..D.....1...D....2#',
       '##.....###..s.s.##..m..#',
       '###...#####....####...##',
       '############D########D##',
@@ -35,15 +41,11 @@ export const LEVELS: Level[] = [
       '#########....#####.TZT##',
       '########################',
     ],
-    trails: [
-      [[3, 3.5], [8, 3.5], [12.5, 3.6], [17.5, 3.5], [20.5, 3.4], [21.5, 5], [21.4, 7.3], [16, 7.6], [10.6, 7.4], [10.5, 9], [11.4, 12]],
-      [[12.5, 4], [12.5, 7.4]],
-      [[10.5, 7.5], [5.6, 7.6], [4.6, 9], [4.4, 11]],
-      [[19.5, 7.5], [19.5, 9.5], [20, 11]],
-    ],
   },
   {
+    theme: 'picnic',
     boss: 'frenchdog',
+    goof: 'hat',
     strength: 2,
     rows: [
       '########################',
@@ -60,13 +62,163 @@ export const LEVELS: Level[] = [
       '##########D######R######',
       '####..s...s..##F....F###',
       '####.....f...##...K...##',
-      '#####..P....###.......##',
+      '#####..P..S.###.......##',
       '########..#####...E..###',
       '########################',
     ],
-    trails: [
-      [[7.5, 14], [10.4, 12.5], [10.5, 8.5], [10.5, 4.5], [10.4, 3]],
-      [[3.6, 8.5], [10.5, 8.5], [17.4, 8.4], [17.5, 11.5], [18, 13]],
+  },
+  {
+    theme: 'beach',
+    boss: 'octopus',
+    goof: 'slip',
+    strength: 3,
+    rows: [
+      '########################',
+      '##......####...s...#####',
+      '##.P.S..D......m....f.##',
+      '##......####...s...#####',
+      '###D########.......#####',
+      '##..m..#######D#########',
+      '##.s.s..X.TZ##....b...##',
+      '##..f..#######..m...m.##',
+      '###D##########.......F##',
+      '##......m.......########',
+      '##.b.........r..########',
+      '##......m.......########',
+      '#####R##################',
+      '###........F...#########',
+      '###....K......E.########',
+      '###............#########',
+      '########################',
+    ],
+  },
+  {
+    theme: 'desert',
+    boss: 'mummy',
+    goof: 'dance',
+    strength: 3.5,
+    rows: [
+      '########################',
+      '####...m...#####..T.Z.##',
+      '####.s...s.#####......##',
+      '##P..S.....D...X..T...##',
+      '####.s...s.##.m.########',
+      '####...m...##...########',
+      '######D######.m.....b.##',
+      '#####...####...f....6.##',
+      '####..b..D....###...b.##',
+      '#####...####..##########',
+      '######D######D##########',
+      '##..m.r..f...m..b..F..##',
+      '####R######....b......##',
+      '##.......###############',
+      '##..F.K...E.############',
+      '##.......###############',
+      '########################',
+    ],
+  },
+  {
+    theme: 'ice',
+    boss: 'frost',
+    goof: 'hat',
+    strength: 4.5,
+    rows: [
+      '########################',
+      '##.....###....m...######',
+      '##..P..D...s....s.###..#',
+      '##..S..###....m...D..b.#',
+      '##.....#####D########..#',
+      '###X######...s...####f.#',
+      '##...#####.......####..#',
+      '##TZT#####..m..m.####D##',
+      '##########...f...###...#',
+      '#################....m.#',
+      '###......D....m......r.#',
+      '###.b..b.##########..m.#',
+      '#####R##################',
+      '###..........F..########',
+      '###....K.......E########',
+      '###.............########',
+      '########################',
+    ],
+  },
+  {
+    theme: 'volcano',
+    boss: 'chili',
+    goof: 'slip',
+    strength: 5,
+    rows: [
+      '########################',
+      '#####.....m....#########',
+      '##P.S..s.....s.D......##',
+      '#####.....m....###.b..##',
+      '########D#########.7..##',
+      '###...........####.b..##',
+      '###.m..###..m.####....##',
+      '###....###....#####D####',
+      '###.m..###..m.XTZT#...##',
+      '###...........####.f.m##',
+      '######D###########....##',
+      '##.s....s..#####......##',
+      '##....r....D.......b..##',
+      '##.s....s..######.....##',
+      '####R###################',
+      '##.........#############',
+      '##..F.K....E.###########',
+      '##.........#############',
+      '########################',
+    ],
+  },
+  {
+    theme: 'disco',
+    boss: 'dj',
+    goof: 'dance',
+    strength: 6,
+    rows: [
+      '########################',
+      '########...m...#########',
+      '##..m..D..s.s..D..m...##',
+      '##.....###.f.###...b..##',
+      '##..m..###...###..m...##',
+      '####D#####...#####D#####',
+      '####.######P######.#####',
+      '####.######S######.#####',
+      '##.....####D####......##',
+      '##..b..D.......D...b..##',
+      '##..r..####m####...F..##',
+      '##..b..####.####X#######',
+      '###########.####.TZT####',
+      '###########R############',
+      '######...........#######',
+      '######.F..K....E.#######',
+      '######...........#######',
+      '########################',
+    ],
+  },
+  {
+    theme: 'castle',
+    boss: 'king',
+    goof: 'hat',
+    strength: 7,
+    rows: [
+      '########################',
+      '##..m...######...m....##',
+      '##P.S...D..s..D....b..##',
+      '##..m...######...m....##',
+      '####D#########.....f..##',
+      '####.#########D#########',
+      '##......m...........####',
+      '##..b...........b...D.F#',
+      '##......m...........####',
+      '####D#########D#########',
+      '##.....#######...m..b.##',
+      '##..r..X.TZT##......f.##',
+      '##..b..#######...m..b.##',
+      '################R#######',
+      '######..............####',
+      '######..F....K......E.##',
+      '######..............####',
+      '########################',
     ],
   },
 ];
@@ -79,6 +231,8 @@ export const WILD: Record<string, { id: DinoId; cost: number }> = {
   3: { id: 'deinonychus', cost: 5 },
   4: { id: 'babyGiganotosaurus', cost: 4 },
   5: { id: 'spinosaurus', cost: 6 },
+  6: { id: 'giganotosaurus', cost: 8 },
+  7: { id: 'tyrannosaurus', cost: 10 },
 };
 
 // Sausages never hurt you, but fighting them makes you tired.
@@ -87,11 +241,11 @@ export const ENERGY = {
   full: 100,
   // Used up by every hit
   hit: {
-    axe: 1, microraptor: 2, velociraptor: 2, deinonychus: 4, babyGiganotosaurus: 5, spinosaurus: 5, giganotosaurus: 7, tyrannosaurus: 7,
+    axe: 0.5, microraptor: 1, velociraptor: 1, deinonychus: 2, babyGiganotosaurus: 2.5, spinosaurus: 2.5, giganotosaurus: 3, tyrannosaurus: 3,
   },
-  food: { f: 30, F: 70 },
+  food: { f: 40, F: 100 },
   // Food grows again after this many seconds
-  growsAgain: 45,
+  growsAgain: 30,
 };
 
 export const AXE_DAMAGE = 10;

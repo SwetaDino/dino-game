@@ -3,7 +3,6 @@ import { playMusic } from '../music';
 import { Dino } from '../objects/Dino';
 import { DinoFigure } from '../objects/dinoRigs';
 import { FirstPersonAxe } from '../objects/FirstPersonAxe';
-import { prepareFigures } from '../objects/islandArt';
 import { rumble } from '../rumble';
 import { sounds } from '../sound';
 import { state, type DinoId } from '../state';
@@ -17,6 +16,7 @@ import { Maze, type Spot } from './Maze';
 import { quest, saveQuest } from './progress';
 import { DinoPov } from './DinoPov';
 import { damageOf, QuestHud } from './QuestHud';
+import { prepareBoss, prepareQuestArt } from './questArt';
 import { QuestView, ZOOM } from './QuestView';
 
 // Steps and radians per second
@@ -76,20 +76,23 @@ export class QuestScene extends Phaser.Scene {
     });
     this.told.clear();
     playMusic('jungle');
-    prepareFigures(this);
+    prepareQuestArt(this, this.level.theme);
+    prepareBoss(this, this.level.boss);
     this.maze = new Maze(this.level.rows);
-    this.view = new QuestView(this, this.maze, this.level.trails);
+    this.view = new QuestView(this, this.maze, this.level.theme, this.trails());
+    this.view.addPlants(this, this.level.theme);
     const [start] = this.maze.find('P');
     this.you = { x: start.x, y: start.y };
-    const [[from, to]] = this.level.trails;
-    this.heading = Math.atan2(to[1] - from[1], to[0] - from[0]);
+    // Look along the way
+    const ahead = this.maze.wayTo(start, this.maze.find('r')[0], true)?.[3] ?? start;
+    this.heading = Math.atan2(ahead.y - start.y, ahead.x - start.x);
 
     this.gates = this.maze.find('DRX').map((gate) => ({ ...gate, moving: false }));
-    this.items = this.maze.find('fFrTE').map((spot) => ({ ...spot, picture: this.add.image(0, 0, `item-${spot.letter}`).setOrigin(0.5, 0.85), backAt: 0, gone: spot.letter === 'E' }));
+    this.items = this.maze.find('fFrTES').map((spot) => ({ ...spot, picture: this.add.image(0, 0, `item-${spot.letter}`).setOrigin(0.5, 0.85), backAt: 0, gone: spot.letter === 'E' }));
     this.foes = this.maze.find('smbK').map((spot) => {
       const kind = spot.letter as FoeKind;
-      const figure = kind === 'K' ? this.level.boss : 'sausage';
-      return new Foe(this, kind, figure, spot, SAUSAGE_HP[kind] * this.level.strength);
+      const figure = kind === 'K' ? this.level.boss : `sausage-${this.level.theme}`;
+      return new Foe(this, kind, figure, spot, SAUSAGE_HP[kind] * this.level.strength, this.level.goof);
     });
     this.wild = this.maze.find(Object.keys(WILD).join('')).flatMap((spot) => {
       const { id, cost } = WILD[spot.letter];
@@ -114,7 +117,7 @@ export class QuestScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       state.slot = slotBefore;
     });
-    this.hud.say(t().quest.start);
+    this.hud.say(`${t().quest.level(level + 1)}: ${t().quest.places[level]}\n${t().quest.start}`);
     this.update(0, 0);
   }
 
@@ -132,7 +135,7 @@ export class QuestScene extends Phaser.Scene {
     this.pov?.update(step, walking);
     this.axe.update(step * (walking ? 2.6 : 1));
     this.moveGates(step);
-    this.view.look(this.you, this.heading);
+    this.view.look(this.you, this.heading, step);
     for (const foe of this.foes) foe.update(this.leaving ? 0 : step, this.you, this.maze, this.foes, this.view);
     this.showItems();
     this.showWild();
@@ -144,6 +147,22 @@ export class QuestScene extends Phaser.Scene {
       this.mapClock = 150;
       this.drawMap();
     }
+  }
+
+  // Sandy trails lead from the start to the bone and the boss, with side trails to the wild dinos
+  private trails(): Spot[][] {
+    const [start] = this.maze.find('P');
+    const [bone] = this.maze.find('r');
+    const [boss] = this.maze.find('K');
+    const ways = [[start, bone], [bone, boss], ...this.maze.find(Object.keys(WILD).join('')).map((dino) => [start, dino])];
+    return ways.map(([from, to]) => {
+      const way = this.maze.wayTo(from, to, true) ?? [];
+      // Rounder corners
+      return way.map(({ x, y }, i) => {
+        const [before, after] = [way[i - 1], way[i + 1]];
+        return before && after ? { x: (before.x + x * 2 + after.x) / 4, y: (before.y + y * 2 + after.y) / 4 } : { x, y };
+      });
+    });
   }
 
   // ---- Remote control
@@ -229,7 +248,7 @@ export class QuestScene extends Phaser.Scene {
   private walk(dx: number, dy: number): boolean {
     const blocked = this.foes.some((foe) => {
       const gap = foe.distanceTo(this.you);
-      return foe.inTheWay && gap < 0.95 && Math.hypot(foe.x - this.you.x - dx, foe.y - this.you.y - dy) < gap;
+      return foe.inTheWay && gap < 0.95 && Math.hypot(foe.x - this.you.x - dx, foe.y - this.you.y - dy) < gap && this.maze.sees(this.you, foe);
     });
     if (blocked) {
       this.sayOnce('way', t().quest.inTheWay);
@@ -261,7 +280,7 @@ export class QuestScene extends Phaser.Scene {
     for (const item of this.items) {
       if (item.gone && item.backAt > 0 && this.clock > item.backAt) Object.assign(item, { gone: false, backAt: 0 });
       if (item.gone) item.picture.setVisible(false);
-      else this.view.place(item.picture, item, item.letter === 'E' ? 3 : 2, 0.03 + Math.abs(Math.sin(this.clock * 2.5 + item.x)) * 0.07);
+      else this.view.place(item.picture, item, item.letter === 'E' ? 3 : 2, item.letter === 'S' ? 0 : 0.03 + Math.abs(Math.sin(this.clock * 2.5 + item.x)) * 0.07);
     }
   }
 
@@ -306,7 +325,11 @@ export class QuestScene extends Phaser.Scene {
   }
 
   private checkPlaces(): void {
-    for (const item of this.items) if (!item.gone && this.distanceTo(item) < 0.75) this.take(item);
+    for (const item of this.items) {
+      if (item.letter === 'S') {
+        if (this.distanceTo(item) < 1.6) this.sayOnce('sign', t().quest.signs[this.index]);
+      } else if (!item.gone && this.distanceTo(item) < 0.75) this.take(item);
+    }
     for (const dino of [...this.wild]) if (this.distanceTo(dino) < 1.4) this.meet(dino);
     const boss = this.foes.find((foe) => foe.isBoss);
     if (boss?.alive) {
@@ -314,7 +337,7 @@ export class QuestScene extends Phaser.Scene {
         this.bossSeen = true;
         playMusic('boss');
         sounds.boss();
-        this.hud.say(t().quest.bosses[this.level.boss]);
+        this.hud.say(t().quest.bosses[this.level.boss].hello);
       }
       const [egg] = this.maze.find('E');
       if (this.distanceTo(egg) < 1) this.sayOnce('egg', t().quest.eggGuarded);
@@ -474,7 +497,7 @@ export class QuestScene extends Phaser.Scene {
   private bossFalls(): void {
     playMusic('jungle');
     sounds.win();
-    this.hud.say(t().quest.bossBeaten);
+    this.hud.say(`${t().quest.bosses[this.level.boss].bye}\n${t().quest.bossBeaten}`);
     for (const item of this.items) if (item.letter === 'E') item.gone = false;
   }
 
@@ -534,8 +557,8 @@ export class QuestScene extends Phaser.Scene {
     const first = quest.done <= this.index;
     quest.done = Math.max(quest.done, this.index + 1);
     saveQuest();
-    this.time.delayedCall(2300, () => {
-      this.scene.start('questMap', {
+    this.time.delayedCall(1200, () => {
+      this.scene.start('rainbow', {
         finished: this.index,
         first,
         score: [this.beaten, this.foes.length, this.treasures, this.maze.find('T').length],
@@ -560,7 +583,7 @@ export class QuestScene extends Phaser.Scene {
     for (const spot of way?.slice(1, 5) ?? []) if (!next || this.maze.sees(this.you, spot)) next = spot;
     this.hud.point(next && this.distanceTo(goal!) > 1.2 ? Phaser.Math.Angle.Wrap(Math.atan2(next.y - this.you.y, next.x - this.you.x) - this.heading) : undefined);
     this.hud.drawMap(this.maze, this.you, this.heading, [
-      ...this.items.filter((item) => !item.gone).map((item) => ({ ...item, color: item.letter === 'r' ? COLORS.hp : COLORS.mustard })),
+      ...this.items.filter((item) => !item.gone).map((item) => ({ ...item, color: item.letter === 'r' ? COLORS.hp : item.letter === 'S' ? COLORS.bunLine : COLORS.mustard })),
       ...this.wild.map((dino) => ({ x: dino.x, y: dino.y, color: COLORS.battleTab })),
       ...this.foes.filter((foe) => foe.alive && foe.awake).map((foe) => ({ x: foe.x, y: foe.y, color: COLORS.sausage })),
     ]);

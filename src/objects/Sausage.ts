@@ -189,7 +189,7 @@ export class Sausage extends Phaser.GameObjects.Container {
     this.scene.tweens.add({ targets: this.figure, y: -16, duration: 110, yoyo: true, repeat: 4 });
     const text = this.scene.add
       .text(this.x + 90 * this.scale, this.y - 90 * this.scale, t().laugh, {
-        fontFamily: FONT, fontSize: '56px', color: '#b5278f', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8,
+        fontFamily: FONT, fontSize: '56px', color: '#e0488a', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8,
       })
       .setScale(Math.max(0.45, this.scale))
       .setDepth(8)

@@ -53,10 +53,16 @@ let frame: Phaser.GameObjects.Graphics | undefined;
 let backHandled = true;
 let lastScene: Phaser.Scene | undefined;
 let sceneSince = 0;
+// Holding OK opens the menu where a short press hits. Simple TV remotes have no menu key.
+let holding = 0;
+const HOLD_MS = 600;
 
 export function startRemote(theGame: Phaser.Game): void {
   game = theGame;
   window.addEventListener('keydown', onKey, { capture: true });
+  window.addEventListener('keyup', ({ code }) => {
+    if (KEYS[code] === 'ok') window.clearTimeout(holding);
+  }, { capture: true });
   // Real fingers and mice hide the frame again
   window.addEventListener('pointerdown', () => setUsingRemote(false), { capture: true });
   game.events.on(Phaser.Core.Events.POST_STEP, () => {
@@ -152,7 +158,13 @@ function moveFocus(scene: RemoteScene, key: Key): void {
 
 function press(scene: RemoteScene, selects: boolean): void {
   if (!selects) {
-    if (scene.remoteOk) scene.remoteOk();
+    if (scene.remoteOk) {
+      scene.remoteOk();
+      window.clearTimeout(holding);
+      holding = window.setTimeout(() => {
+        if (activeScene() === scene && !scene.menuOpen) scene.remoteMenu?.(true);
+      }, HOLD_MS);
+    }
     else scene.remoteMenu?.(true);
     return;
   }

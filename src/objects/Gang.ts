@@ -24,7 +24,7 @@ export class Gang {
       return { picture, stand: scene.add.container(0, 0, [picture]) };
     });
     const text = scene.add
-      .text(0, -205, t().laugh, { fontFamily: FONT, fontSize: '40px', color: '#b5278f', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8 })
+      .text(0, -205, t().laugh, { fontFamily: FONT, fontSize: '40px', color: '#e0488a', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8 })
       .setOrigin(0.5);
     this.laugh = scene.add.container(0, 0, [text]);
   }

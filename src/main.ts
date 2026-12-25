@@ -5,7 +5,10 @@ import { IslandScene } from './scenes/IslandScene';
 import { JungleScene } from './scenes/JungleScene';
 import { QuestMapScene } from './quest/QuestMapScene';
 import { QuestScene } from './quest/QuestScene';
+import { EndScene } from './quest/EndScene';
+import { RainbowScene } from './quest/RainbowScene';
 import { startRemote } from './remote';
+import { loadFont } from './loadFont';
 import { loadQuest } from './quest/progress';
 import { unlockSound } from './sound';
 import { load } from './state';
@@ -18,6 +21,8 @@ translatePage();
 window.addEventListener('pointerdown', unlockSound, { capture: true });
 window.addEventListener('pointerup', unlockSound, { capture: true });
 
+await loadFont();
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
@@ -26,7 +31,7 @@ const game = new Phaser.Game({
   backgroundColor: COLORS.paper,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // The first one starts by itself
-  scene: [IntroScene, IslandScene, BattleScene, JungleScene, QuestMapScene, QuestScene],
+  scene: [IntroScene, IslandScene, BattleScene, JungleScene, QuestMapScene, QuestScene, RainbowScene, EndScene],
 });
 
 startRemote(game);

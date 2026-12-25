@@ -172,40 +172,27 @@ export function fightDemo(scene: Phaser.Scene): Demo {
 
 export function tameDemo(scene: Phaser.Scene): Demo {
   drawFightView(scene, WIDTH / 2, false);
-  slotBox(scene, SAUSAGE_SLOT, sausagePicture(scene, 'angry').setScale(0.33));
-  const icon = scene.add.graphics({ x: -8, y: -14 }).setScale(0.23).setAngle(-31);
-  drawAxe(icon, 270, 22);
-  slotBox(scene, AXE_SLOT, icon);
-  const choose = frame(scene);
-  const hand = new HintHand(scene, 1300, 760);
   let wild: Dino | undefined;
 
   const round = (): void => {
     wild?.destroy();
-    choose(AXE_SLOT);
     const dino = new Dino(scene, -250, 860, 'microraptor').faceRight();
     dino.disableInteractive();
     wild = dino;
     dino.pose.walk = 1;
     scene.tweens.add({ targets: dino, x: 820, duration: 1500, onComplete: () => (dino.pose.walk = 0) });
-    scene.time.delayedCall(1500, () => hand.moveTo(SAUSAGE_SLOT.x, SAUSAGE_SLOT.y));
-    scene.time.delayedCall(2200, () => {
-      hand.tap();
-      choose(SAUSAGE_SLOT);
-    });
-    scene.time.delayedCall(2800, () => hand.moveTo(dino.x + 60, dino.y));
-    scene.time.delayedCall(3500, () => {
-      hand.tap();
+    // You come closer and it takes the sausages by itself
+    scene.time.delayedCall(2000, () => {
       for (let i = 0; i < 10; i++) {
-        const food = sausagePicture(scene, 'defeated').setPosition(SAUSAGE_SLOT.x, SAUSAGE_SLOT.y).setScale(0.3).setDepth(16);
+        const food = sausagePicture(scene, 'defeated').setPosition(WIDTH / 2 + 260, 1000).setScale(0.3).setDepth(16);
         scene.tweens.add({
           targets: food, x: dino.x + 130, y: dino.y - 90, angle: 360, scale: 0.12, delay: i * 90, duration: 480, onComplete: () => food.destroy(),
         });
       }
       scene.time.delayedCall(450, () => dino.chew(1000));
     });
-    scene.time.delayedCall(5200, () => dino.showHearts(7));
-    scene.time.delayedCall(8000, round);
+    scene.time.delayedCall(3700, () => dino.showHearts(7));
+    scene.time.delayedCall(6500, round);
   };
   round();
   return () => {};

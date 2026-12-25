@@ -245,7 +245,8 @@ export function drawEgg(g: G): void {
   marker(g, shape.points.map(({ x, y }): Point => [x, y]), 4, COLORS.ink);
 }
 
-export type Mood = 'angry' | 'laugh' | 'defeated';
+// 'tongue' and 'silly' are for teasing
+export type Mood = 'angry' | 'laugh' | 'defeated' | 'tongue' | 'silly';
 
 export function drawSausageFace(g: G, mood: Mood): void {
   const c = COLORS.sausage;
@@ -256,6 +257,28 @@ export function drawSausageFace(g: G, mood: Mood): void {
       marker(g, [[x + 11, -56], [x - 11, -34]], 8, c);
     }
     marker(g, curve([-18, 2], [-2, -16], [14, 2]), 8, c);
+    return;
+  }
+  if (mood === 'tongue') {
+    // One eye squeezed shut, the other wide open, tongue out
+    marker(g, [[-36, -46], [-16, -38], [-36, -30]], 8, c);
+    g.fillStyle(c).fillCircle(20, -40, 17).fillStyle(0xffffff).fillCircle(20, -40, 11).fillStyle(c).fillCircle(18, -38, 6);
+    marker(g, curve([6, -66], [20, -78], [36, -64]), 8, c);
+    marker(g, curve([-26, -12], [-2, 4], [22, -12]), 9, c);
+    marker(g, [[2, 2], [4, 26]], 28, c);
+    marker(g, [[2, 0], [4, 25]], 17, COLORS.hp);
+    marker(g, [[3, 4], [4, 20]], 4, c);
+    return;
+  }
+  if (mood === 'silly') {
+    // Cross-eyed with a crooked tongue
+    for (const [x, look] of [[-22, 6], [18, -6]]) {
+      g.fillStyle(c).fillCircle(x, -42, 19).fillStyle(0xffffff).fillCircle(x, -42, 13).fillStyle(c).fillCircle(x + look, -39, 6);
+    }
+    marker(g, curve([-28, -8], [-14, 6], [-2, -8], 8), 8, c);
+    marker(g, curve([-2, -8], [10, 6], [24, -8], 8), 8, c);
+    marker(g, curve([12, 0], [18, 20], [32, 22]), 25, c);
+    marker(g, curve([12, -1], [18, 18], [31, 21]), 14, COLORS.hp);
     return;
   }
   // Angry eyebrows

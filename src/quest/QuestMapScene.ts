@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
-import { curve, drawCrown, marker, type Point } from '../draw';
+import { curve, marker, type Point } from '../draw';
 import { playMusic } from '../music';
-import { bakeTree, prepareFigures } from '../objects/islandArt';
+import { bakeTree } from '../objects/islandArt';
 import { sounds } from '../sound';
 import { t } from '../texts';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
@@ -9,12 +9,16 @@ import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
 import { LEVELS } from './level';
 import { quest } from './progress';
+import { prepareBossPicture, preparePlant } from './questArt';
 
-const PLACES: Point[] = [[330, 790], [790, 560], [1190, 800], [1590, 520]];
-const PICTURES = ['knight-angry', 'frenchdog-angry', undefined, 'sausage-laugh'];
-const TREES: Point[] = [[180, 520], [420, 440], [560, 830], [980, 380], [1010, 890], [1400, 650], [1420, 900], [1760, 800], [1290, 420], [620, 370], [1780, 370]];
+const PLACES: Point[] = [[230, 810], [440, 500], [690, 790], [900, 480], [1130, 800], [1330, 470], [1560, 790], [1690, 460]];
+const SIZE = 0.82;
+const TREES: [number, number, string][] = [
+  [330, 660, 'tree'], [560, 930, 'plant-picnic'], [580, 420, 'plant-picnic'], [820, 930, 'plant-beach'], [560, 640, 'plant-beach'], [780, 620, 'plant-desert'],
+  [1010, 640, 'plant-desert'], [1000, 930, 'plant-ice'], [1260, 940, 'plant-ice'], [1200, 610, 'plant-volcano'], [1450, 620, 'plant-volcano'], [1420, 930, 'plant-disco'], [1760, 720, 'plant-disco'], [110, 620, 'tree'],
+];
 
-interface Result { finished?: number; first?: boolean; score?: [number, number, number, number] }
+export interface Result { finished?: number; first?: boolean; score?: [number, number, number, number] }
 
 // Between the levels you see the whole jungle and how the way goes on
 export class QuestMapScene extends Phaser.Scene {
@@ -27,13 +31,16 @@ export class QuestMapScene extends Phaser.Scene {
 
   create({ finished, first, score }: Result): void {
     playMusic('intro');
-    prepareFigures(this);
     bakeTree(this);
+    for (const { theme, boss } of LEVELS) {
+      preparePlant(this, theme);
+      prepareBossPicture(this, boss);
+    }
     const g = this.add.graphics();
     g.fillStyle(0x8fd0ea).fillRect(0, 0, WIDTH, HEIGHT);
     g.fillStyle(0xf6e6b8).fillEllipse(960, 670, 1860, 790);
     g.fillStyle(0xb9dca4).fillEllipse(960, 665, 1770, 715);
-    for (const [x, y] of TREES) this.add.image(x, y, 'tree').setScale(0.42).setDepth(y / 1000);
+    for (const [x, y, key] of TREES) this.add.image(x, y, key).setScale(key === 'tree' ? 0.4 : 0.2).setDepth(y / 1000);
 
     addMuteButton(this);
     addHomeButton(this, 'intro');
@@ -47,7 +54,7 @@ export class QuestMapScene extends Phaser.Scene {
     }
     this.buttons = PLACES.map((at, i) => this.addPlace(at, i));
     const next = this.buttons[this.current];
-    this.tweens.add({ targets: next, scale: 1.09, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.tweens.add({ targets: next, scale: SIZE * 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.cameras.main.fadeIn(280, 255, 255, 255);
   }
 
@@ -66,8 +73,8 @@ export class QuestMapScene extends Phaser.Scene {
 
   private drawWay(i: number, growing: boolean): void {
     const [a, b] = [PLACES[i], PLACES[i + 1]];
-    const bend: Point = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 60];
-    curve(a, bend, b, 18).slice(3, -3).forEach(([x, y], n) => {
+    const bend: Point = [(a[0] + b[0]) / 2 + (i % 2 ? 70 : -70), (a[1] + b[1]) / 2];
+    curve(a, bend, b, 18).slice(4, -4).forEach(([x, y], n) => {
       const step = this.add.graphics({ x, y }).setDepth(0.1);
       step.fillStyle(COLORS.bunLine).fillEllipse(0, 0, 40, 26).fillStyle(0xf3e3b6).fillEllipse(0, 0, 30, 18);
       if (!growing) return;
@@ -78,33 +85,26 @@ export class QuestMapScene extends Phaser.Scene {
 
   private addPlace([x, y]: Point, i: number): Phaser.GameObjects.Container {
     const open = i <= quest.done;
-    const playable = i < LEVELS.length;
     const box = this.add.graphics();
     box.fillStyle(COLORS.ink).fillCircle(0, 0, 112).fillStyle(open ? 0xffffff : 0xd7dbe0).fillCircle(0, 0, 103);
     const parts: Phaser.GameObjects.GameObject[] = [box];
-    const picture = PICTURES[i];
-    if (picture) parts.push(this.add.image(0, 4, picture).setScale(0.4).setAlpha(open ? 1 : 0.45));
-    else parts.push(this.text(0, 0, '?', 130));
-    if (i === 3) {
-      const crown = this.add.graphics({ x: 0, y: -70 }).setScale(0.6);
-      drawCrown(crown);
-      parts.push(crown);
-    }
+    parts.push(this.add.image(0, 4, `${LEVELS[i].boss}-angry`).setScale(0.4).setAlpha(open ? 1 : 0.4));
     if (i < quest.done) {
       const tick = this.add.graphics({ x: 80, y: -75 });
       tick.fillStyle(COLORS.ink).fillCircle(0, 0, 38).fillStyle(COLORS.grass).fillCircle(0, 0, 32);
       marker(tick, [[-14, 1], [-3, 13], [16, -12]], 10, 0xffffff);
       parts.push(tick);
     }
-    parts.push(this.text(0, 148, t().quest.places[i], 44));
+    parts.push(this.text(0, 150, `${i + 1}. ${t().quest.places[i]}`, 42));
     return this.add
       .container(x, y, parts)
+      .setScale(SIZE)
       .setDepth(5)
       .setSize(230, 230)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
-        if (open && playable) this.scene.start('quest', { level: i });
-        else this.message.setText(open ? t().quest.soon : t().quest.notYet);
+        if (open) this.scene.start('quest', { level: i });
+        else this.message.setText(t().quest.notYet);
       });
   }
 

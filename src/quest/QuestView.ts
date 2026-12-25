@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
 import { HEIGHT, WIDTH } from '../theme';
 import type { Hit, Maze, Spot } from './Maze';
-import { prepareWalls, stripName, WALL_HEIGHT, WALL_KEY } from './wallArt';
+import type { Theme } from './level';
+import { plantOf, smallPlantsOf } from './questArt';
+import { LOOKS, prepareWalls, stripName, wallHeight } from './wallArt';
 
 // The world is drawn like in the first 3D games: one upright strip of wall for every few pixels,
 // and flat pictures in between. Close things lie on top of distant ones.
@@ -16,7 +18,7 @@ const FARTHEST = 13;
 
 const layer = (distance: number): number => 0.5 + 8 / (1 + distance);
 
-type Thing = Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.Visible & Phaser.GameObjects.Components.Depth;
+type Thing = Phaser.GameObjects.Components.AlphaSingle & Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.Visible & Phaser.GameObjects.Components.Depth;
 
 export interface Place { x: number; y: number; size: number; distance: number }
 
@@ -26,31 +28,69 @@ export class QuestView {
   private readonly trail: Phaser.GameObjects.Graphics;
   private readonly sky: { thing: Phaser.GameObjects.Graphics; angle: number }[] = [];
   private readonly trailSpots: Spot[] = [];
+  private readonly plants: { image: Phaser.GameObjects.Image; spot: Spot; scale: number; farthest: number }[] = [];
+  private readonly flakes: { flake: Phaser.GameObjects.Arc; speed: number }[] = [];
+  private heading = 0;
   private from: Spot = { x: 0, y: 0 };
   private cos = 1;
   private sin = 0;
 
-  constructor(scene: Phaser.Scene, private readonly maze: Maze, trails: [number, number][][]) {
-    prepareWalls(scene);
+  constructor(scene: Phaser.Scene, private readonly maze: Maze, private readonly theme: Theme, trails: Spot[][]) {
+    const walls = prepareWalls(scene, theme);
+    const { sky, ground, sun, air } = LOOKS[theme];
     const back = scene.add.graphics();
-    back.fillGradientStyle(0xbfe3f5, 0xbfe3f5, 0xeaf7fb, 0xeaf7fb).fillRect(0, 0, WIDTH, HORIZON);
-    back.fillGradientStyle(0xb9dca4, 0xb9dca4, 0xd9efc9, 0xd9efc9).fillRect(0, HORIZON, WIDTH, HEIGHT - HORIZON);
-    this.addSky(scene);
+    back.fillGradientStyle(sky[0], sky[0], sky[1], sky[1]).fillRect(0, 0, WIDTH, HORIZON);
+    back.fillGradientStyle(ground[0], ground[0], ground[1], ground[1]).fillRect(0, HORIZON, WIDTH, HEIGHT - HORIZON);
+    this.addSky(scene, sun);
+    for (let i = 0; air && i < 26; i++) {
+      const flake = scene.add.circle(Math.random() * WIDTH, Math.random() * HEIGHT, air.size * (0.6 + Math.random() * 0.8), air.colors[i % air.colors.length], 0.85);
+      this.flakes.push({ flake: flake.setDepth(8.8), speed: air.fall * (0.6 + Math.random() * 0.8) });
+    }
     this.trail = scene.add.graphics().setDepth(0.2);
     for (const corners of trails) {
       for (let i = 1; i < corners.length; i++) {
-        const [[x0, y0], [x1, y1]] = [corners[i - 1], corners[i]];
+        const [{ x: x0, y: y0 }, { x: x1, y: y1 }] = [corners[i - 1], corners[i]];
         const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.3);
         for (let s = 0; s < steps; s++) this.trailSpots.push({ x: x0 + ((x1 - x0) * s) / steps, y: y0 + ((y1 - y0) * s) / steps });
       }
     }
     this.strips = [0, 1].map(() =>
-      Array.from({ length: COLUMNS }, (_, i) => scene.add.image(i * STRIP_WIDTH, 0, WALL_KEY, 0).setOrigin(0, 1).setVisible(false)),
+      Array.from({ length: COLUMNS }, (_, i) => scene.add.image(i * STRIP_WIDTH, 0, walls, 0).setOrigin(0, 1).setVisible(false)),
     );
   }
 
+  // Trees like on the island grow behind the hedge, grass and flowers beside the trail
+  addPlants(scene: Phaser.Scene, theme: Theme): void {
+    const random = new Phaser.Math.RandomDataGenerator([theme]);
+    const add = (key: string, spot: Spot, scale: number, farthest: number): void => {
+      this.plants.push({ image: scene.add.image(0, 0, key).setOrigin(0.5, 0.95).setFlipX(random.frac() < 0.5), spot, scale, farthest });
+    };
+    const tree = plantOf(theme);
+    const small = smallPlantsOf(theme);
+    for (let y = 0; y < this.maze.height; y++) {
+      for (let x = 0; x < this.maze.width; x++) {
+        const cell = this.maze.at(x, y);
+        if (cell === '#') {
+          const atTheWay = [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => this.maze.at(x + dx, y + dy) !== '#'));
+          if (!tree || (!atTheWay && random.frac() < 0.5)) continue;
+          // Not next to a gate, it would hide it
+          const gate = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => 'DRX'.includes(this.maze.at(x + dx, y + dy)));
+          add(tree, { x: x + 0.5 + random.realInRange(-0.12, 0.12), y: y + 0.5 + random.realInRange(-0.12, 0.12) }, random.realInRange(gate ? 1.5 : 1.7, gate ? 1.65 : 2.35), 12);
+        } else if (small.length > 0 && cell === '.') {
+          for (let i = 0; i < 2; i++) add(random.pick(small), { x: x + random.frac(), y: y + random.frac() }, random.realInRange(1.1, 1.7), 7);
+        }
+      }
+    }
+  }
+
   // Draws the ground and the thicket as seen from this place
-  look(from: Spot, heading: number): void {
+  look(from: Spot, heading: number, delta: number): void {
+    const drift = Phaser.Math.Angle.Wrap(this.heading - heading) * ZOOM * 0.8;
+    this.heading = heading;
+    for (const { flake, speed } of this.flakes) {
+      const moved = flake.y + (speed * delta) / 1000;
+      flake.setPosition(Phaser.Math.Wrap(flake.x + drift + Math.sin(moved / 60), 0, WIDTH), Phaser.Math.Wrap(moved, -20, HEIGHT + 20));
+    }
     this.from = from;
     this.cos = Math.cos(heading);
     this.sin = Math.sin(heading);
@@ -60,6 +100,11 @@ export class QuestView {
       if (thing.visible) thing.x = WIDTH / 2 + Math.tan(turn) * ZOOM;
     }
     this.drawTrail();
+    for (const { image, spot, scale, farthest } of this.plants) {
+      const place = this.find(spot);
+      image.setVisible(place !== undefined && place.distance < farthest);
+      if (place && image.visible) image.setPosition(place.x, place.y).setScale((scale * place.size) / ZOOM).setDepth(layer(place.distance));
+    }
     for (let i = 0; i < COLUMNS; i++) {
       const side = ((i + 0.5) * STRIP_WIDTH - WIDTH / 2) / ZOOM;
       const found = this.maze.look(from, this.cos - this.sin * side, this.sin + this.cos * side, this.hits);
@@ -74,7 +119,7 @@ export class QuestView {
           .setFrame(stripName(cell, along))
           .setY(HORIZON + EYE * size)
           // An opening gate sinks into the ground
-          .setScale(STRIP_WIDTH, (WALL_HEIGHT[cell] * size * (1 - open)) / 252)
+          .setDisplaySize(STRIP_WIDTH, Math.max(0.01, wallHeight(cell, this.theme) * size * (1 - open)))
           .setTint((light << 16) | (light << 8) | light)
           .setDepth(layer(distance));
       }
@@ -95,7 +140,12 @@ export class QuestView {
   // `scale` is the scale of the thing at a distance of one step, `lift` its height above the ground
   place(thing: Thing, spot: Spot, scale: number, lift = 0): Place | undefined {
     const place = this.find(spot);
-    thing.setVisible(place !== undefined);
+    // The hedge is low, so what stands in another clearing has to be hidden
+    if (this.theme !== 'castle') {
+      const seen = place !== undefined && this.maze.sees(this.from, spot);
+      thing.setAlpha(Phaser.Math.Clamp(thing.alpha + (seen ? 0.12 : -0.12), 0, 1));
+    }
+    thing.setVisible(place !== undefined && thing.alpha > 0);
     if (place) thing.setPosition(place.x, place.y - lift * place.size).setScale((scale * place.size) / ZOOM).setDepth(layer(place.distance));
     return place;
   }
@@ -106,7 +156,7 @@ export class QuestView {
       const place = this.find(spot);
       return place && place.distance < 9 ? [place] : [];
     });
-    for (const [radius, color] of [[0.34, 0xdcc48e], [0.29, 0xf3e3b6]]) {
+    for (const [radius, color] of [[0.34, LOOKS[this.theme].trail[0]], [0.29, LOOKS[this.theme].trail[1]]]) {
       this.trail.fillStyle(color);
       for (const { x, distance, size } of spots) {
         const near = Math.max(NEAREST, distance - radius);
@@ -116,8 +166,8 @@ export class QuestView {
     }
   }
 
-  private addSky(scene: Phaser.Scene): void {
-    const sun = scene.add.graphics({ y: 130 }).fillStyle(0xf7c81e).fillCircle(0, 0, 78);
+  private addSky(scene: Phaser.Scene, color: number): void {
+    const sun = scene.add.graphics({ y: 130 }).fillStyle(color).fillCircle(0, 0, 78);
     this.sky.push({ thing: sun, angle: 0.5 });
     for (let i = 0; i < 9; i++) {
       const cloud = scene.add.graphics({ y: 90 + ((i * 67) % 170) }).setScale(0.8 + (i % 3) * 0.25).fillStyle(0xffffff, 0.95);

@@ -18,6 +18,8 @@ export class QuestHud {
   private readonly count: Phaser.GameObjects.Text;
   private readonly bone: Phaser.GameObjects.Image;
   private readonly message: Phaser.GameObjects.Text;
+  // Below the faces, so nobody's jokes and grimaces are covered
+  private readonly plate: Phaser.GameObjects.Graphics;
   private readonly map: Phaser.GameObjects.Graphics;
   private readonly arrow: Phaser.GameObjects.Graphics;
   private readonly power: Phaser.GameObjects.Container;
@@ -35,7 +37,9 @@ export class QuestHud {
     scene.add.image(75, 170, 'sausage-defeated').setScale(0.22).setDepth(20);
     this.count = this.text(130, 165, 56).setOrigin(0, 0.5);
     this.bone = scene.add.image(330, 165, 'item-r').setScale(0.8).setDepth(20).setVisible(false);
-    this.message = this.text(WIDTH / 2, 250, 54).setOrigin(0.5).setAlign('center').setWordWrapWidth(1100);
+    this.message = this.text(WIDTH / 2, 790, 46).setOrigin(0.5, 1).setAlign('center').setWordWrapWidth(1240);
+    this.message.setDepth(22);
+    this.plate = scene.add.graphics().setDepth(21);
     this.map = scene.add.graphics({ x: WIDTH - 35 - 24 * CELL, y: 165 }).setDepth(20);
     this.arrow = scene.add.graphics({ x: WIDTH / 2, y: 110 }).setDepth(20);
     this.arrow.fillStyle(COLORS.ink).fillTriangle(-34, -46, -34, 46, 54, 0);
@@ -110,9 +114,13 @@ export class QuestHud {
   }
 
   say(text: string): void {
-    this.scene.tweens.killTweensOf(this.message);
+    this.scene.tweens.killTweensOf([this.message, this.plate]);
     this.message.setText(text).setAlpha(1);
-    this.scene.tweens.add({ targets: this.message, alpha: 0, delay: 2800, duration: 600 });
+    const { x, y, width, height } = this.message.getBounds();
+    this.plate.clear().setAlpha(1);
+    this.plate.fillStyle(0xffffff, 0.9).fillRoundedRect(x - 34, y - 14, width + 68, height + 28, 34);
+    this.plate.lineStyle(6, COLORS.ink).strokeRoundedRect(x - 34, y - 14, width + 68, height + 28, 34);
+    this.scene.tweens.add({ targets: [this.message, this.plate], alpha: 0, delay: Math.max(2800, text.length * 55), duration: 600 });
   }
 
   refresh(energy: number, charge: number, hasBone: boolean): void {
