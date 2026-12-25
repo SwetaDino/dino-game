@@ -317,11 +317,22 @@ export const smallPlantsOf = (theme: Theme): string[] => SMALL[theme];
 
 // What you have to find in each place, drawn about 120 wide
 const THINGS_TO_FIND: Record<Theme, (g: G) => void> = {
+  // A cream-colored bone with a red bow, like a present for a dog
   jungle: (g) => {
-    for (const [grow, color] of [[0, COLORS.ink], [-7, COLORS.hp]]) {
-      marker(g, [[-34, 24], [34, -24]], 30 + grow * 2, color);
-      for (const [x, y] of [[-48, 14], [-32, 40], [48, -14], [32, -40]]) g.fillStyle(color).fillCircle(x, y, 22 + grow);
-    }
+    const bone = (grow: number, color: number): void => {
+      g.fillStyle(color).fillRect(-42, -13 - grow, 84, 26 + grow * 2);
+      for (const x of [-48, 48]) for (const y of [-15, 15]) g.fillCircle(x, y, 18 + grow);
+    };
+    g.save();
+    g.rotateCanvas(-0.42);
+    bone(6, COLORS.ink);
+    bone(0, 0xfff6dc);
+    marker(g, [[-46, 24], [-30, 9], [30, 9], [46, 24]], 5, 0xe6d3a3);
+    g.fillStyle(0xffffff).fillEllipse(-50, -19, 14, 9).fillEllipse(47, -19, 14, 9);
+    g.fillStyle(COLORS.ink).fillTriangle(4, 0, -36, -33, -36, 25).fillTriangle(-4, 0, 36, -33, 36, 25).fillCircle(0, -3, 15);
+    g.fillStyle(COLORS.hp).fillTriangle(-3, -3, -29, -22, -29, 14).fillTriangle(3, -3, 29, -22, 29, 14);
+    g.fillStyle(COLORS.hpSoft).fillCircle(0, -3, 9);
+    g.restore();
   },
   picnic: (g) => {
     g.fillStyle(COLORS.ink).fillTriangle(-70, 12, 66, -52, 66, 12).fillRoundedRect(-70, 6, 136, 48, 6);

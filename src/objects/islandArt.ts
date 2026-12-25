@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import {
-  curve, drawBananaPeel, drawBerries, drawBone, drawBush, drawChest, drawEgg, drawGlasses, drawKnightBody, drawMeal, drawSausageBody, drawSausageFace, marker, type G,
+  curve, drawBerries, drawBush, drawChest, drawEgg, drawGlasses, drawKnightBody, drawMeal, drawSausageBody, drawSausageFace, marker, type G,
 } from '../draw';
 import { isLand, MAP, PATH, shore, treePlaces } from '../islandMap';
 import { COLORS } from '../theme';
@@ -44,11 +44,10 @@ export function prepareFigures(scene: Phaser.Scene): void {
     g.commandBuffer.push(...face.commandBuffer);
     face.destroy();
   });
-  for (const [key, draw] of Object.entries({ f: drawBerries, F: drawMeal, r: drawBone, T: drawChest, E: drawEgg })) {
+  for (const [key, draw] of Object.entries({ f: drawBerries, F: drawMeal, T: drawChest, E: drawEgg })) {
     bake(scene, `item-${key}`, 180, 180, 1, draw);
   }
   bake(scene, 'bush', 300, 240, 1, drawBush);
-  bake(scene, 'banana', 420, 130, 1, drawBananaPeel);
   bake(scene, 'star', 60, 60, 1, (g) => {
     for (const [size, color] of [[28, COLORS.bunLine], [20, COLORS.mustard]]) {
       const points = Array.from({ length: 10 }, (_, i) => new Phaser.Math.Vector2(0, i % 2 ? -size * 0.48 : -size).rotate((i * Math.PI) / 5));

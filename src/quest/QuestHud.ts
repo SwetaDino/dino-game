@@ -173,6 +173,13 @@ export class QuestHud {
     }
   }
 
+  // Nothing lies over the super power
+  hush(): void {
+    this.scene.tweens.killTweensOf([this.message, this.plate]);
+    this.message.setAlpha(0);
+    this.plate.setAlpha(0);
+  }
+
   explainThings(): void {
     if (this.found < THINGS) this.say(t().quest.whereToLook);
   }

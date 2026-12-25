@@ -8,7 +8,7 @@ import type { Place, QuestView } from './QuestView';
 
 const SPEED = 1.35;
 const LAUGH_EVERY_MS = 3200;
-// How often a sausage that was hit runs off and slips on a banana peel
+// How often a sausage that was hit runs off and trips over its own feet
 const SLIP_CHANCE = 0.22;
 
 export type FoeKind = 's' | 'm' | 'b' | 'K';
@@ -34,7 +34,6 @@ export class Foe {
   private readonly stand: Phaser.GameObjects.Container;
   private readonly picture: Phaser.GameObjects.Image;
   private readonly bush: Phaser.GameObjects.Image;
-  private readonly banana: Phaser.GameObjects.Image;
   // The health bar with the HP as a number above it
   private readonly bar: Phaser.GameObjects.Container;
   private readonly barFill: Phaser.GameObjects.Graphics;
@@ -64,13 +63,12 @@ export class Foe {
     spot: Spot,
     readonly maxHp: number,
     private readonly goof: Level['goof'] = 'slip',
-    // Picture of the thing it has stolen. It runs away with it until it slips.
+    // Picture of the thing it has stolen. It runs away with it until it trips.
     readonly loot?: string,
   ) {
     this.x = spot.x;
     this.y = spot.y;
     this.hp = maxHp;
-    this.banana = scene.add.image(0, 0, 'banana').setVisible(false);
     this.picture = scene.add.image(0, 0, this.look('angry')).setOrigin(0.5, 0.96);
     this.bush = scene.add.image(0, 0, 'bush').setOrigin(0.5, 0.9);
     this.barFill = scene.add.graphics();
@@ -81,10 +79,10 @@ export class Foe {
     this.shoutText = scene.add
       .text(0, -510, '', { fontFamily: FONT, fontSize: '64px', color: '#e0488a', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 10 })
       .setOrigin(0.5);
-    this.stand = scene.add.container(0, 0, [this.banana, this.picture, this.bush, this.bar, this.shoutText]);
+    this.stand = scene.add.container(0, 0, [this.picture, this.bush, this.bar, this.shoutText]);
     if (loot) {
       this.lootPicture = scene.add.image(125, -215, loot).setScale(0.8).setVisible(false);
-      this.stand.addAt(this.lootPicture, 2);
+      this.stand.addAt(this.lootPicture, 1);
     }
     // Only the bush with two eyes can be seen at first. Bosses do not hide.
     this.picture.setVisible(this.isBoss);
@@ -170,7 +168,6 @@ export class Foe {
       return false;
     }
     this.scene.tweens.killTweensOf(this.picture);
-    this.banana.setVisible(false);
     this.lootPicture?.setVisible(false);
     this.hat?.picture.destroy();
     this.hat = undefined;
@@ -323,7 +320,6 @@ export class Foe {
   private slip(): void {
     this.mode = 'lying';
     this.modeLeft = 1700;
-    this.banana.setVisible(true);
     this.picture.setTexture(this.look('defeated')).setX(0);
     this.scene.tweens.add({ targets: this.picture, angle: { from: 0, to: 450 }, y: { from: -160, to: -50 }, duration: 420, ease: 'Quad.In' });
     this.shout(t().quest.slip, 1300);
@@ -333,7 +329,6 @@ export class Foe {
   private standUp(): void {
     this.scene.tweens.killTweensOf(this.picture);
     this.picture.setAngle(0);
-    this.banana.setVisible(false);
     this.mode = 'coming';
     this.modeLeft = LAUGH_EVERY_MS;
   }

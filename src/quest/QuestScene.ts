@@ -160,7 +160,7 @@ export class QuestScene extends Phaser.Scene {
     });
     this.hud.say(`${t().quest.level(level + 1)}: ${t().quest.places[level]}\n${t().quest.start(t().quest.things[level][0])}`);
     // And right after that, where to look
-    this.time.delayedCall(4500, () => this.hud.explainThings());
+    this.time.delayedCall(4500, () => !this.showing && this.hud.explainThings());
     this.update(0, 0);
   }
 
@@ -646,6 +646,7 @@ export class QuestScene extends Phaser.Scene {
     this.charge = 0;
     if (quest.weapon !== 'axe') {
       this.showing = true;
+      this.hud.hush();
       this.steering = undefined;
       playSuperShow({
         scene: this,

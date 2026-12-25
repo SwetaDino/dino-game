@@ -157,12 +157,6 @@ export function drawBush(g: G): void {
   }
 }
 
-export function drawBananaPeel(g: G): void {
-  const flaps = [curve([0, -34], [-90, -40], [-140, 26]), curve([0, -34], [90, -40], [140, 26]), curve([0, -34], [-30, 0], [-34, 34]), curve([0, -34], [44, 0], [48, 32])];
-  for (const [width, color] of [[36, COLORS.bunLine], [22, COLORS.mustard]]) for (const flap of flaps) marker(g, flap, width, color);
-  marker(g, [[0, -34], [6, -48]], 16, COLORS.bunLine);
-}
-
 // Drawn on top of the face
 export function drawMoustache(g: G): void {
   for (const side of [-1, 1]) marker(g, curve([-2, -22], [side * 30 - 2, -4], [side * 52 - 2, -36]), 11, COLORS.ink);
@@ -187,13 +181,6 @@ export function drawMeal(g: G): void {
   g.fillStyle(COLORS.bunLine).fillEllipse(-14, -10, 116, 100);
   g.fillStyle(0xd98b4a).fillEllipse(-14, -10, 98, 82);
   g.fillStyle(0xf3c08c).fillEllipse(-34, -28, 34, 20);
-}
-
-export function drawBone(g: G): void {
-  for (const [width, color] of [[38, COLORS.ink], [24, COLORS.hp]]) {
-    marker(g, [[-46, 0], [46, 0]], width, color);
-    for (const [x, y] of [[-54, -15], [-54, 15], [54, -15], [54, 15]]) g.fillStyle(color).fillCircle(x, y, width / 2 + 3);
-  }
 }
 
 export function drawChest(g: G): void {

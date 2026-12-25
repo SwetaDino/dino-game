@@ -112,7 +112,7 @@ const de = {
     score: (beaten: number, all: number, found: number, hidden: number) => `Würstchen: ${beaten} von ${all}     Schätze: ${found} von ${hidden}`,
     // What you look for in each level, and one of them
     things: [
-      ['drei rote Knochen', 'Ein roter Knochen'], ['drei Stück Käse', 'Käse'], ['drei Muscheln', 'Eine Muschel'], ['drei Goldmünzen', 'Eine Goldmünze'],
+      ['drei Knochen mit Schleife', 'Ein Knochen mit Schleife'], ['drei Stück Käse', 'Käse'], ['drei Muscheln', 'Eine Muschel'], ['drei Goldmünzen', 'Eine Goldmünze'],
       ['drei Eis am Stiel', 'Ein Eis'], ['drei Eimer Wasser', 'Ein Eimer Wasser'], ['drei Schallplatten', 'Eine Schallplatte'], ['drei goldene Schlüssel', 'Ein Schlüssel'],
     ],
     start: (things: string) => `Finde ${things}! Damit geht das rote Tor auf.`,
@@ -143,7 +143,7 @@ const de = {
     yum: 'Mampf! Energie!',
     pawHits: ['ZACK!', 'PATSCH!', 'KRATZ!', 'BATZ!'],
     boo: 'BUH!',
-    slip: 'Hoppla! Banane!',
+    slip: 'Hoppla! Meine Füße!',
     givesUp: ['Ich geb auf!', 'Na gut, geh durch!', 'Mir ist schwindelig!', 'Ich muss nach Hause!', 'Du hast gewonnen!'],
     burp: 'RÜÜÜLPS! Oh, Entschuldigung!',
     hatLost: 'Mein Hut!!!',
@@ -268,7 +268,7 @@ const ru: typeof de = {
     levelDone: 'Готово! Дорога открыта дальше!',
     score: (beaten, all, found, hidden) => `Сосиски: ${beaten} из ${all}     Клады: ${found} из ${hidden}`,
     things: [
-      ['три красные косточки', 'Красная косточка'], ['три куска сыра', 'Сыр'], ['три ракушки', 'Ракушка'], ['три золотые монеты', 'Золотая монета'],
+      ['три косточки с бантиком', 'Косточка с бантиком'], ['три куска сыра', 'Сыр'], ['три ракушки', 'Ракушка'], ['три золотые монеты', 'Золотая монета'],
       ['три эскимо', 'Эскимо'], ['три ведра воды', 'Ведро воды'], ['три пластинки', 'Пластинка'], ['три золотых ключа', 'Золотой ключ'],
     ],
     start: (things) => `Найди ${things}! Тогда откроются красные ворота.`,
@@ -299,7 +299,7 @@ const ru: typeof de = {
     yum: 'Ням-ням! Энергия!',
     pawHits: ['ЦАП!', 'БАЦ!', 'ШЛЁП!', 'ЦАРАП!'],
     boo: 'БУ!',
-    slip: 'Ой! Банан!',
+    slip: 'Ой! Мои ноги!',
     givesUp: ['Сдаюсь!', 'Ладно, проходи!', 'Голова кружится!', 'Мне пора домой!', 'Твоя взяла!'],
     burp: 'БЭЭЭРП! Ой, извините!',
     hatLost: 'Моя шапка!!!',
