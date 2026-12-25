@@ -3,6 +3,8 @@ import { DINOS, type DinoInfo } from '../config';
 import { drawHeart } from '../draw';
 import { groundAt } from '../scenes/FieldScene';
 import { sounds } from '../sound';
+import type { Theme } from '../quest/level';
+import { quest } from '../quest/progress';
 import type { DinoId } from '../state';
 import { DinoFigure } from './dinoRigs';
 
@@ -10,7 +12,7 @@ const FEET = 134;
 
 // Small picture of a dino, for buttons
 export function dinoIcon(scene: Phaser.Scene, id: DinoId): Phaser.GameObjects.Container {
-  return new DinoFigure(scene, id).setScale(0.3);
+  return new DinoFigure(scene, id).wear(quest.wearing[id]).setScale(0.3);
 }
 
 export class Dino extends Phaser.GameObjects.Container {
@@ -27,10 +29,10 @@ export class Dino extends Phaser.GameObjects.Container {
   private nextBlink = 2;
   private readonly idleTimer: Phaser.Time.TimerEvent;
 
-  constructor(scene: Phaser.Scene, x: number, groundY: number, id: DinoId) {
+  constructor(scene: Phaser.Scene, x: number, groundY: number, readonly id: DinoId) {
     super(scene, x, groundY);
     this.info = DINOS[id];
-    this.figure = new DinoFigure(scene, id);
+    this.figure = new DinoFigure(scene, id).wear(quest.wearing[id]);
     this.y = groundY - FEET * this.figure.size;
     this.home = { x: this.x, y: this.y };
     this.add(this.figure);
@@ -44,6 +46,10 @@ export class Dino extends Phaser.GameObjects.Container {
   // Height of the top of its head above the ground
   get tallness(): number {
     return 284 * this.figure.size;
+  }
+
+  putOn(hat: Theme): void {
+    this.figure.wear(hat);
   }
 
   faceRight(): this {

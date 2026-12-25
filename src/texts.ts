@@ -1,5 +1,6 @@
 import { BOSS, DINOS, ISLAND } from './config';
 import { usingRemote, usingWii } from './inputMode';
+import type { Theme } from './quest/level';
 import type { DinoId } from './state';
 
 // Everything the game says, in every language
@@ -104,6 +105,27 @@ const de = {
   backToAdventure: 'Zurück zum Abenteuer',
   quest: {
     mapTitle: 'Weltkarte',
+    hatsTitle: 'Hüte',
+    hatsHint: 'Was ziehen wir heute an?',
+    hatLocked: (place: string) => `Den Hut hat noch der Boss! Er wohnt hier: ${place}`,
+    hatWon: (hat: string) => `Neuer Hut: ${hat}!`,
+    hats: {
+      none: ['Ohne Hut', 'So ein leichter Kopf!'],
+      jungle: ['Tarzan-Frisur', 'Wer ist hier der Wildeste? Ich!'],
+      picnic: ['Baskenmütze', 'Oh là là! Jetzt bin ich Monsieur Dino!'],
+      beach: ['Kapitänsmütze', 'Volle Fahrt voraus, zu den Würstchen!'],
+      desert: ['Pharaonentuch', 'Verneigt euch, ihr Krümel!'],
+      ice: ['Bommelmütze', 'Schön warme Ohren! Wo sind meine Ohren?'],
+      volcano: ['Feuerfrisur', 'Ich glaube, ich bin ein Hitzkopf!'],
+      disco: ['DJ-Kopfhörer', 'Was? Ich höre nichts! Ich tanze!'],
+      castle: ['Königskrone', 'Jetzt bin ich König! Wo bleibt mein Essen?'],
+      japan: ['Sumo-Dutt', 'Ich bin leicht wie ein Elefant!'],
+      russia: ['Kokoschnik', 'Bin ich nicht wunderschön?'],
+      germany: ['Beleidigte Klammer', 'Ich bin gar nicht beleidigt! Fast nicht.'],
+      italy: ['Nudeltopf', 'Praktisch: Das Essen ist immer dabei!'],
+      australia: ['Hut mit Korken', 'Weg da, ihr Fliegen!'],
+      usa: ['Senf-Frisur', 'Die beste Frisur der Welt! Alle sagen das!'],
+    } as Record<Theme | 'none', [name: string, says: string]>,
     miniGames: 'Minispiele',
     sausagesFor: 'Mit Würstchen zähmst du Dinos!',
     places: ['Dino-Dschungel', 'Oh-là-là-Wald', 'Olé-Olé-Strand', 'Krümel-Pharao', 'Sauna-Winter', 'Ketchup-Vulkan', 'Disco-Dschungel', 'Wurstschloss', 'Ninja-Garten', 'Pfannkuchen-Reich', 'Wurstenhausen', 'Bella Nudelia', 'Kopfüber-Land', 'Burger-City'],
@@ -351,6 +373,27 @@ const ru: typeof de = {
   backToAdventure: 'Назад к приключению',
   quest: {
     mapTitle: 'Карта мира',
+    hatsTitle: 'Шляпы',
+    hatsHint: 'Что сегодня наденем?',
+    hatLocked: (place) => `Эта шляпа ещё у босса! Он живёт тут: ${place}`,
+    hatWon: (hat) => `Новая шляпа: ${hat}!`,
+    hats: {
+      none: ['Без шляпы', 'Голове так легко!'],
+      jungle: ['Причёска Тарзосиски', 'Кто тут самый дикий? Я!'],
+      picnic: ['Берет Френчдога', 'О-ля-ля! Теперь я месье Динозавр!'],
+      beach: ['Фуражка капитана', 'Полный вперёд, за сосисками!'],
+      desert: ['Платок фараона', 'Кланяйтесь мне, крошки!'],
+      ice: ['Шапка с помпоном', 'Ушам тепло! А где у меня уши?'],
+      volcano: ['Огненная причёска', 'Кажется, у меня горячая голова!'],
+      disco: ['Наушники диджея', 'Что? Не слышу! Я танцую!'],
+      castle: ['Корона Короля', 'Теперь я Король! Где мой обед?'],
+      japan: ['Пучок сумоиста', 'Я лёгкий, как слон!'],
+      russia: ['Кокошник', 'Я самая красивая! То есть самый!'],
+      germany: ['Обиженная скрепка', 'Я ни на кого не обиделся! Почти.'],
+      italy: ['Кастрюля с макаронами', 'Удобно: обед всегда с собой!'],
+      australia: ['Шляпа с пробками', 'Мухи, кыш! Кыш, я сказал!'],
+      usa: ['Горчичная причёска', 'Лучшая причёска в мире! Все так говорят!'],
+    },
     miniGames: 'Мини-игры',
     sausagesFor: 'Сосисками можно приручать динозавров!',
     places: ['Дино-джунгли', 'Лес О-ля-ля', 'Пляж Оле-Оле', 'Крошки Фараошки', 'Финская зима', 'Вулкан Кетчуп', 'Диско-джунгли', 'Замок Короля', 'Сад Ниндзя', 'Блинное царство', 'Город Колбасбург', 'Макаронный рай', 'Вверх тормашками', 'Бургервиль'],

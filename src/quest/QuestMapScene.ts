@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { curve, drawEgg, drawStraw, marker, type Point } from '../draw';
 import { playMusic } from '../music';
+import { HATS } from '../objects/hats';
 import { bakeTree } from '../objects/islandArt';
 import { sounds } from '../sound';
 import { t } from '../texts';
@@ -49,6 +50,7 @@ export class QuestMapScene extends Phaser.Scene {
     const way = quest.done.includes(quest.next) ? quest.done : [...quest.done, quest.next];
     for (let i = 1; i < way.length; i++) this.drawWay(way[i - 1], way[i], first === true && i === way.length - 1);
     this.addPanels();
+    this.addWardrobe();
     this.buttons = LEVELS.map(({ theme }, i) => this.addPlace(PLACES[theme], i));
     const next = this.buttons[this.current];
     this.tweens.add({ targets: next, scale: SIZE * 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -96,6 +98,16 @@ export class QuestMapScene extends Phaser.Scene {
     const nest = { x: 640, y: 95 };
     addSlotBox(this, nest, this.add.container(0, 0, [egg, straw]), () => this.message.setText(t().quest.eggsMissing(eggsHome(), LEVELS.length)));
     this.text(nest.x, 215, `${eggsHome()}/${LEVELS.length}`, 48);
+  }
+
+  // The hats of the beaten bosses
+  private addWardrobe(): void {
+    if (quest.dinos.length === 0) return;
+    const at = { x: 115, y: AXE_SLOT.y };
+    const hat = this.add.graphics({ y: 22 }).setScale(0.8);
+    HATS.picnic(hat);
+    addSlotBox(this, at, hat, () => this.scene.start('wardrobe', {}));
+    this.text(at.x, at.y - 104, t().quest.hatsTitle, 42);
   }
 
   // Names the open lands whose exits lead there

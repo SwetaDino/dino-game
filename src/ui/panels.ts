@@ -3,7 +3,7 @@ import { BOSS } from '../config';
 import { drawKnightBody, drawSausageBody, drawSausageFace } from '../draw';
 import { state, type DinoId } from '../state';
 import { COLORS, HEIGHT, WIDTH } from '../theme';
-import { dinoPortrait, portraitColor } from './dinoPortraits';
+import { dinoPortrait, portraitColor, portraitHat } from './dinoPortraits';
 
 // The parts of the panels that look the same everywhere: mini-games at the top left,
 // your dinos at the bottom left and the inventory at the bottom right
@@ -104,7 +104,7 @@ export function addDinoSlots(scene: Phaser.Scene, chosen: DinoId | undefined | n
     if (id === chosen) frameSlot(edge, { x: 0, y: 0 });
     else edge.lineStyle(6, COLORS.ink).strokeRoundedRect(-half, -half, SLOT_SIZE, SLOT_SIZE, 22);
     return scene.add
-      .container(40 + half * small + i * step + aside, HEIGHT - 110, [box, dinoPortrait(scene, id), edge])
+      .container(40 + half * small + i * step + aside, HEIGHT - 110, [box, dinoPortrait(scene, id), edge, ...portraitHat(scene, id)])
       .setScale(id === chosen ? big : small)
       .setDepth(11)
       .setScrollFactor(0)

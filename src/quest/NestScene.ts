@@ -1,12 +1,13 @@
 import * as Phaser from 'phaser';
 import { drawEgg, drawStraw } from '../draw';
 import { Dino } from '../objects/Dino';
+import { HATS } from '../objects/hats';
 import { groundAt } from '../scenes/FieldScene';
 import { sounds } from '../sound';
 import { t } from '../texts';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 import { LAST_LEVEL, LEVELS } from './level';
-import { eggsHome, quest } from './progress';
+import { eggsHome, quest, saveQuest } from './progress';
 import { prepareQuestArt } from './questArt';
 import type { Result } from './QuestMapScene';
 
@@ -112,7 +113,36 @@ export class NestScene extends Phaser.Scene {
           const angle = (n / 14) * Math.PI * 2;
           this.tweens.add({ targets: star, x: x + Math.cos(angle) * 260, y: y + Math.sin(angle) * 200, angle: 200, alpha: 0, duration: 900, ease: 'Quad.Out', onComplete: () => star.destroy() });
         }
-        this.time.delayedCall(2600, () => this.leave());
+        this.time.delayedCall(2000, () => this.giveHat(text));
+        this.time.delayedCall(5800, () => this.leave());
+      },
+    });
+  }
+
+  // What the boss left behind flies onto the head of your dino
+  private giveHat(text: Phaser.GameObjects.Text): void {
+    const { finished } = this.result;
+    if (finished === undefined || this.leaving) return;
+    const { theme } = LEVELS[finished];
+    text.setText(t().quest.hatWon(t().quest.hats[theme][0])).setScale(0);
+    this.tweens.add({ targets: text, scale: Math.min(1, 1800 / text.width), duration: 300, ease: 'Back.Out' });
+    const hat = this.add.graphics({ x: WIDTH / 2, y: 420 }).setDepth(19).setScale(0);
+    HATS[theme](hat);
+    sounds.collect();
+    this.tweens.add({ targets: hat, scale: 2.2, duration: 450, ease: 'Back.Out' });
+    // A dino that already has a hat keeps it, the new one waits in the wardrobe
+    const { id } = this.dino;
+    const free = !quest.wearing[id];
+    if (free) {
+      quest.wearing[id] = theme;
+      saveQuest();
+    }
+    this.tweens.add({
+      targets: hat, delay: 1500, duration: 500, ease: 'Quad.In', scale: free ? 1.2 : 0, x: this.dino.x + 90 * this.dino.scale, y: this.dino.y - 135 * this.dino.scale,
+      onComplete: () => {
+        hat.destroy();
+        if (free) this.dino.putOn(theme);
+        this.dino.showHearts(4);
       },
     });
   }

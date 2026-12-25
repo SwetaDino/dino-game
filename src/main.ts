@@ -6,6 +6,7 @@ import { QuestMapScene } from './quest/QuestMapScene';
 import { QuestScene } from './quest/QuestScene';
 import { EndScene } from './quest/EndScene';
 import { NestScene } from './quest/NestScene';
+import { WardrobeScene } from './quest/WardrobeScene';
 import { startRemote } from './remote';
 import { loadFont } from './loadFont';
 import { loadQuest } from './quest/progress';
@@ -30,7 +31,7 @@ const game = new Phaser.Game({
   backgroundColor: COLORS.paper,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // The first one starts by itself
-  scene: [IntroScene, IslandScene, BattleScene, QuestMapScene, QuestScene, NestScene, EndScene],
+  scene: [IntroScene, IslandScene, BattleScene, QuestMapScene, QuestScene, NestScene, WardrobeScene, EndScene],
 });
 
 startRemote(game);

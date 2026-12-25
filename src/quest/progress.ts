@@ -25,6 +25,8 @@ export const quest = {
   hearts: 0,
   // Sausages a wild dino has already eaten
   fed: {} as Partial<Record<DinoId, number>>,
+  // The hat of each dino, named after the place where its boss lives
+  wearing: {} as Partial<Record<DinoId, Theme>>,
 };
 
 // Every finished level brought one back to the nest
@@ -34,6 +36,9 @@ export const eggsHome = (): number => quest.done.length;
 export const castleOpen = (): boolean => quest.done.filter((theme) => theme !== 'castle').length >= CASTLE_AFTER;
 
 export const isOpen = (theme: Theme): boolean => TRYOUT || quest.done.includes(theme) || quest.next === theme || (theme === 'castle' && castleOpen());
+
+// The boss leaves its hat behind when its egg is rescued
+export const ownsHat = (theme: Theme): boolean => TRYOUT || quest.done.includes(theme);
 
 export const unfinished = (): Theme[] => LEVELS.map(({ theme }) => theme).filter((theme) => theme !== 'castle' && !quest.done.includes(theme));
 
@@ -46,7 +51,7 @@ export function saveQuest(): void {
 }
 
 export function resetQuest(): void {
-  Object.assign(quest, { dinos: [], weapon: 'axe', sausages: 0, done: [], next: 'jungle', hearts: 0, fed: {} });
+  Object.assign(quest, { dinos: [], weapon: 'axe', sausages: 0, done: [], next: 'jungle', hearts: 0, fed: {}, wearing: {} });
   saveQuest();
 }
 
@@ -58,6 +63,9 @@ export function loadQuest(): void {
     if (quest.dinos.includes(data.weapon)) quest.weapon = data.weapon;
     quest.ownEyes = data.ownEyes !== false;
     if (data.fed && typeof data.fed === 'object') quest.fed = data.fed;
+    if (data.wearing && typeof data.wearing === 'object') {
+      quest.wearing = Object.fromEntries(Object.entries(data.wearing).filter(([id, theme]) => id in DINOS && isTheme(theme)));
+    }
     for (const key of ['sausages', 'hearts'] as const) if (Number.isInteger(data[key]) && data[key] >= 0) quest[key] = data[key];
     // Older saves only counted the first eight levels and had a list of journeys
     const first = Number.isInteger(data.done) ? LEVELS.slice(0, Math.min(8, Math.max(0, data.done))).map(({ theme }) => theme) : [];

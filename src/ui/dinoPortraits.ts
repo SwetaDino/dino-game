@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
 import { marker, type G, type Point } from '../draw';
 import { drawDino } from '../objects/dinoRigs';
+import { drawSeatedHat } from '../objects/hats';
 import { bake } from '../objects/islandArt';
+import { quest } from '../quest/progress';
 import type { DinoId } from '../state';
 import { COLORS } from '../theme';
 
@@ -31,15 +33,30 @@ function drawShell(g: G): void {
 export function dinoPortrait(scene: Phaser.Scene, id: DinoId): Phaser.GameObjects.Image {
   const [, x, y, scale] = PORTRAITS[id];
   // Twice as sharp as it is shown
-  bake(scene, `portrait-${id}`, SIZE * 2, SIZE * 2, scale * 2, (g) => {
+  // The baby takes off its shell for a hat
+  const shell = id === 'babyGiganotosaurus' && !quest.wearing[id];
+  const key = `portrait-${id}${shell ? '-shell' : ''}`;
+  bake(scene, key, SIZE * 2, SIZE * 2, scale * 2, (g) => {
     g.translateCanvas(-x, -y);
     drawDino(g, id);
-    if (id === 'babyGiganotosaurus') {
+    if (shell) {
       g.translateCanvas(-4, -18);
       drawShell(g);
     }
   });
-  return scene.add.image(0, 0, `portrait-${id}`).setScale(0.5);
+  return scene.add.image(0, 0, key).setScale(0.5);
 }
+
+// The hat looks out over the edge of the button
+export function portraitHat(scene: Phaser.Scene, id: DinoId): Phaser.GameObjects.Graphics[] {
+  const hat = quest.wearing[id];
+  if (!hat) return [];
+  const [, x, y, scale] = PORTRAITS[id];
+  const g = scene.add.graphics({ x: -x * scale, y: -y * scale }).setScale(scale);
+  drawSeatedHat(g, id, hat);
+  return [g];
+}
+
+export const dinoWithHat = (scene: Phaser.Scene, id: DinoId): Phaser.GameObjects.Container => scene.add.container(0, 0, [dinoPortrait(scene, id), ...portraitHat(scene, id)]);
 
 export const portraitColor = (id: DinoId): number => PORTRAITS[id][0];

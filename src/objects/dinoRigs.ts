@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
 import { curve, marker, taper, type G, type Point } from '../draw';
 import type { DinoId } from '../state';
+import type { Theme } from '../quest/level';
 import { COLORS } from '../theme';
+import { drawSeatedHat } from './hats';
 
 // All dinos are drawn facing left, feet at y = 130
 export type Part = 'body' | 'tail' | 'nearLeg' | 'farLeg' | 'head' | 'jaw' | 'eye' | 'wing' | 'arm';
@@ -277,7 +279,7 @@ export class DinoFigure extends Phaser.GameObjects.Container {
   private readonly pivots: Rig['pivots'];
   private readonly pieces: { part: Part; box: Phaser.GameObjects.Container }[];
 
-  constructor(scene: Phaser.Scene, id: DinoId) {
+  constructor(scene: Phaser.Scene, private readonly id: DinoId) {
     super(scene, 0, 0);
     const { size, jawAngle, pivots, layers } = RIGS[id];
     this.size = size;
@@ -290,6 +292,18 @@ export class DinoFigure extends Phaser.GameObjects.Container {
       return { part, box: scene.add.container(x, y, [g]) };
     });
     this.add(this.pieces.map(({ box }) => box));
+  }
+
+  // The hat is one more part of the head, so it moves along
+  wear(hat: Theme | undefined): this {
+    if (!hat) return this;
+    const [x, y] = this.pivots.head ?? [0, 0];
+    const g = this.scene.add.graphics({ x: -x, y: -y });
+    drawSeatedHat(g, this.id, hat);
+    const box = this.scene.add.container(x, y, [g]);
+    this.pieces.push({ part: 'head', box });
+    this.add(box);
+    return this;
   }
 
   // Angles in degrees
