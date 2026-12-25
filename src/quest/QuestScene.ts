@@ -85,7 +85,7 @@ export class QuestScene extends Phaser.Scene {
     const [start] = this.maze.find('P');
     this.you = { x: start.x, y: start.y };
     // Look along the way
-    const ahead = this.maze.wayTo(start, this.maze.find('r')[0], true)?.[3] ?? start;
+    const ahead = this.maze.straightWay(start, this.maze.find('r')[0], true)?.[1] ?? start;
     this.heading = Math.atan2(ahead.y - start.y, ahead.x - start.x);
 
     this.gates = this.maze.find('DRX').map((gate) => ({ ...gate, moving: false }));
@@ -157,12 +157,22 @@ export class QuestScene extends Phaser.Scene {
     const [boss] = this.maze.find('K');
     const ways = [[start, bone], [bone, boss], ...this.maze.find(Object.keys(WILD).join('')).map((dino) => [start, dino])];
     return ways.map(([from, to]) => {
-      const way = this.maze.wayTo(from, to, true) ?? [];
-      // Rounder corners
-      return way.map(({ x, y }, i) => {
-        const [before, after] = [way[i - 1], way[i + 1]];
-        return before && after ? { x: (before.x + x * 2 + after.x) / 4, y: (before.y + y * 2 + after.y) / 4 } : { x, y };
+      const corners = this.maze.straightWay(from, to, true) ?? [];
+      // It winds a little through the meadow
+      const points = corners.flatMap((corner, i): Spot[] => {
+        const next = corners[i + 1];
+        if (!next) return [corner];
+        const length = Math.hypot(next.x - corner.x, next.y - corner.y);
+        const bends = Math.floor(length / 4);
+        const between = Array.from({ length: bends }, (_, n): Spot => {
+          const share = (n + 1) / (bends + 1);
+          const side = n % 2 ? -0.7 : 0.7;
+          const bend = { x: Phaser.Math.Linear(corner.x, next.x, share) - ((next.y - corner.y) / length) * side, y: Phaser.Math.Linear(corner.y, next.y, share) + ((next.x - corner.x) / length) * side };
+          return this.maze.isFree(bend.x, bend.y, 0.45) ? bend : { x: Phaser.Math.Linear(corner.x, next.x, share), y: Phaser.Math.Linear(corner.y, next.y, share) };
+        });
+        return [corner, ...between];
       });
+      return new Phaser.Curves.Spline(points.map(({ x, y }) => new Phaser.Math.Vector2(x, y))).getPoints(points.length * 6);
     });
   }
 
@@ -614,10 +624,8 @@ export class QuestScene extends Phaser.Scene {
 
   private drawMap(): void {
     const goal = this.goal();
-    const way = goal && this.maze.wayTo(this.you, goal, this.hasBone);
-    // Looks a bit ahead on the way, so the arrow leads around corners
-    let next: Spot | undefined;
-    for (const spot of way?.slice(1, 5) ?? []) if (!next || this.maze.sees(this.you, spot)) next = spot;
+    // The arrow leads around the groves
+    const next = goal && this.maze.straightWay(this.you, goal, this.hasBone)?.[1];
     this.hud.point(next && this.distanceTo(goal!) > 1.2 ? Phaser.Math.Angle.Wrap(Math.atan2(next.y - this.you.y, next.x - this.you.x) - this.heading) : undefined);
     this.hud.drawMap(this.maze, this.you, this.heading, [
       ...this.items.filter((item) => !item.gone).map((item) => ({ ...item, color: item.letter === 'r' ? COLORS.hp : item.letter === 'S' ? COLORS.bunLine : COLORS.mustard })),

@@ -109,6 +109,32 @@ export class Maze {
     return undefined;
   }
 
+  // The same way without corners, for walking across open meadows. Closed gates stay points on the way.
+  straightWay(from: Spot, to: Spot, withBone: boolean): Spot[] | undefined {
+    const way = this.wayTo(from, to, withBone);
+    if (!way) return undefined;
+    const points = [way[0]];
+    for (let at = 0; at < way.length - 1; ) {
+      let next = at + 1;
+      for (let i = way.length - 1; i > next; i--) {
+        if (!this.hasRoom(way[at], way[i])) continue;
+        next = i;
+        break;
+      }
+      points.push(way[next]);
+      at = next;
+    }
+    return points;
+  }
+
+  private hasRoom(from: Spot, to: Spot): boolean {
+    const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) * 5);
+    for (let i = 0; i <= steps; i++) {
+      if (!this.isFree(from.x + ((to.x - from.x) * i) / steps, from.y + ((to.y - from.y) * i) / steps, 0.45)) return false;
+    }
+    return true;
+  }
+
   // What you see in one direction: up to two hits, because you look over a gate that is just opening
   look(from: Spot, dirX: number, dirY: number, into: Hit[]): number {
     let [cellX, cellY] = [Math.floor(from.x), Math.floor(from.y)];

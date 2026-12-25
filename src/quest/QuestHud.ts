@@ -10,7 +10,7 @@ import { DINO_ATTACKS, ENERGY, SUPER } from './level';
 import type { Maze, Spot } from './Maze';
 import { quest, saveQuest, type Weapon } from './progress';
 
-const CELL = 11;
+const CELL = 7.5;
 
 // The same panels as in the mini-games. New are the energy below the tabs, the superpower and the map at the right.
 export class QuestHud {
@@ -54,7 +54,7 @@ export class QuestHud {
     this.message = this.text(WIDTH / 2, 790, 46).setOrigin(0.5, 1).setAlign('center').setWordWrapWidth(1240);
     this.message.setDepth(22);
     this.plate = scene.add.graphics().setDepth(21);
-    this.map = scene.add.graphics({ x: WIDTH - 35 - 24 * CELL, y: 165 }).setDepth(20);
+    this.map = scene.add.graphics({ x: WIDTH - 35 - 36 * CELL, y: 165 }).setDepth(20);
     this.arrow = scene.add.graphics({ x: WIDTH / 2, y: 110 }).setDepth(20);
     this.arrow.fillStyle(COLORS.ink).fillTriangle(-34, -46, -34, 46, 54, 0);
     this.arrow.fillStyle(COLORS.mustard).fillTriangle(-23, -28, -23, 28, 32, 0);
@@ -159,7 +159,7 @@ export class QuestHud {
       const [x, y] = [key % maze.width, Math.floor(key / maze.width)];
       const wall = maze.isWall(x, y) && maze.openness(x, y) < 0.7;
       const color = wall ? { D: 0xa8672a, R: COLORS.hp, X: 0x7d8590 }[maze.at(x, y)] ?? 0x7dbb6d : 0xf3e3b6;
-      this.map.fillStyle(color).fillRect(x * CELL, y * CELL, CELL, CELL);
+      this.map.fillStyle(color).fillRect(x * CELL, y * CELL, CELL + 0.5, CELL + 0.5);
     }
     for (const { x, y, color } of marks) {
       if (maze.seen.has(maze.key(x, y))) this.map.fillStyle(color).fillCircle(x * CELL, y * CELL, 5);

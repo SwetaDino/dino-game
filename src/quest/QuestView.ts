@@ -14,7 +14,7 @@ const EYE = 0.5;
 // Pixels that something one step high has at a distance of one step
 export const ZOOM = 1250;
 const NEAREST = 0.15;
-const FARTHEST = 13;
+const FARTHEST = 24;
 
 const layer = (distance: number): number => 0.5 + 8 / (1 + distance);
 
@@ -75,9 +75,9 @@ export class QuestView {
           if (!tree || (!atTheWay && random.frac() < 0.5)) continue;
           // Not next to a gate, it would hide it
           const gate = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => 'DRX'.includes(this.maze.at(x + dx, y + dy)));
-          add(tree, { x: x + 0.5 + random.realInRange(-0.12, 0.12), y: y + 0.5 + random.realInRange(-0.12, 0.12) }, random.realInRange(gate ? 1.5 : 1.7, gate ? 1.65 : 2.35), 12);
+          add(tree, { x: x + 0.5 + random.realInRange(-0.12, 0.12), y: y + 0.5 + random.realInRange(-0.12, 0.12) }, random.realInRange(gate ? 1.5 : 1.7, gate ? 1.65 : 2.35), FARTHEST);
         } else if (small.length > 0 && cell === '.') {
-          for (let i = 0; i < 2; i++) add(random.pick(small), { x: x + random.frac(), y: y + random.frac() }, random.realInRange(1.1, 1.7), 7);
+          if (random.frac() < 0.75) add(random.pick(small), { x: x + random.frac(), y: y + random.frac() }, random.realInRange(1.1, 1.7), 10);
         }
       }
     }
@@ -140,7 +140,7 @@ export class QuestView {
   // `scale` is the scale of the thing at a distance of one step, `lift` its height above the ground
   place(thing: Thing, spot: Spot, scale: number, lift = 0): Place | undefined {
     const place = this.find(spot);
-    // The hedge is low, so what stands in another clearing has to be hidden
+    // The hedge is low, so what stands behind it has to be hidden
     if (this.theme !== 'castle') {
       const seen = place !== undefined && this.maze.sees(this.from, spot);
       thing.setAlpha(Phaser.Math.Clamp(thing.alpha + (seen ? 0.12 : -0.12), 0, 1));
@@ -154,7 +154,7 @@ export class QuestView {
     this.trail.clear();
     const spots = this.trailSpots.flatMap((spot) => {
       const place = this.find(spot);
-      return place && place.distance < 9 ? [place] : [];
+      return place && place.distance < 16 ? [place] : [];
     });
     for (const [radius, color] of [[0.34, LOOKS[this.theme].trail[0]], [0.29, LOOKS[this.theme].trail[1]]]) {
       this.trail.fillStyle(color);
