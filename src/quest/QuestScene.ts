@@ -17,6 +17,7 @@ import {
 import { addExits, type Exit } from './exits';
 import { LAND } from './mapArt';
 import { shuffled } from './shuffle';
+import { addSignposts, turnBoards, type Signpost } from './signposts';
 import { isCountry } from './tourArt';
 import { Maze, type Spot } from './Maze';
 import { quest, saveQuest, unfinished } from './progress';
@@ -74,6 +75,7 @@ export class QuestScene extends Phaser.Scene {
   private digs: DigSpot[] = [];
   // They open as soon as you carry the egg
   private exits: Exit[] = [];
+  private posts: Signpost[] = [];
   private hasEgg = false;
   private firstTime = true;
   private readonly known = new Set<object>();
@@ -125,6 +127,7 @@ export class QuestScene extends Phaser.Scene {
     const hides = Phaser.Math.RND.shuffle<DigSpot['hides']>(['thing', 'sock', 'duck']);
     this.digs = this.maze.find('x').map((spot, i) => ({ x: spot.x, y: spot.y, hides: hides[i], dug: false, picture: this.add.image(0, 0, 'dig') }));
     this.exits = theme === 'castle' ? [] : addExits(this, this.maze, theme);
+    this.posts = addSignposts(this, this.maze, this.exits, this.heading);
     // Its number on your own way through the lands
     const before = this.firstTime ? quest.done.length : quest.done.indexOf(theme);
     const strength = strengthOf(this.level, this.firstTime ? before : quest.done.length - 1);
@@ -376,6 +379,10 @@ export class QuestScene extends Phaser.Scene {
   private showWild(): void {
     for (const dig of this.digs) this.view.place(dig.picture, dig, 1.6);
     for (const exit of this.exits) this.view.place(exit.picture, exit, exit.secret ? 2.2 : 3.4);
+    for (const post of this.posts) {
+      this.view.place(post.picture, post, 2.5);
+      turnBoards(post, this.you);
+    }
     for (const { stand, figure, size, chewing, ...spot } of this.wild) {
       this.view.place(stand, spot, 1);
       figure.turn('jaw', this.clock < chewing ? Math.abs(Math.sin(this.clock * 16)) * figure.jawAngle * 0.7 : 0);
@@ -445,6 +452,7 @@ export class QuestScene extends Phaser.Scene {
     this.hud.hungryNear = hungry !== undefined;
     if (hungry && this.distanceTo(hungry) < 2.6 && !this.hud.food) this.meet(hungry);
     for (const dig of this.digs) if (!dig.dug && this.distanceTo(dig) < DIG_RANGE) this.sayOnce('dig', t().quest.digHere);
+    if (!this.hasEgg && this.posts.some((post) => this.distanceTo(post) < 1.5)) this.sayOnce('post', t().quest.signpost);
     for (const exit of this.exits) {
       const distance = this.distanceTo(exit);
       if (this.hasEgg && distance < 0.8) {
