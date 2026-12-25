@@ -6,11 +6,13 @@ import { FINLAND, FRANCE } from './franceFinland';
 import { AUSTRALIA, ITALY } from './italyAustralia';
 import { eyes, filled, NIGHT, oval, plainBody, shape, type Figure } from './figures';
 import type { Boss } from './level';
+import { LIVER } from './newBosses';
 import { SPAIN } from './spain';
+import { USA } from './usa';
 
 // Everything for Japan, Russia and Germany, and the lists of all countries
 
-export type Tour = 'japan' | 'russia' | 'germany' | 'italy' | 'australia';
+export type Tour = 'japan' | 'russia' | 'germany' | 'italy' | 'australia' | 'usa';
 // Places with their own houses, views and three kinds of sausages
 export type Country = Tour | 'picnic' | 'ice' | 'beach';
 export type Kind = 's' | 'm' | 'b';
@@ -326,40 +328,6 @@ const GERMAN: Record<Kind, Figure> = {
   },
 };
 
-const grayHat = (g: G, x: number, y: number): void => {
-  g.save();
-  g.translateCanvas(x, y);
-  g.scaleCanvas(1.18, 1.18);
-  seppel(g, 0x8fd0ea);
-  g.restore();
-};
-
-// The most important sausage in the office
-const mayor: Figure = {
-  width: 440,
-  body: (g) => {
-    plainBody(g, 0x8f5427, 0xe5ab6d, 24);
-    // Leather trousers with braces
-    marker(g, [[-2, 104], [0, 112]], 166, COLORS.ink);
-    marker(g, [[-2, 104], [0, 112]], 150, WOOD);
-    g.fillStyle(0xe5ab6d).fillRect(-72, 16, 144, 52);
-    marker(g, [[-72, 70], [72, 70]], 9, COLORS.ink);
-    for (const x of [-42, 42]) marker(g, [[x, 72], [x * 1.1, 4]], 15, WOOD);
-    marker(g, [[-42, 38], [42, 38]], 13, WOOD);
-    g.fillStyle(0xffffff).fillCircle(0, 38, 13).fillStyle(0x4f86c9).fillCircle(0, 38, 7);
-    // His clipboard with a form
-    g.fillStyle(COLORS.ink).fillRoundedRect(82, 34, 84, 104, 8).fillStyle(COLORS.bun).fillRoundedRect(90, 42, 68, 88, 5).fillStyle(0xffffff).fillRect(97, 56, 54, 68);
-    for (const y of [70, 84, 98, 112]) marker(g, [[104, y], [142, y]], 4, 0x8fa3b5);
-  },
-  face: [0, -30, 1.05],
-  topIsFace: true,
-  top: (g) => {
-    for (const side of [-1, 1]) {
-      marker(g, [...curve([0, -34], [side * 30, -50], [side * 52, -30]), [side * 66, -46]], 20, 0x5c3a1e);
-    }
-  },
-};
-
 function fir(g: G): void {
   marker(g, [[0, 110], [0, 172]], 34, 0x8a5a30);
   for (const [y, half] of [[134, 118], [60, 98], [-16, 74]]) {
@@ -396,20 +364,22 @@ export const COUNTRY_SAUSAGES: Record<Country, Record<Kind, Figure>> = {
   germany: GERMAN,
   italy: ITALY.sausages,
   australia: AUSTRALIA.sausages,
+  usa: USA.sausages,
 };
 
-export const TOUR_BOSSES: Record<Extract<Boss, 'sumo' | 'matryoshka' | 'mayor' | 'mama' | 'kangaroo'>, Figure> = {
+export const TOUR_BOSSES: Record<Extract<Boss, 'sumo' | 'matryoshka' | 'liver' | 'mama' | 'kangaroo' | 'bigdog'>, Figure> = {
   sumo: { ...sumo, top: (g) => wig(g, 6, -138) },
   matryoshka,
-  mayor: { ...mayor, body: (g) => { mayor.body(g); grayHat(g, 0, -14); } },
+  liver: LIVER.boss,
   mama: ITALY.boss,
   kangaroo: AUSTRALIA.boss,
+  bigdog: USA.boss,
 };
-export const TOUR_BALD: Partial<Record<Boss, Figure>> = { sumo, mayor, mama: ITALY.bald };
-export const TOUR_HATS: Partial<Record<Boss, (g: G) => void>> = { sumo: (g) => wig(g, 0, 50), mayor: (g) => grayHat(g, 0, 215), mama: ITALY.hat };
+export const TOUR_BALD: Partial<Record<Boss, Figure>> = { sumo, liver: LIVER.bald, mama: ITALY.bald, bigdog: USA.bald };
+export const TOUR_HATS: Partial<Record<Boss, (g: G) => void>> = { sumo: (g) => wig(g, 0, 50), liver: LIVER.glasses, mama: ITALY.hat, bigdog: USA.hair };
 
-export const TOUR_PLANTS: Record<Tour, (g: G) => void> = { japan: sakura, russia: birch, germany: fir, italy: ITALY.plant, australia: AUSTRALIA.plant };
-const HOUSES: Record<Country, (g: G) => void> = { picnic: FRANCE.house, ice: FINLAND.house, beach: SPAIN.house, japan: teaHouse, russia: izba, germany: timbered, italy: ITALY.house, australia: AUSTRALIA.house };
+export const TOUR_PLANTS: Record<Tour, (g: G) => void> = { japan: sakura, russia: birch, germany: fir, italy: ITALY.plant, australia: AUSTRALIA.plant, usa: USA.plant };
+const HOUSES: Record<Country, (g: G) => void> = { picnic: FRANCE.house, ice: FINLAND.house, beach: SPAIN.house, japan: teaHouse, russia: izba, germany: timbered, italy: ITALY.house, australia: AUSTRALIA.house, usa: USA.house };
 
 function pretzel(g: G): void {
   const dough: Point[] = [...curve([-38, 40], [20, 10], [48, -22]), ...curve([48, -22], [46, -62], [4, -34]), ...curve([4, -34], [-46, -62], [-48, -22]), ...curve([-48, -22], [-20, 10], [38, 40])];
@@ -449,6 +419,7 @@ export const TOUR_THINGS: Record<Tour, (g: G) => void> = {
   },
   italy: ITALY.thing,
   australia: AUSTRALIA.thing,
+  usa: USA.thing,
 };
 
 // Nobody hides in a bush here: there are giant sushi rolls, cabbages and picnic baskets
@@ -501,6 +472,7 @@ const HIDING: Record<Country, (g: G) => void> = {
   },
   italy: ITALY.hiding,
   australia: AUSTRALIA.hiding,
+  usa: USA.hiding,
 };
 
 // Seen far away behind the trees
@@ -534,6 +506,7 @@ const HORIZONS: Record<Country, (g: G) => void> = {
   },
   italy: ITALY.horizon,
   australia: AUSTRALIA.horizon,
+  usa: USA.horizon,
 };
 
 export function prepareCountryArt(scene: Phaser.Scene, tour: Country): void {
@@ -571,6 +544,9 @@ export function prepareCountryArt(scene: Phaser.Scene, tour: Country): void {
   } else if (tour === 'italy') {
     bake(scene, 'tomato', 150, 250, 2, ITALY.tomato);
     bake(scene, 'scooter', 260, 230, 2, ITALY.scooter);
+  } else if (tour === 'usa') {
+    bake(scene, 'hydrant', 160, 220, 2, USA.hydrant);
+    bake(scene, 'taxi', 260, 200, 2, USA.taxi);
   } else if (tour === 'australia') bake(scene, 'road-sign', 190, 270, 2, AUSTRALIA.sign);
   else {
     // A garden gnome
@@ -589,6 +565,7 @@ export const TOUR_SMALL: Record<Tour, string[]> = {
   germany: ['tuft', 'flower-0', 'tuft', 'flower-3', 'gnome', 'tuft', 'flower-1'],
   italy: ['tuft', 'tomato', 'flower-0', 'tuft', 'tomato', 'scooter', 'flower-1'],
   australia: ['tuft', 'pebble', 'road-sign', 'pebble', 'tuft'],
+  usa: ['tuft', 'hydrant', 'pebble', 'tuft', 'taxi', 'flower-3'],
 };
 
 export const isCountry = (theme: string): theme is Country => theme === 'picnic' || theme === 'ice' || theme === 'beach' || isTour(theme);

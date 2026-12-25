@@ -6,14 +6,14 @@ import { isTour } from './tourArt';
 
 export const LAND: Record<Theme, number> = {
   jungle: 0xa9d592, picnic: 0xd2df9f, beach: 0xfbe6ae, desert: 0xf0c178, ice: 0xeef8fd, volcano: 0x9a7672, disco: 0x7d6bbd, castle: 0xcfc4dd,
-  japan: 0xc7e3ae, russia: 0xd6e894, germany: 0xb3dc98, italy: 0xe2dc92, australia: 0xe59a6c,
+  japan: 0xc7e3ae, russia: 0xd6e894, germany: 0xb3dc98, italy: 0xe2dc92, australia: 0xe59a6c, usa: 0xf2c9a0,
 };
 
 // Where each land lies
 export const PLACES: Record<Theme, Point> = {
   picnic: [480, 420], ice: [805, 420], russia: [1130, 420], japan: [1450, 430],
   jungle: [225, 640], germany: [590, 645], disco: [955, 640], volcano: [1320, 640], castle: [1655, 640],
-  beach: [440, 865], italy: [800, 870], desert: [1150, 870], australia: [1490, 865],
+  usa: [355, 860], beach: [650, 868], italy: [945, 872], desert: [1240, 870], australia: [1535, 858],
 };
 // Trees and other details are drawn around these points and then moved to their land
 const DRAWN_AT: Partial<Record<Theme, Point>> = { jungle: [230, 810], picnic: [440, 500], beach: [690, 790], desert: [900, 480], ice: [1130, 800], volcano: [1330, 470], disco: [1525, 790], castle: [1690, 460] };

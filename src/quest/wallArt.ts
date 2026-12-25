@@ -72,6 +72,10 @@ export const LOOKS: Record<Theme, Look> = {
     wall: (pen) => thicket(pen, '#8a6a3a', ['#c9a860', '#bb9850', '#d6b872'], '#ead49a', ['#f7c81e', '#e0524a', '#ffffff']),
     sky: [0x7fcaf2, 0xfdebd0], ground: [0xdb8f62, 0xf0bd92], trail: [0xc9774c, 0xf6d8ae], sun: 0xf7c81e,
   },
+  usa: {
+    wall: picketFence,
+    sky: [0x86c5f0, 0xfdf0dc], ground: [0xc9d68c, 0xe9e8b8], trail: [0x6f7582, 0xa7adb8], sun: 0xf7c81e,
+  },
   castle: {
     wall: (pen) => bricks(pen, '#6f6385', ['#cfc4dd', '#c2b6d3', '#dad0e6'], banner),
     sky: [0xc9b2e6, 0xf6e4f2], ground: [0xc8c0d4, 0xe0d9ea], trail: [0xd9a514, 0x8f6fd6], sun: 0xf7c81e,
@@ -278,6 +282,34 @@ function torii(pen: Pen): void {
   dot(pen, 57, 146, 3, '#2f3547');
   dot(pen, 71, 146, 3, '#2f3547');
   stroke(pen, [[57, 156], [64, 161], [71, 156]], 3, '#2f3547');
+}
+
+// White boards with a garland of stars
+function picketFence(pen: Pen): void {
+  box(pen, 0, 92, STRIPS, 14, '#b9c3cc');
+  for (let i = 0; i < 4; i++) {
+    pen.fillStyle = '#8b98a5';
+    pen.beginPath();
+    pen.moveTo(i * 32 + 2, HIGH);
+    pen.lineTo(i * 32 + 2, 40);
+    pen.lineTo(i * 32 + 16, 16);
+    pen.lineTo(i * 32 + 30, 40);
+    pen.lineTo(i * 32 + 30, HIGH);
+    pen.fill();
+    pen.fillStyle = '#ffffff';
+    pen.beginPath();
+    pen.moveTo(i * 32 + 6, HIGH);
+    pen.lineTo(i * 32 + 6, 42);
+    pen.lineTo(i * 32 + 16, 25);
+    pen.lineTo(i * 32 + 26, 42);
+    pen.lineTo(i * 32 + 26, HIGH);
+    pen.fill();
+  }
+  for (const [x, color] of [[0, '#e0524a'], [64, '#3a62b0']] as const) {
+    dot(pen, x + 32, 62, 30, color);
+    dot(pen, x + 32, 62, 20, '#ffffff');
+    dot(pen, x + 32, 62, 11, color);
+  }
 }
 
 // Whitewashed, with a row of painted tiles and flowers on top

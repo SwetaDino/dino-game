@@ -1,7 +1,7 @@
 import type { DinoId } from '../state';
 
-export type Theme = 'jungle' | 'picnic' | 'beach' | 'desert' | 'ice' | 'volcano' | 'disco' | 'castle' | 'japan' | 'russia' | 'germany' | 'italy' | 'australia';
-export type Boss = 'knight' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chili' | 'dj' | 'king' | 'sumo' | 'matryoshka' | 'mayor' | 'mama' | 'kangaroo';
+export type Theme = 'jungle' | 'picnic' | 'beach' | 'desert' | 'ice' | 'volcano' | 'disco' | 'castle' | 'japan' | 'russia' | 'germany' | 'italy' | 'australia' | 'usa';
+export type Boss = 'tarzan' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chili' | 'dj' | 'king' | 'sumo' | 'matryoshka' | 'liver' | 'mama' | 'kangaroo' | 'bigdog';
 
 // A level seen from above. Every letter is one step wide:
 // # hedge or grove   . meadow   P start   D gate   R red gate   = fence of the boss   r thing to find   X cracked rock   T treasure   S sign with a joke
@@ -17,7 +17,7 @@ export interface Level {
 export const LEVELS: Level[] = [
   {
     theme: 'jungle',
-    boss: 'knight',
+    boss: 'tarzan',
     goof: 'slip',
     rows: [
       '####################################',
@@ -347,7 +347,7 @@ export const LEVELS: Level[] = [
   },
   {
     theme: 'germany',
-    boss: 'mayor',
+    boss: 'liver',
     goof: 'hat',
     rows: [
       '####################################',
@@ -444,6 +444,39 @@ export const LEVELS: Level[] = [
       '####################################',
     ],
   },
+  {
+    theme: 'usa',
+    boss: 'bigdog',
+    goof: 'hat',
+    rows: [
+      '####################################',
+      '#..#####....#############=##########',
+      '#.....#........###TZT#...=.#########',
+      '#................##X##...=........##',
+      '#........#.....r.......f.=.........#',
+      '#..F.##..#...............=.........#',
+      '#....#...##...b.b....#...=.........#',
+      '##..m.m.W............#...=.........#',
+      '##..................##...=......#..#',
+      '###...s..................=.........#',
+      '###.s......#.......f...m.=.......E.#',
+      '###........#.........#...=.........#',
+      '###....s.m....###....#.s.R.........#',
+      '###......................=....K....#',
+      '##....S....s...........s.=.........#',
+      '##.P.......V...f.........=.........#',
+      '##.........m.##..###.x...=.........#',
+      '###.......#...#..........=.........#',
+      '###.....###..............=.F....#..#',
+      '###............m.m..#....=.........#',
+      '###...x.......x.....#....=.........#',
+      '###..#.........#..f.#....=.........#',
+      '###..#.........#.........=.......###',
+      '###.f....................=........##',
+      '###......#........#...##.=........##',
+      '####################################',
+    ],
+  },
 ];
 
 // The castle of the king is always the last one
@@ -451,17 +484,18 @@ export const LAST_LEVEL = LEVELS.findIndex(({ boss }) => boss === 'king');
 
 // Which lands touch each other on the map. The exits of a level lead across these borders.
 export const NEIGHBORS: Record<Theme, Theme[]> = {
-  jungle: ['picnic', 'germany', 'beach'],
+  jungle: ['picnic', 'germany', 'usa'],
   picnic: ['jungle', 'germany', 'ice'],
   ice: ['picnic', 'germany', 'disco', 'russia'],
   russia: ['ice', 'disco', 'volcano', 'japan'],
   japan: ['russia', 'volcano', 'castle'],
-  germany: ['jungle', 'picnic', 'ice', 'disco', 'italy', 'beach'],
+  germany: ['jungle', 'picnic', 'ice', 'disco', 'beach', 'usa'],
   disco: ['ice', 'russia', 'germany', 'volcano', 'italy', 'desert'],
   volcano: ['russia', 'japan', 'disco', 'castle', 'desert', 'australia'],
   castle: ['japan', 'volcano', 'australia'],
-  beach: ['jungle', 'germany', 'italy'],
-  italy: ['beach', 'germany', 'disco', 'desert'],
+  usa: ['jungle', 'germany', 'beach'],
+  beach: ['usa', 'germany', 'italy'],
+  italy: ['beach', 'disco', 'desert'],
   desert: ['italy', 'disco', 'volcano', 'australia'],
   australia: ['desert', 'volcano', 'castle'],
 };

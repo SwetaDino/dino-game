@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import {
-  curve, drawBeret, drawCrown, drawFrenchdogBody, drawKnightBody, drawMoustache, drawSausageBody, drawSausageFace, drawXxlBody, marker, type G, type Mood, type Point,
+  curve, drawBeret, drawCrown, drawFrenchdogBody, drawMoustache, drawSausageBody, drawSausageFace, drawXxlBody, marker, type G, type Mood, type Point,
 } from '../draw';
 import { bake, bakeTree, prepareFigures } from '../objects/islandArt';
 import { withPose } from '../pose';
@@ -9,6 +9,7 @@ import { bodyLine, plainBody, type Figure } from './figures';
 import type { Boss, Theme } from './level';
 import { SPAIN } from './spain';
 import { MOVES } from './moves';
+import { tarzan } from './newBosses';
 import { COUNTRY_SAUSAGES, isCountry, prepareCountryArt, TOUR_BALD, TOUR_BOSSES, TOUR_HATS, TOUR_PLANTS, TOUR_SMALL, TOUR_THINGS, type Country } from './tourArt';
 
 type Look = Mood | 'back';
@@ -133,7 +134,7 @@ const frost: Figure = {
 };
 
 const BOSSES: Record<Boss, Figure> = {
-  knight: { width: 440, body: drawKnightBody, face: [0, 22, 1] },
+  tarzan,
   frenchdog: { width: 440, body: (g) => drawFrenchdogBody(g), face: [2, -62, 1], top: drawMoustache, topIsFace: true },
   octopus: {
     width: 440,

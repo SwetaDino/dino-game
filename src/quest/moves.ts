@@ -159,4 +159,13 @@ export const MOVES: Record<Theme, Move> = {
     ],
     motion: (s) => ({ ...still, frame: step(s, 6, 2) as 0 | 1, flip: step(s, 1.5, 2) === 1, x: swing(s, 1.5) * 34, y: -Math.abs(swing(s, 3)) * 22 }),
   },
+  // Line dance: one hand at the hat, the heels in front
+  usa: {
+    mood: 'laugh',
+    poses: [
+      { arms: [HIP, [[52, 0], [126, -40], [72, -112]]], legs: [STAND[0], [[24, 108], [70, 140], [112, 160], [122, 138]]], front: true },
+      { arms: [HIP, [[52, 0], [126, -40], [72, -112]]], legs: [[[-14, 108], [36, 140], [28, 182]], [[24, 108], [-16, 142], [-28, 182]]], front: true, drop: 8 },
+    ],
+    motion: (s) => ({ ...still, frame: step(s, 4, 2) as 0 | 1, flip: step(s, 1, 2) === 1, x: swing(s, 0.5) * 52, y: -Math.abs(swing(s, 2)) * 20 }),
+  },
 };
