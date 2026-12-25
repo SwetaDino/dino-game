@@ -110,6 +110,11 @@ export class BattleScene extends FieldScene {
     return target === this.companion || (target.depth >= 10 && target.y < 200);
   }
 
+  remoteSwing(chosen: Phaser.GameObjects.Container | undefined): Sausage | undefined | null {
+    if (state.slot !== 'axe') return null;
+    return chosen instanceof Sausage ? chosen : this.remoteDefault();
+  }
+
   remoteAbility(): void {
     this.startAbility();
   }

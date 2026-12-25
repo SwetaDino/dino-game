@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.swetadino.game">
-    <!-- No internet permission: the whole game is inside the app -->
+    <!-- Only for the connection to the debugging service on the device itself, see SwingSensor.
+         The game never loads anything from the internet. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Shakes the gamepad when you hit something -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.software.leanback" android:required="false" />

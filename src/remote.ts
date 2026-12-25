@@ -23,6 +23,8 @@ export interface RemoteScene extends Phaser.Scene {
   remoteBack?(): boolean;
   remoteAbility?(): void;
   remoteSwitch?(): void;
+  // The sausage the axe hits when you swing the Wii Remote. Null when you do not hold the axe.
+  remoteSwing?(chosen: Target | undefined): Target | undefined | null;
 }
 
 const KEYS: Record<string, Key> = {
@@ -56,7 +58,7 @@ export function startRemote(theGame: Phaser.Game): void {
     drawFrame();
   });
   // Called by the Android app. The answer 'exit' closes it.
-  Object.assign(window, { dinoKey: sendKey });
+  Object.assign(window, { dinoKey: sendKey, dinoSwing: swing });
 }
 
 function sendKey(key: Key, down: boolean): string {
@@ -67,6 +69,13 @@ function sendKey(key: Key, down: boolean): string {
   Object.defineProperty(event, 'keyCode', { value: keyCode });
   document.body.dispatchEvent(event);
   return backHandled ? '' : 'exit';
+}
+
+function swing(): void {
+  const scene = activeScene();
+  if (!scene?.remoteSwing) return;
+  const target = scene.remoteSwing(currentFocus(scene));
+  if (target !== null) tap(scene, target);
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -135,6 +144,15 @@ function press(scene: RemoteScene, selects: boolean): void {
     return;
   }
   const target = currentFocus(scene);
+  tap(scene, target);
+  if (!target) return;
+  // Buttons send you back to the start, a sausage stays chosen for the next hit
+  if (target.depth >= 10) focus = undefined;
+  scene.remoteMenu?.(false);
+}
+
+// The same as a finger on the target, or next to everything
+function tap(scene: Phaser.Scene, target: Target | undefined): void {
   const { x, y } = target ?? { x: scene.scale.width / 2, y: scene.scale.height * 0.6 };
   const pointer = { x, y, worldX: x, worldY: y, isDown: false };
   if (!target) {
@@ -142,10 +160,7 @@ function press(scene: RemoteScene, selects: boolean): void {
     scene.input.emit('pointerup', pointer, []);
     return;
   }
-  // Buttons send you back to the start, a sausage stays chosen for the next hit
-  if (target.depth >= 10) focus = undefined;
   target.emit('pointerdown', pointer);
-  scene.remoteMenu?.(false);
 }
 
 function drawFrame(): void {

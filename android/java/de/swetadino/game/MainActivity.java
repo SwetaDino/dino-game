@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private static final String HOST = "dino.invalid";
 
     private WebView web;
+    private SwingSensor swings;
     // The gamepad that pressed the last button
     private volatile int lastDevice = -1;
     private final Set<String> held = new HashSet<>();
@@ -66,6 +67,7 @@ public class MainActivity extends Activity {
             }
         }, "dinoApp");
         setContentView(web);
+        swings = new SwingSensor(this, () -> runOnUiThread(() -> web.evaluateJavascript("window.dinoSwing && dinoSwing()", null)));
         UiModeManager mode = (UiModeManager) getSystemService(UI_MODE_SERVICE);
         boolean tv = mode.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
         web.loadUrl("https://" + HOST + "/index.html" + (tv ? "?tv" : ""));
@@ -153,6 +155,8 @@ public class MainActivity extends Activity {
         if (key == null) key = button(event.getKeyCode());
         if (key == null) return super.dispatchKeyEvent(event);
         lastDevice = event.getDeviceId();
+        // Only who plays with a Wii Remote is asked about debugging
+        if (event.getAction() == KeyEvent.ACTION_DOWN && fromWiiRemote(event.getDevice())) swings.start();
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) send(key, true);
         if (event.getAction() == KeyEvent.ACTION_UP) send(key, false);
         return true;
@@ -215,6 +219,12 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+    }
+
+    @Override
+    protected void onStop() {
+        swings.stop();
+        super.onStop();
     }
 
     @Override
