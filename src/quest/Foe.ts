@@ -18,6 +18,8 @@ type Tease = 'tongue' | 'silly' | 'back';
 const TEASES: Tease[] = ['tongue', 'silly', 'back'];
 const TEASE_MS = 2300;
 
+const BAR_Y = -430;
+
 const SIZES: Record<FoeKind, number> = { s: 0.85, m: 1, b: 1.25, K: 1.5 };
 
 // A sausage that hides in a bush, jumps out, laughs and stands in your way. It never hurts you.
@@ -33,7 +35,10 @@ export class Foe {
   private readonly picture: Phaser.GameObjects.Image;
   private readonly bush: Phaser.GameObjects.Image;
   private readonly banana: Phaser.GameObjects.Image;
-  private readonly bar: Phaser.GameObjects.Graphics;
+  // The health bar with the HP as a number above it
+  private readonly bar: Phaser.GameObjects.Container;
+  private readonly barFill: Phaser.GameObjects.Graphics;
+  private readonly barLabel: Phaser.GameObjects.Text;
   private readonly shoutText: Phaser.GameObjects.Text;
   private mode: Mode = 'hiding';
   private modeLeft = 0;
@@ -65,7 +70,11 @@ export class Foe {
     this.banana = scene.add.image(0, 0, 'banana').setVisible(false);
     this.picture = scene.add.image(0, 0, this.look('angry')).setOrigin(0.5, 0.96);
     this.bush = scene.add.image(0, 0, 'bush').setOrigin(0.5, 0.9);
-    this.bar = scene.add.graphics({ y: -430 });
+    this.barFill = scene.add.graphics();
+    this.barLabel = scene.add
+      .text(0, -8, '', { fontFamily: FONT, fontSize: '48px', color: '#2b2b2b', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 10 })
+      .setOrigin(0.5, 1);
+    this.bar = scene.add.container(0, BAR_Y, [this.barFill, this.barLabel]);
     this.shoutText = scene.add
       .text(0, -510, '', { fontFamily: FONT, fontSize: '64px', color: '#e0488a', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 10 })
       .setOrigin(0.5);
@@ -123,8 +132,11 @@ export class Foe {
     // What it says stays on the screen, also when it stands very close
     const size = this.stand.scaleY;
     const highest = (100 - this.stand.y) / size;
-    this.shoutText.setY(Math.max(-510, highest)).setScale(Math.min(1, 780 / (this.shoutText.width * size)));
-    this.bar.setVisible(this.alive && (this.awake || this.isBoss) && !(this.shoutText.visible && highest > -490));
+    this.shoutText.setY(Math.max(-550, highest)).setScale(Math.min(1, 780 / (this.shoutText.width * size)));
+    // The HP too: below the upper edge and below what it says
+    const barScale = Phaser.Math.Clamp(1, 0.4 / size, 1.15 / size);
+    const top = this.shoutText.visible ? this.shoutText.y + 40 * this.shoutText.scaleY : (60 - this.stand.y) / size;
+    this.bar.setScale(barScale).setY(Math.max(BAR_Y, top + 66 * barScale)).setVisible(this.alive && (this.awake || this.isBoss));
     if (this.hat) view.place(this.hat.picture, this.hat, 2.4);
   }
 
@@ -339,8 +351,9 @@ export class Foe {
   }
 
   private drawBar(): void {
-    this.bar.clear().fillStyle(0xffffff).fillRect(-90, 0, 180, 30);
-    this.bar.fillStyle(COLORS.hp).fillRect(-90, 0, (180 * this.hp) / this.maxHp, 30);
-    this.bar.lineStyle(6, COLORS.ink).strokeRect(-90, 0, 180, 30);
+    this.barFill.clear().fillStyle(0xffffff).fillRect(-90, 0, 180, 30);
+    this.barFill.fillStyle(COLORS.hp).fillRect(-90, 0, (180 * this.hp) / this.maxHp, 30);
+    this.barFill.lineStyle(6, COLORS.ink).strokeRect(-90, 0, 180, 30);
+    this.barLabel.setText(`${Math.ceil(this.hp)}/${this.maxHp} HP`);
   }
 }
