@@ -15,6 +15,7 @@ import {
   AXE_ATTACK, AXE_DAMAGE, DINO_ATTACKS, ENERGY, LEVELS, ROCK_BREAKER_DAMAGE, SAUSAGE_HP, strengthOf, SUPER, THINGS, TREASURE_SAUSAGES, type Attack, type Level, type Theme,
 } from './level';
 import { addExits, type Exit } from './exits';
+import { LAND } from './mapArt';
 import { shuffled } from './shuffle';
 import { isCountry } from './tourArt';
 import { Maze, type Spot } from './Maze';
@@ -863,7 +864,7 @@ export class QuestScene extends Phaser.Scene {
   private finish(to?: Theme): void {
     this.leaving = true;
     sounds.win();
-    this.hud.say(to ? t().quest.goingTo(t().quest.places[LEVELS.findIndex(({ theme }) => theme === to)]) : t().eggRescued);
+    this.hud.say(to ? t().quest.goingTo(this.nameOf(to)) : t().eggRescued);
     (this.dino ?? this.pov)?.showHearts(6);
     if (to) quest.next = to;
     saveQuest();
@@ -898,18 +899,24 @@ export class QuestScene extends Phaser.Scene {
     }
   }
 
+  private nameOf(land: Theme): string {
+    return t().quest.places[LEVELS.findIndex(({ theme }) => theme === land)];
+  }
+
   private drawMap(): void {
     this.lookAround();
     const helps = this.clock - this.luckAt > HINT_AFTER;
     if (helps && !this.hasBone) this.sayOnce('hint', t().quest.arrowHelps);
     const goal = this.goal(helps);
-    // The arrow leads around the groves
-    const next = goal && this.maze.straightWay(this.you, goal, this.hasBone)?.[1];
-    this.hud.point(next && this.distanceTo(goal!) > 1.2 ? Phaser.Math.Angle.Wrap(Math.atan2(next.y - this.you.y, next.x - this.you.x) - this.heading) : undefined);
+    // The signs point straight at the exits, so each one shows its own direction. The big arrow leads around the groves.
+    const turnTo = ({ x, y }: Spot): number => Phaser.Math.Angle.Wrap(Math.atan2(y - this.you.y, x - this.you.x) - this.heading);
+    const open = this.hasEgg ? this.exits.filter(({ secret }) => !secret) : [];
+    if (open.length > 0) this.hud.showExits(open.map((exit) => ({ name: this.nameOf(exit.to), color: LAND[exit.to], turn: turnTo(exit) })));
+    else this.hud.point(goal && this.distanceTo(goal) > 1.2 ? turnTo(this.maze.straightWay(this.you, goal, this.hasBone)?.[1] ?? goal) : undefined);
     this.hud.drawMap(this.maze, this.you, this.heading, [
       ...this.digs.filter((dig) => !dig.dug && this.known.has(dig)).map((dig) => ({ x: dig.x, y: dig.y, color: 0x7d5230 })),
       ...this.items.filter((item) => !item.gone && this.known.has(item)).map((item) => ({ ...item, color: item.letter === 'r' ? COLORS.hp : item.letter === 'S' ? COLORS.bunLine : COLORS.mustard })),
-      ...(this.hasEgg ? this.exits.filter(({ secret }) => !secret).map(({ x, y }) => ({ x, y, color: COLORS.hp })) : []),
+      ...open.flatMap(({ x, y, to }) => [{ x, y, color: COLORS.ink, size: 8 }, { x, y, color: LAND[to] }]),
       ...this.wild.filter((dino) => this.known.has(dino)).map((dino) => ({ x: dino.x, y: dino.y, color: COLORS.battleTab })),
       ...this.foes.filter((foe) => foe.alive && foe.awake).map((foe) => ({ x: foe.x, y: foe.y, color: COLORS.sausage })),
     ]);

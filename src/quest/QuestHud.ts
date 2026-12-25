@@ -5,6 +5,7 @@ import { t } from '../texts';
 import { COLORS, FONT, WIDTH } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { DirectionArrow } from '../ui/directionArrow';
+import { ExitSigns, type Sign } from '../ui/exitSigns';
 import { addMuteButton } from '../ui/muteButton';
 import { addDinoSlots, addEyeButton, addFieldTabs, addSlotBox, AXE_SLOT, frameSlot, miniSausage, openField, SAUSAGE_SLOT } from '../ui/panels';
 import { DINO_ATTACKS, ENERGY, SUPER, THINGS, type Theme } from './level';
@@ -33,6 +34,7 @@ export class QuestHud {
   private readonly plate: Phaser.GameObjects.Graphics;
   private readonly map: Phaser.GameObjects.Graphics;
   private readonly arrow: DirectionArrow;
+  private readonly exits: ExitSigns;
   private readonly power: Phaser.GameObjects.Container;
   private readonly powerRing: Phaser.GameObjects.Graphics;
   private readonly eye: Phaser.GameObjects.Container;
@@ -69,6 +71,7 @@ export class QuestHud {
     this.plate = scene.add.graphics().setDepth(21);
     this.map = scene.add.graphics({ x: WIDTH - 35 - 36 * CELL, y: 165 }).setDepth(20);
     this.arrow = new DirectionArrow(scene, WIDTH / 2, 115, 20);
+    this.exits = new ExitSigns(scene, 910, 34, 20);
 
     const star = scene.add.graphics();
     star.fillStyle(0xffffff).fillCircle(0, 0, 66).lineStyle(6, COLORS.ink).strokeCircle(0, 0, 66);
@@ -209,8 +212,14 @@ export class QuestHud {
     this.arrow.point(turn);
   }
 
+  // Instead of the one big arrow, as soon as you can choose
+  showExits(signs: Sign[]): void {
+    this.arrow.point(undefined);
+    this.exits.show(signs);
+  }
+
   // Only what you have already seen
-  drawMap(maze: Maze, you: Spot, heading: number, marks: (Spot & { color: number })[]): void {
+  drawMap(maze: Maze, you: Spot, heading: number, marks: (Spot & { color: number; size?: number })[]): void {
     this.map.clear().fillStyle(0xffffff, 0.75).fillRoundedRect(-8, -8, maze.width * CELL + 16, maze.height * CELL + 16, 10);
     for (const key of maze.seen) {
       const [x, y] = [key % maze.width, Math.floor(key / maze.width)];
@@ -218,8 +227,8 @@ export class QuestHud {
       const color = wall ? { D: 0xa8672a, R: COLORS.hp, X: 0x7d8590 }[maze.at(x, y)] ?? 0x7dbb6d : 0xf3e3b6;
       this.map.fillStyle(color).fillRect(x * CELL, y * CELL, CELL + 0.5, CELL + 0.5);
     }
-    for (const { x, y, color } of marks) {
-      if (maze.seen.has(maze.key(x, y))) this.map.fillStyle(color).fillCircle(x * CELL, y * CELL, 5);
+    for (const { x, y, color, size = 5 } of marks) {
+      if (maze.seen.has(maze.key(x, y))) this.map.fillStyle(color).fillCircle(x * CELL, y * CELL, size);
     }
     const tip = (angle: number, r: number): [number, number] => [you.x * CELL + Math.cos(heading + angle) * r, you.y * CELL + Math.sin(heading + angle) * r];
     this.map.fillStyle(COLORS.ink).fillTriangle(...tip(0, 13), ...tip(2.5, 10), ...tip(-2.5, 10));

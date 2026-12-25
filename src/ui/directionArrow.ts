@@ -6,6 +6,14 @@ const OUTLINE = [[0, -78], [64, -8], [27, -8], [27, 70], [-27, 70], [-27, -8], [
 const AHEAD = 0.35;
 const BEHIND = 2.4;
 
+// Green when you walk the right way, yellow when you have to turn
+export function paintArrow(arrow: Phaser.GameObjects.Graphics, right: boolean): void {
+  arrow.clear();
+  arrow.lineStyle(26, 0xffffff).strokePoints(OUTLINE, true, true);
+  arrow.lineStyle(14, COLORS.ink).strokePoints(OUTLINE, true, true);
+  arrow.fillStyle(right ? 0x5cc94f : COLORS.mustard).fillPoints(OUTLINE, true);
+}
+
 // A big arrow with a word below it: where you have to turn to find what you are looking for
 export class DirectionArrow {
   private readonly arrow: Phaser.GameObjects.Graphics;
@@ -35,13 +43,9 @@ export class DirectionArrow {
     this.arrow.setRotation(ahead ? 0 : angle).setScale(1 + Math.sin(this.scene.time.now / 160) * 0.06);
   }
 
-  // Green when you walk the right way, yellow when you have to turn
   private paint(right: boolean): void {
     if (right === this.right) return;
     this.right = right;
-    this.arrow.clear();
-    this.arrow.lineStyle(26, 0xffffff).strokePoints(OUTLINE, true, true);
-    this.arrow.lineStyle(14, COLORS.ink).strokePoints(OUTLINE, true, true);
-    this.arrow.fillStyle(right ? 0x5cc94f : COLORS.mustard).fillPoints(OUTLINE, true);
+    paintArrow(this.arrow, right);
   }
 }
