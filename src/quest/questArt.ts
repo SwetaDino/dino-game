@@ -31,9 +31,9 @@ function bakeFigure(scene: Phaser.Scene, key: string, figure: Figure, looks = LO
   }
 }
 
-function addFace(scene: Phaser.Scene, g: G, { face = [0, 0, 1], top }: Figure, mood: Mood): void {
+function addFace(scene: Phaser.Scene, g: G, { face = [0, 0, 1], top, ownFace = drawSausageFace }: Figure, mood: Mood): void {
   const front = scene.make.graphics({}, false);
-  drawSausageFace(front, mood);
+  ownFace(front, mood);
   g.save();
   g.translateCanvas(face[0], face[1]);
   g.scaleCanvas(face[2], face[2]);

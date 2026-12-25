@@ -443,8 +443,8 @@ export class Foe {
     this.hat = { ...spot, picture: this.scene.add.image(0, 0, `${this.figure}-hat`).setOrigin(0.5, 0.9) };
     this.mode = 'fetching';
     this.modeLeft = 3500;
-    const { wigLost, pastaLost, glassesLost, hairLost, hatLost } = t().quest;
-    this.shout({ sumo: wigLost, mama: pastaLost, liver: glassesLost, bigdog: hairLost }[this.figure] ?? hatLost, 1600);
+    const { wigLost, pastaLost, clipLost, hairLost, hatLost } = t().quest;
+    this.shout({ sumo: wigLost, mama: pastaLost, liver: clipLost, bigdog: hairLost }[this.figure] ?? hatLost, 1600);
     sounds.slip();
   }
 

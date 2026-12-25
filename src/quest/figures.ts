@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
-import { curve, marker, type G, type Point } from '../draw';
+import { curve, marker, type G, type Mood, type Point } from '../draw';
 import { drawLimbs } from '../pose';
 import { COLORS } from '../theme';
 
-// `height` is only for hats that need more room above, `holds` means that the right hand carries something
-export interface Figure { width: number; height?: number; body: (g: G) => void; face?: [number, number, number]; top?: (g: G) => void; topIsFace?: boolean; holds?: boolean }
+// `ownFace` replaces the usual sausage face, `height` is only for hats that need more room above, `holds` means that the right hand carries something
+export interface Figure { width: number; height?: number; body: (g: G) => void; face?: [number, number, number]; top?: (g: G) => void; topIsFace?: boolean; holds?: boolean; ownFace?: (g: G, mood: Mood) => void }
 
 export const bodyLine = curve([2, -90], [-6, 0], [0, 100], 30);
 

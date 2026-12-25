@@ -161,7 +161,7 @@ const de = {
     santaJokes: ['Weihnachtsmann: „Mein Schlitten steht im Halteverbot. Bin gleich weg!“', 'Weihnachtsmann: „Rudolf ist in der Sauna. Jetzt ist alles an ihm rot.“', 'Weihnachtsmann: „Einen Dino hat sich noch nie jemand gewünscht. Der passt durch keinen Kamin!“', 'Weihnachtsmann: „Wer hat meine Kekse gegessen? Oh. Das war ich.“'],
     wigLost: 'Meine Perücke!!!',
     pastaLost: 'Meine Pasta!!!',
-    glassesLost: 'Meine Brille! Jetzt bin ich NOCH beleidigter!',
+    clipLost: 'Meine Klammer! Jetzt bin ich NOCH beleidigter!',
     hairLost: 'Meine Frisur! Das war der beste Senf der Welt!',
     doctorWords: {
       boo: 'DR. WURST!',
@@ -407,7 +407,7 @@ const ru: typeof de = {
     santaJokes: ['Санта: «Я сани не там припарковал. Сейчас уеду!»', 'Санта: «Рудольф в сауне. Теперь у него красный не только нос».', 'Санта: «Динозавра под ёлку ещё никто не просил. Он в трубу не пролезает!»', 'Санта: «Кто съел моё печенье? Ой. Это я».'],
     wigLost: 'Мой парик!!!',
     pastaLost: 'Моя паста!!!',
-    glassesLost: 'Мои очки! Теперь я обиделся ЕЩЁ больше!',
+    clipLost: 'Моя скрепка! Теперь я обиделся ЕЩЁ больше!',
     hairLost: 'Моя причёска! Это же лучшая горчица в мире!',
     doctorWords: {
       boo: 'Я ДОКТОРСКАЯ!',

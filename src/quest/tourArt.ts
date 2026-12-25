@@ -376,7 +376,7 @@ export const TOUR_BOSSES: Record<Extract<Boss, 'sumo' | 'matryoshka' | 'liver' |
   bigdog: USA.boss,
 };
 export const TOUR_BALD: Partial<Record<Boss, Figure>> = { sumo, liver: LIVER.bald, mama: ITALY.bald, bigdog: USA.bald };
-export const TOUR_HATS: Partial<Record<Boss, (g: G) => void>> = { sumo: (g) => wig(g, 0, 50), liver: LIVER.glasses, mama: ITALY.hat, bigdog: USA.hair };
+export const TOUR_HATS: Partial<Record<Boss, (g: G) => void>> = { sumo: (g) => wig(g, 0, 50), liver: LIVER.clip, mama: ITALY.hat, bigdog: USA.hair };
 
 export const TOUR_PLANTS: Record<Tour, (g: G) => void> = { japan: sakura, russia: birch, germany: fir, italy: ITALY.plant, australia: AUSTRALIA.plant, usa: USA.plant };
 const HOUSES: Record<Country, (g: G) => void> = { picnic: FRANCE.house, ice: FINLAND.house, beach: SPAIN.house, japan: teaHouse, russia: izba, germany: timbered, italy: ITALY.house, australia: AUSTRALIA.house, usa: USA.house };
