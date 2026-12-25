@@ -47,10 +47,10 @@ export function drawWiiRemote(scene: Phaser.Scene): void {
   const texts = t().wiiButtons;
   sign(X - 60, 375, true, texts.cross);
   sign(X - 140, 520, true, texts.b);
-  sign(X - 88, 655, true, texts.menu);
+  sign(X - 88, 655, true, texts.minus);
   sign(X + 44, 520, false, texts.a);
-  sign(X + 88, 655, false, texts.home);
-  sign(X + 30, 950, false, texts.two);
+  sign(X + 88, 655, false, texts.menu);
+  sign(X + 20, 690, false, texts.home, 785);
   const swing = label(430, 890, texts.swing, 42).setAlign('center').setDepth(1);
   const box = scene.add.graphics();
   box.fillStyle(COLORS.mustard).fillRoundedRect(430 - swing.width / 2 - 34, 890 - swing.height / 2 - 24, swing.width + 68, swing.height + 48, 30);

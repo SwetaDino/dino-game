@@ -152,8 +152,8 @@ public class MainActivity extends Activity {
             case 257: // 1
                 return "ability";
             case 258: // 2
-                return "switch";
             case 412: // minus
+                return "switch";
             case 407: // plus
                 return "menu";
             case 316: // home
