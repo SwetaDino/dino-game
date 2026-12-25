@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { marker, type G, type Point } from '../draw';
-import { drawDino } from '../objects/dinoRigs';
+import { dinoSnapshot, drawDino } from '../objects/dinoRigs';
 import { drawSeatedHat } from '../objects/hats';
 import { bake } from '../objects/islandArt';
 import { quest } from '../quest/progress';
@@ -15,9 +15,9 @@ const PORTRAITS: Record<DinoId, [number, number, number, number]> = {
   velociraptor: [0xfff2d6, -62, -52, 0.6],
   deinonychus: [0xe3e8fa, -58, -58, 0.58],
   babyGiganotosaurus: [0xf0f7e2, -72, -78, 0.5],
-  spinosaurus: [0xf4e8f8, -62, -58, 0.5],
-  giganotosaurus: [0xd3ebc9, -78, -66, 0.6],
-  tyrannosaurus: [0xfde8da, -76, -66, 0.6],
+  spinosaurus: [0xf4e8f8, -73, -58, 0.49],
+  giganotosaurus: [0xd3ebc9, -81, -66, 0.59],
+  tyrannosaurus: [0xfde8da, -81, -66, 0.59],
 };
 
 // The baby still wears a piece of its egg, so you can tell it from the big one
@@ -36,14 +36,30 @@ export function dinoPortrait(scene: Phaser.Scene, id: DinoId): Phaser.GameObject
   // The baby takes off its shell for a hat
   const shell = id === 'babyGiganotosaurus' && !quest.wearing[id];
   const key = `portrait-${id}${shell ? '-shell' : ''}`;
-  bake(scene, key, SIZE * 2, SIZE * 2, scale * 2, (g) => {
-    g.translateCanvas(-x, -y);
-    drawDino(g, id);
-    if (shell) {
-      g.translateCanvas(-4, -18);
-      drawShell(g);
+  if (!scene.textures.exists(key)) {
+    const snapshot = dinoSnapshot?.(scene, id);
+    bake(scene, key, SIZE * 2, SIZE * 2, scale * 2, (g) => {
+      g.translateCanvas(-x, -y);
+      if (!snapshot) drawDino(g, id);
+      if (shell) {
+        g.translateCanvas(-4, -18);
+        drawShell(g);
+      }
+    });
+    if (snapshot) {
+      // Copy the shared camera frame once, behind the baby's shell.
+      const { canvas, zoom } = snapshot;
+      const texture = scene.textures.get(key) as Phaser.Textures.CanvasTexture;
+      const ctx = texture.getContext();
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.translate(SIZE - x * scale * 2, SIZE - y * scale * 2);
+      ctx.scale(scale * 2 / zoom, scale * 2 / zoom);
+      ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+      ctx.restore();
+      texture.refresh();
     }
-  });
+  }
   return scene.add.image(0, 0, key).setScale(0.5);
 }
 
@@ -53,6 +69,7 @@ export function portraitHat(scene: Phaser.Scene, id: DinoId): Phaser.GameObjects
   if (!hat) return [];
   const [, x, y, scale] = PORTRAITS[id];
   const g = scene.add.graphics({ x: -x * scale, y: -y * scale }).setScale(scale);
+  if (hat === 'disco' && dinoSnapshot) g.translateCanvas(10, 0);
   drawSeatedHat(g, id, hat);
   return [g];
 }

@@ -290,7 +290,10 @@ const ON_HEAD: Part[] = ['jaw', 'eye'];
 
 type ModelFactory = (figure: DinoFigure, id: DinoId) => Pick<DinoFigure, 'turn'> | undefined;
 let makeModel: ModelFactory | undefined;
-export function useDinoModels(factory: ModelFactory): void {
+type Snapshot = (scene: Phaser.Scene, id: DinoId) => { canvas: HTMLCanvasElement; zoom: number } | undefined;
+export let dinoSnapshot: Snapshot | undefined;
+export function useDinoModels(factory: ModelFactory, snapshot: Snapshot): void {
+  dinoSnapshot = snapshot;
   makeModel = factory;
 }
 

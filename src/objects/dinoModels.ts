@@ -29,8 +29,7 @@ export function installDinoModels() {
     return { root, ...sketch(root, shapes, id) };
   }
 
-  function attach(figure: DinoFigure, id: DinoId) {
-    const scene = figure.scene;
+  function getModel(scene: Phaser.Scene, id: DinoId) {
     if (renderer.getContext().isContextLost()) return;
     if (!models.size) scene.game.events.once(Phaser.Core.Events.DESTROY, () => {
       renderer.dispose();
@@ -38,38 +37,49 @@ export function installDinoModels() {
       world.clear();
     });
     if (!models.has(id)) models.set(id, build(id));
-    const model = models.get(id)!;
+    return models.get(id)!;
+  }
+
+  const rest: Record<Part, number> = { head: 0, jaw: 0, tail: 0, arm: 0, wing: 0, nearLeg: 0, farLeg: 0, body: 0, eye: 0 };
+  function render(model: ReturnType<typeof build>, angles = rest, blink = 1, flap = 1) {
+    for (const child of world.children) child.visible = child === model.root;
+    model.root.rotation.y = -1.18 + (angles.nearLeg - angles.farLeg) * 0.1;
+    model.head.rotation.x = -angles.head;
+    model.jaw.rotation.x = Math.abs(angles.jaw);
+    model.tail.rotation.x = -angles.tail;
+    model.legs[0].rotation.x = -angles.farLeg;
+    model.legs[1].rotation.x = -angles.nearLeg;
+    model.arms.forEach((arm, i) => {
+      arm.rotation.x = -(angles.arm + angles.wing);
+      arm.rotation.z = (i ? 1 : -1) * (1 - flap) * 0.75;
+    });
+    for (const eye of model.eyes) eye.scale.y = blink;
+    renderer.render(world, camera);
+  }
+
+  function attach(figure: DinoFigure, id: DinoId) {
+    const scene = figure.scene;
+    const model = getModel(scene, id);
+    if (!model) return;
     const key = 'dino-frame-' + serial++;
     const frame = scene.textures.createCanvas(key, canvas.width, canvas.height)!;
     const ctx = frame.getContext();
     const image = scene.add.image(0, 0, key).setScale(1 / ZOOM);
     figure.add(image);
-    const angles: Record<Part, number> = { head: 0, jaw: 0, tail: 0, arm: 0, wing: 0, nearLeg: 0, farLeg: 0, body: 0, eye: 0 };
+    const angles = { ...rest };
     let blink = 1, flap = 1, dirty = true, next = 0;
-    function update(time: number) {
+    const update = (time: number) => {
       if (!dirty || time < next) return;
       for (let obj: Phaser.GameObjects.Container | null = figure; obj; obj = obj.parentContainer) {
         if (!obj.visible || !obj.alpha) return;
       }
-      for (const child of world.children) child.visible = child === model.root;
-      model.root.rotation.y = -1.18 + (angles.nearLeg - angles.farLeg) * 0.1;
-      model.head.rotation.x = -angles.head;
-      model.jaw.rotation.x = Math.abs(angles.jaw);
-      model.tail.rotation.x = -angles.tail;
-      model.legs[0].rotation.x = -angles.farLeg;
-      model.legs[1].rotation.x = -angles.nearLeg;
-      model.arms.forEach((arm, i) => {
-        arm.rotation.x = -(angles.arm + angles.wing);
-        arm.rotation.z = (i ? 1 : -1) * (1 - flap) * 0.75;
-      });
-      for (const eye of model.eyes) eye.scale.y = blink;
-      renderer.render(world, camera);
+      render(model, angles, blink, flap);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(canvas, 0, 0);
       frame.refresh();
       dirty = false;
       next = time + 1000 / 30;
-    }
+    };
     scene.events.on(Phaser.Scenes.Events.POST_UPDATE, update);
     figure.once(Phaser.GameObjects.Events.DESTROY, () => {
       scene.events.off(Phaser.Scenes.Events.POST_UPDATE, update);
@@ -85,5 +95,10 @@ export function installDinoModels() {
       },
     };
   }
-  useDinoModels(attach);
+  useDinoModels(attach, (scene, id) => {
+    const model = getModel(scene, id);
+    if (!model) return;
+    render(model);
+    return { canvas, zoom: ZOOM };
+  });
 }
