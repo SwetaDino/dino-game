@@ -23,9 +23,9 @@ export const LOOKS: Record<Theme, Look> = {
     sky: [0xbfe3f5, 0xeaf7fb], ground: [0xb9dca4, 0xd9efc9], trail: [0xdcc48e, 0xf3e3b6], sun: 0xf7c81e,
   },
   picnic: {
-    wall: (pen) => thicket(pen, '#c46a2c', ['#f0a24e', '#f6b966', '#e88d43'], '#ffdf9c', ['#e8413c', '#ffffff', '#e8413c']),
-    sky: [0xffd9b0, 0xfff3dc], ground: [0xd3d08a, 0xe9e6b4], trail: [0xe8413c, 0xfff3f0], sun: 0xf79a3c,
-    air: { colors: [0xf0a24e, 0xe88d43, 0xf7c81e], fall: 90, size: 11 },
+    wall: (pen) => thicket(pen, '#5f8f4a', ['#9cc97a', '#8abf68', '#aed68c'], '#c9e6a0', ['#3f62b8', '#ffffff', '#e0524a']),
+    sky: [0xc7c2f2, 0xfff0e2], ground: [0xc6d79a, 0xe4ebc0], trail: [0xd3bd96, 0xf6e9cf], sun: 0xf7c81e,
+    air: { colors: [0xb39be8, 0xd4c4f5], fall: 45, size: 7 },
   },
   beach: {
     wall: bamboo,
@@ -37,7 +37,7 @@ export const LOOKS: Record<Theme, Look> = {
   },
   ice: {
     wall: (pen) => bricks(pen, '#6aa9cf', ['#cdeefb', '#b9e4f7', '#def5fd'], icicles),
-    sky: [0xa9c9ea, 0xe4f1fb], ground: [0xdcecf6, 0xf6fbfe], trail: [0x9fcbe6, 0xc9e6f5], sun: 0xfff6cf,
+    sky: [0x6d7fc2, 0xdfeafa], ground: [0xdcecf6, 0xf6fbfe], trail: [0x9fcbe6, 0xc9e6f5], sun: 0xfff6cf,
     air: { colors: [0xffffff], fall: 130, size: 9 },
   },
   volcano: {
@@ -49,6 +49,20 @@ export const LOOKS: Record<Theme, Look> = {
     wall: (pen) => thicket(pen, '#3b2f6b', ['#5a4a9c', '#6b58b3', '#4d3f88'], '#8f7ddb', ['#ff6ec7', '#5fe3ff', '#f7e23c']),
     sky: [0x2b2358, 0x6a4f9e], ground: [0x4a3d86, 0x6c5cab], trail: [0xff6ec7, 0x9fefff], sun: 0xfdf6d8,
     air: { colors: [0xff6ec7, 0x5fe3ff, 0xf7e23c], fall: -70, size: 8 },
+  },
+  japan: {
+    wall: tiledWall,
+    sky: [0xffd9e4, 0xfff4f2], ground: [0xb7d6a0, 0xdcecc8], trail: [0xc9c2b4, 0xefeade], sun: 0xf4806f,
+    air: { colors: [0xf9bfd2, 0xffffff, 0xf59ab8], fall: 75, size: 9 },
+  },
+  russia: {
+    wall: carvedFence,
+    sky: [0xa9dcf5, 0xf3fbf2], ground: [0xbfd97a, 0xe2efac], trail: [0xc79a62, 0xe6c391], sun: 0xf7c81e,
+    air: { colors: [0xffffff], fall: 28, size: 5 },
+  },
+  germany: {
+    wall: timberWall,
+    sky: [0x9fd3f2, 0xeaf6fd], ground: [0x9fcf83, 0xcbe8b2], trail: [0xb9b0a4, 0xdfd8cc], sun: 0xf7c81e,
   },
   castle: {
     wall: (pen) => bricks(pen, '#6f6385', ['#cfc4dd', '#c2b6d3', '#dad0e6'], banner),
@@ -70,7 +84,7 @@ export function prepareWalls(scene: Phaser.Scene, theme: Theme): string {
   const texture = scene.textures.createCanvas(key, STRIPS * ORDER.length, HIGH);
   if (!texture) return key;
   const pen = texture.getContext();
-  const painters = [LOOKS[theme].wall, (p: Pen) => gate(p, '#e9b56b', '#a8672a'), (p: Pen) => gate(p, '#f28b82', '#b8322d', true), rock];
+  const painters = [LOOKS[theme].wall, (p: Pen) => gate(p, '#e9b56b', '#a8672a'), theme === 'japan' ? torii : (p: Pen) => gate(p, '#f28b82', '#b8322d', true), rock];
   painters.forEach((paint, i) => {
     pen.save();
     pen.beginPath();
@@ -190,6 +204,72 @@ function banner(pen: Pen): void {
   stroke(pen, [[50, 88], [54, 76], [64, 86], [74, 76], [78, 88], [50, 88]], 5, '#f7c81e');
   dot(pen, 57, 112, 3, '#e0488a');
   dot(pen, 70, 112, 3, '#e0488a');
+}
+
+// White plaster with a roof of dark tiles
+function tiledWall(pen: Pen): void {
+  box(pen, 0, 40, STRIPS, HIGH, '#fbf6ea');
+  for (const y of [86, 200]) box(pen, 0, y, STRIPS, 8, '#8a5a48');
+  box(pen, 58, 40, 12, HIGH, '#8a5a48');
+  for (const x of [28, 100]) {
+    dot(pen, x, 124, 14, '#8a5a48');
+    dot(pen, x, 124, 9, '#f9bfd2');
+  }
+  box(pen, 0, 12, STRIPS, 36, '#2f3547');
+  for (let i = 0; i < 4; i++) {
+    dot(pen, i * 32 + 16, 46, 14, '#2f3547');
+    dot(pen, i * 32 + 16, 46, 8, '#7f8fb5');
+    box(pen, i * 32 + 6, 16, 20, 24, '#5c6f9c');
+  }
+}
+
+// Boards with carved tops, painted in bright colours
+function carvedFence(pen: Pen): void {
+  for (let i = 0; i < 4; i++) {
+    const [x, color] = [i * 32 + 16, i % 2 ? '#7ac4e0' : '#fff3d6'];
+    dot(pen, x, 24, 15, '#6b4a2b');
+    box(pen, x - 14, 34, 28, HIGH, '#6b4a2b');
+    dot(pen, x, 24, 11, color);
+    box(pen, x - 10, 38, 20, HIGH, color);
+    dot(pen, x, 24, 4, '#6b4a2b');
+    dot(pen, x, 112, 6, '#e8628f');
+  }
+  for (const y of [66, 150]) {
+    box(pen, 0, y - 4, STRIPS, 24, '#6b4a2b');
+    box(pen, 0, y, STRIPS, 16, '#e0a860');
+  }
+}
+
+// Beams and plaster, with flowers on top
+function timberWall(pen: Pen): void {
+  box(pen, 0, 34, STRIPS, HIGH, '#fdf4df');
+  for (const y of [40, 150]) box(pen, 0, y, STRIPS, 14, '#6b4428');
+  for (const x of [0, 64]) box(pen, x, 40, 13, HIGH, '#6b4428');
+  stroke(pen, [[16, 144], [60, 58]], 11, '#6b4428');
+  stroke(pen, [[122, 144], [80, 58]], 11, '#6b4428');
+  for (let i = 0; i < 8; i++) {
+    dot(pen, i * 16 + 8, 28, 13, '#5a9e68');
+    dot(pen, i * 16 + 8, 22 + (i % 2) * 8, 6, ['#e8628f', '#ffffff', '#f7c81e'][i % 3]);
+  }
+}
+
+// A red shrine gate, closed with boards
+function torii(pen: Pen): void {
+  box(pen, 14, 60, 100, HIGH, '#8f3527');
+  for (let i = 0; i < 4; i++) box(pen, 18 + i * 24, 66, 20, HIGH, i % 2 ? '#f3dcc0' : '#ead0b0');
+  for (const x of [10, 98]) {
+    box(pen, x - 3, 30, 26, HIGH, '#8f3527');
+    box(pen, x + 1, 30, 18, HIGH, '#ee6a4d');
+  }
+  box(pen, 0, 58, STRIPS, 22, '#8f3527');
+  box(pen, 0, 62, STRIPS, 14, '#ee6a4d');
+  stroke(pen, [[0, 14], [40, 24], [88, 24], [128, 14]], 24, '#2f3547');
+  stroke(pen, [[0, 26], [40, 36], [88, 36], [128, 26]], 12, '#ee6a4d');
+  dot(pen, 64, 150, 26, '#2f3547');
+  dot(pen, 64, 150, 20, '#ffffff');
+  dot(pen, 57, 146, 3, '#2f3547');
+  dot(pen, 71, 146, 3, '#2f3547');
+  stroke(pen, [[57, 156], [64, 161], [71, 156]], 3, '#2f3547');
 }
 
 function bamboo(pen: Pen): void {

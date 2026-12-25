@@ -8,13 +8,16 @@ import { COLORS, FONT } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
 import { addFieldTabs, addSlotBox, AXE_SLOT, miniSausage, openField } from '../ui/panels';
-import { LEVELS } from './level';
-import { drawMapLand } from './mapArt';
-import { quest } from './progress';
+import { LAST_LEVEL, LEVELS } from './level';
+import { drawMapLand, JOURNEYS, onMainland } from './mapArt';
+import { eggsHome, quest } from './progress';
 import { prepareBossPicture, preparePlant } from './questArt';
+import { isCountry, prepareCountryArt } from './tourArt';
 
-const PLACES: Point[] = [[230, 810], [440, 500], [690, 790], [900, 480], [1130, 800], [1330, 470], [1525, 790], [1690, 460]];
-const SIZE = 0.82;
+const MAIN_PLACES: Point[] = [[230, 810], [440, 500], [690, 790], [900, 480], [1130, 800], [1330, 470], [1525, 790], [1690, 460]];
+const PLACES = [...MAIN_PLACES.map(onMainland), ...JOURNEYS];
+const SIZE = 0.72;
+const JOURNEY_SIZE = 0.58;
 
 export interface Result { finished?: number; first?: boolean; score?: [number, number, number, number] }
 
@@ -32,23 +35,25 @@ export class QuestMapScene extends Phaser.Scene {
     bakeTree(this);
     for (const { theme, boss } of LEVELS) {
       preparePlant(this, theme);
+      if (isCountry(theme)) prepareCountryArt(this, theme);
       prepareBossPicture(this, boss);
     }
-    drawMapLand(this, PLACES, LEVELS.map(({ theme }) => theme));
+    drawMapLand(this, MAIN_PLACES, LEVELS.map(({ theme }) => theme));
 
     addMuteButton(this);
     addHomeButton(this, () => this.scene.start('intro'));
-    const title = finished === undefined ? t().quest.mapTitle : t().quest.levelDone;
+    const title = finished === undefined ? t().quest.mapTitle : LEVELS[finished].tour ? t().quest.journeyDone : t().quest.levelDone;
     // Between the mini-games and the house
     const heading = this.text(1230, 80, title, 76);
     heading.setScale(Math.min(1, 860 / heading.width));
     this.message = this.text(1220, 200, score ? t().quest.score(...score) : '', 46);
 
     // Open ways are drawn, a new one grows step by step
-    for (let i = 0; i < PLACES.length - 1; i++) {
+    for (let i = 0; i < LAST_LEVEL; i++) {
       if (i < quest.done) this.drawWay(i, first === true && finished === i);
     }
     this.addPanels();
+    this.text(JOURNEYS[0][0], 195, t().quest.journeys, 46);
     this.buttons = PLACES.map((at, i) => this.addPlace(at, i));
     const next = this.buttons[this.current];
     this.tweens.add({ targets: next, scale: SIZE * 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -65,7 +70,7 @@ export class QuestMapScene extends Phaser.Scene {
   }
 
   private get current(): number {
-    return Math.min(quest.done, LEVELS.length - 1);
+    return Math.min(quest.done, LAST_LEVEL);
   }
 
   private drawWay(i: number, growing: boolean): void {
@@ -92,26 +97,33 @@ export class QuestMapScene extends Phaser.Scene {
     const straw = this.add.graphics({ y: 18 }).setScale(0.75);
     drawStraw(straw);
     const nest = { x: 640, y: 95 };
-    addSlotBox(this, nest, this.add.container(0, 0, [egg, straw]), () => this.message.setText(t().quest.eggsMissing(quest.done, LEVELS.length)));
-    this.text(nest.x, 215, `${quest.done}/${LEVELS.length}`, 48);
+    addSlotBox(this, nest, this.add.container(0, 0, [egg, straw]), () => this.message.setText(t().quest.eggsMissing(eggsHome(), LEVELS.length)));
+    this.text(nest.x, 215, `${eggsHome()}/${LEVELS.length}`, 48);
   }
 
   private addPlace([x, y]: Point, i: number): Phaser.GameObjects.Container {
-    const open = i <= quest.done;
+    const { tour, theme } = LEVELS[i];
+    const open = tour || i <= quest.done;
+    const done = tour ? quest.tours.includes(theme) : i < quest.done;
     const box = this.add.graphics();
     box.fillStyle(COLORS.ink).fillCircle(0, 0, 112).fillStyle(open ? 0xffffff : 0xd7dbe0).fillCircle(0, 0, 103);
     const parts: Phaser.GameObjects.GameObject[] = [box];
     parts.push(this.add.image(0, 4, `${LEVELS[i].boss}-angry`).setScale(0.4).setAlpha(open ? 1 : 0.4));
-    if (i < quest.done) {
+    if (done) {
       const tick = this.add.graphics({ x: 80, y: -75 });
       tick.fillStyle(COLORS.ink).fillCircle(0, 0, 38).fillStyle(COLORS.grass).fillCircle(0, 0, 32);
       marker(tick, [[-14, 1], [-3, 13], [16, -12]], 10, 0xffffff);
       parts.push(tick);
     }
-    parts.push(this.text(0, 150, `${i + 1}. ${t().quest.places[i]}`, 42));
+    // Long names get two lines, so they do not run into their neighbours
+    const name = this.text(0, 122, tour ? t().quest.places[i] : `${i + 1}.\u00a0${t().quest.places[i]}`, tour ? 54 : 46);
+    name.setOrigin(0.5, 0).setWordWrapWidth(tour ? 0 : 330).setLineSpacing(-14);
+    // Long single words must not touch the neighbour's name
+    if (!tour) name.setScale(Math.min(1, 285 / name.width));
+    parts.push(name);
     return this.add
       .container(x, y, parts)
-      .setScale(SIZE)
+      .setScale(tour ? JOURNEY_SIZE : SIZE)
       .setDepth(5)
       .setSize(230, 230)
       .setInteractive({ useHandCursor: true })

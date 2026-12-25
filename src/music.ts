@@ -6,6 +6,16 @@ const SONGS = {
   jungle: { file: 'jungle.mp3', end: 88.2 },
   battle: { file: 'battle.mp3', end: 88.8 },
   boss: { file: 'boss.mp3', end: 87.4 },
+  picnic: { file: 'picnic.mp3', end: 44.2 },
+  beach: { file: 'beach.mp3', end: 44.9 },
+  desert: { file: 'desert.mp3', end: 42.6 },
+  ice: { file: 'ice.mp3', end: 41.1 },
+  volcano: { file: 'volcano.mp3', end: 44.9 },
+  disco: { file: 'disco.mp3', end: 40.5 },
+  castle: { file: 'castle.mp3', end: 44.3 },
+  japan: { file: 'japan.mp3', end: 42.9 },
+  russia: { file: 'russia.mp3', end: 42.8 },
+  germany: { file: 'germany.mp3', end: 43.7 },
 };
 
 export type Song = keyof typeof SONGS;

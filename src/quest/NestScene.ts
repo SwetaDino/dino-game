@@ -5,8 +5,8 @@ import { groundAt } from '../scenes/FieldScene';
 import { sounds } from '../sound';
 import { t } from '../texts';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
-import { LEVELS } from './level';
-import { quest } from './progress';
+import { LAST_LEVEL, LEVELS } from './level';
+import { eggsHome, quest } from './progress';
 import { prepareQuestArt } from './questArt';
 import type { Result } from './QuestMapScene';
 
@@ -43,7 +43,7 @@ export class NestScene extends Phaser.Scene {
     for (let i = 0; i < 9; i++) this.add.image(60 + i * 225, 560 + (i % 2) * 50, 'tree-big').setScale(0.42);
 
     // The new egg is already counted
-    const before = result.finished ?? 0;
+    const before = Math.max(0, eggsHome() - 1);
     for (let i = 0; i < before; i++) this.layEgg(i);
     // The back edge behind the eggs, the front in front of them
     this.add.graphics({ x: NEST.x, y: NEST.y + 5 }).setDepth(6).fillStyle(COLORS.bunLine).fillEllipse(0, 0, 620, 110);
@@ -73,10 +73,10 @@ export class NestScene extends Phaser.Scene {
     return true;
   }
 
-  // Two rows, the back row a bit higher
+  // Three rows, each one a bit higher
   private place(i: number): { x: number; y: number; depth: number } {
-    const back = i >= 4;
-    return { x: NEST.x + [-0.5, 0.5, -1.5, 1.5][i % 4] * 118 + (back ? 25 : -15), y: NEST.y - (back ? 105 : 45), depth: back ? 6.5 : 7 };
+    const row = Math.floor(i / 4);
+    return { x: NEST.x + [-0.5, 0.5, -1.5, 1.5][i % 4] * 118 + [-15, 25, -15][row], y: NEST.y - 45 - row * 62, depth: 7 - row * 0.3 };
   }
 
   private layEgg(i: number): void {
@@ -120,7 +120,7 @@ export class NestScene extends Phaser.Scene {
   private leave(): void {
     if (this.leaving) return;
     this.leaving = true;
-    const last = this.result.finished === LEVELS.length - 1;
+    const last = this.result.finished === LAST_LEVEL;
     this.scene.start(last ? 'questEnd' : 'questMap', this.result);
   }
 }

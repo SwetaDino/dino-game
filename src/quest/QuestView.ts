@@ -3,6 +3,7 @@ import { HEIGHT, WIDTH } from '../theme';
 import type { Hit, Maze, Spot } from './Maze';
 import type { Theme } from './level';
 import { plantOf, smallPlantsOf } from './questArt';
+import { isCountry } from './tourArt';
 import { LOOKS, prepareWalls, stripName, wallHeight } from './wallArt';
 
 // The world is drawn like in the first 3D games: one upright strip of wall for every few pixels,
@@ -26,7 +27,7 @@ export class QuestView {
   private readonly strips: Phaser.GameObjects.Image[][];
   private readonly hits: Hit[] = [0, 1].map(() => ({ distance: 0, cell: '#', along: 0, shade: false, open: 0 }));
   private readonly trail: Phaser.GameObjects.Graphics;
-  private readonly sky: { thing: Phaser.GameObjects.Graphics; angle: number }[] = [];
+  private readonly sky: { thing: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image; angle: number }[] = [];
   private readonly trailSpots: Spot[] = [];
   private readonly plants: { image: Phaser.GameObjects.Image; spot: Spot; scale: number; farthest: number }[] = [];
   private readonly flakes: { flake: Phaser.GameObjects.Arc; speed: number }[] = [];
@@ -42,6 +43,7 @@ export class QuestView {
     back.fillGradientStyle(sky[0], sky[0], sky[1], sky[1]).fillRect(0, 0, WIDTH, HORIZON);
     back.fillGradientStyle(ground[0], ground[0], ground[1], ground[1]).fillRect(0, HORIZON, WIDTH, HEIGHT - HORIZON);
     this.addSky(scene, sun);
+    if (isCountry(theme)) this.sky.push({ thing: scene.add.image(0, HORIZON - 125, `horizon-${theme}`).setScale(0.9), angle: 2.4 }, { thing: scene.add.image(0, HORIZON - 125, `horizon-${theme}`).setScale(0.9), angle: -0.75 });
     for (let i = 0; air && i < 26; i++) {
       const flake = scene.add.circle(Math.random() * WIDTH, Math.random() * HEIGHT, air.size * (0.6 + Math.random() * 0.8), air.colors[i % air.colors.length], 0.85);
       this.flakes.push({ flake: flake.setDepth(8.8), speed: air.fall * (0.6 + Math.random() * 0.8) });
@@ -75,7 +77,9 @@ export class QuestView {
           if (!tree || (!atTheWay && random.frac() < 0.5)) continue;
           // Not next to a gate, it would hide it
           const gate = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => 'DRX'.includes(this.maze.at(x + dx, y + dy)));
-          add(tree, { x: x + 0.5 + random.realInRange(-0.12, 0.12), y: y + 0.5 + random.realInRange(-0.12, 0.12) }, random.realInRange(gate ? 1.5 : 1.7, gate ? 1.65 : 2.35), FARTHEST);
+          // Now and then a house stands between the trees
+          const house = isCountry(theme) && atTheWay && !gate && random.frac() < 0.09;
+          add(house ? `house-${theme}` : tree, { x: x + 0.5 + random.realInRange(-0.12, 0.12), y: y + 0.5 + random.realInRange(-0.12, 0.12) }, random.realInRange(gate ? 1.5 : 1.7, gate ? 1.65 : 2.35), FARTHEST);
         } else if (small.length > 0 && cell === '.') {
           if (random.frac() < 0.75) add(random.pick(small), { x: x + random.frac(), y: y + random.frac() }, random.realInRange(1.1, 1.7), 10);
         }

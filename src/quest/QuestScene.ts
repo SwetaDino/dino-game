@@ -12,8 +12,10 @@ import { t } from '../texts';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 import { Foe, type FoeKind } from './Foe';
 import {
-  AXE_ATTACK, AXE_DAMAGE, DINO_ATTACKS, ENERGY, LEVELS, ROCK_BREAKER_DAMAGE, SAUSAGE_HP, SUPER, THINGS, TREASURE_SAUSAGES, type Attack, type Level,
+  AXE_ATTACK, AXE_DAMAGE, DINO_ATTACKS, ENERGY, LAST_LEVEL, LEVELS, ROCK_BREAKER_DAMAGE, SAUSAGE_HP, strengthOf, SUPER, THINGS, TREASURE_SAUSAGES, type Attack, type Level,
 } from './level';
+import { shuffled } from './shuffle';
+import { isCountry } from './tourArt';
 import { Maze, type Spot } from './Maze';
 import { quest, saveQuest } from './progress';
 import { SAUSAGE_SLOT } from '../ui/panels';
@@ -33,6 +35,8 @@ const FEED_RANGE = 3.4;
 const DIG_RANGE = 1.9;
 // The arrow only points at what you have seen, or at everything after so many seconds without luck
 const HINT_AFTER = 10;
+
+const SANTA_SAUSAGES = 10;
 
 interface Item extends Spot { letter: string; picture: Phaser.GameObjects.Image; backAt: number; gone: boolean }
 interface DigSpot extends Spot { picture: Phaser.GameObjects.Image; hides: 'thing' | 'sock' | 'duck'; dug: boolean }
@@ -56,6 +60,7 @@ export class QuestScene extends Phaser.Scene {
   // Your dino: seen from beside, or only the head when you look through its eyes
   private dino?: Dino;
   private pov?: DinoPov;
+  private santa?: Spot & { picture: Phaser.GameObjects.Image; met: boolean };
   private dancer?: Spot & { picture: Phaser.GameObjects.Image; met: boolean };
   private axe!: FirstPersonAxe;
   private energy = ENERGY.full;
@@ -68,6 +73,7 @@ export class QuestScene extends Phaser.Scene {
   // When you found or tamed the last one
   private luckAt = 0;
   private held!: Phaser.GameObjects.Image;
+  private sausagesEach = 1;
   private beaten = 0;
   private treasures = 0;
   private readyAt = 0;
@@ -88,14 +94,14 @@ export class QuestScene extends Phaser.Scene {
     this.level = LEVELS[level];
     Object.assign(this, {
       menuOpen: false, energy: ENERGY.full, charge: 0, showing: false, found: 0, luckAt: 0, beaten: 0, treasures: 0, readyAt: 0, bossSeen: false,
-      leaving: false, turning: 0, clock: 0, mapClock: 0, steering: undefined, dino: undefined, pov: undefined, dancer: undefined,
+      leaving: false, turning: 0, clock: 0, mapClock: 0, steering: undefined, dino: undefined, pov: undefined, dancer: undefined, santa: undefined,
     });
     this.told.clear();
     this.known.clear();
-    playMusic('jungle');
+    playMusic(this.level.theme);
     prepareQuestArt(this, this.level.theme);
     prepareBoss(this, this.level.boss);
-    this.maze = new Maze(this.level.rows);
+    this.maze = new Maze(level === 0 && quest.done === 0 ? this.level.rows : shuffled(this.level));
     this.view = new QuestView(this, this.maze, this.level.theme, this.trails());
     this.view.addPlants(this, this.level.theme);
     const [start] = this.maze.find('P');
@@ -108,16 +114,17 @@ export class QuestScene extends Phaser.Scene {
     this.items = this.maze.find('fFrTES').map((spot) => ({ ...spot, picture: this.add.image(0, 0, spot.letter === 'r' ? this.thing : `item-${spot.letter}`).setOrigin(0.5, 0.85), backAt: 0, gone: spot.letter === 'E' }));
     const hides = Phaser.Math.RND.shuffle<DigSpot['hides']>(['thing', 'sock', 'duck']);
     this.digs = this.maze.find('x').map((spot, i) => ({ x: spot.x, y: spot.y, hides: hides[i], dug: false, picture: this.add.image(0, 0, 'dig') }));
+    const strength = strengthOf(this.level, quest.done);
     this.foes = this.maze.find('smbKV').map((spot) => {
-      if (spot.letter === 'V') return new Foe(this, 'm', 'sausage-thief', spot, SAUSAGE_HP.m * this.level.strength, 'slip', this.thing);
+      if (spot.letter === 'V') return new Foe(this, 'm', 'sausage-thief', spot, SAUSAGE_HP.m * strength, 'slip', this.thing, this.level.theme);
       const kind = spot.letter as FoeKind;
-      const figure = kind === 'K' ? this.level.boss : `sausage-${this.level.theme}`;
-      return new Foe(this, kind, figure, spot, SAUSAGE_HP[kind] * this.level.strength, this.level.goof);
+      const figure = kind === 'K' ? this.level.boss : `sausage-${this.level.theme}${isCountry(this.level.theme) ? `-${kind}` : ''}`;
+      return new Foe(this, kind, figure, spot, SAUSAGE_HP[kind] * strength, this.level.goof, undefined, this.level.theme);
     });
     this.wild = this.maze.find('W').flatMap((spot) => {
       // One in each level, always in the same order. One that you did not feed waits in the next level.
       const id = nextDino();
-      if (!id || Object.keys(DINOS).indexOf(id) > level) return [];
+      if (!id || Object.keys(DINOS).indexOf(id) > (this.level.tour ? quest.done : level)) return [];
       const { cost } = DINOS[id];
       if (quest.dinos.includes(id)) return [];
       const figure = new DinoFigure(this, id);
@@ -131,11 +138,13 @@ export class QuestScene extends Phaser.Scene {
       return [{ x: spot.x, y: spot.y, id, wants, price, chewing: 0, figure, size, stand: this.add.container(0, 0, [figure, price, sausage]) }];
     });
 
+    this.countSausages();
+    for (const spot of this.maze.find('C')) this.santa = { ...spot, met: false, picture: this.add.image(0, 0, 'santa').setOrigin(0.5, 0.96) };
     for (const spot of this.maze.find('Z')) this.dancer = { ...spot, met: false, picture: this.add.image(0, 0, 'dancer').setOrigin(0.5, 0.96) };
 
     const slotBefore = state.slot;
     this.axe = new FirstPersonAxe(this);
-    this.held = this.add.image(1290, 850, 'sausage-defeated').setScale(0.8).setAngle(-24).setDepth(9).setVisible(false);
+    this.held = this.add.image(1290, 850, 'sausage-defeated').setScale(0.8).setAngle(-24).setDepth(8.95).setVisible(false);
     this.hud = new QuestHud(this, this.level.theme, () => this.takeWeapon(), () => this.superpower(), () => this.changeView());
     this.takeWeapon();
     this.listen();
@@ -148,7 +157,7 @@ export class QuestScene extends Phaser.Scene {
       this.steering = undefined;
       this.menuOpen = false;
       this.input.keyboard?.resetKeys();
-      playMusic(this.bossSeen && this.foes.some((foe) => foe.isBoss && foe.alive) ? 'boss' : 'jungle');
+      playMusic(this.bossSeen && this.foes.some((foe) => foe.isBoss && foe.alive) ? 'boss' : this.level.theme);
       this.hud.showHearts();
       this.takeWeapon();
       this.hud.say(t().quest.goesOn);
@@ -158,7 +167,7 @@ export class QuestScene extends Phaser.Scene {
       leave();
       this.events.off(SLEEP, leave).off(WAKE, comeBack);
     });
-    this.hud.say(`${t().quest.level(level + 1)}: ${t().quest.places[level]}\n${t().quest.start(t().quest.things[level][0])}`);
+    this.hud.say(`${this.level.tour ? t().quest.journey : t().quest.level(level + 1)}: ${t().quest.places[level]}\n${t().quest.start(t().quest.things[level][0])}`);
     // And right after that, where to look
     this.time.delayedCall(4500, () => !this.showing && this.hud.explainThings());
     this.update(0, 0);
@@ -183,8 +192,12 @@ export class QuestScene extends Phaser.Scene {
     this.showItems();
     this.showWild();
     this.showDancer();
+    this.showSanta();
     if (!this.leaving) this.checkPlaces();
-    this.held.setY(850 + Math.sin(this.clock * 3) * 10);
+    // The right paw holds the sausage. When you see the dino from behind, it floats beside it.
+    const paw = this.pov?.rightTip;
+    if (paw) this.held.setPosition(paw.x - 6, paw.y - 62);
+    else this.held.setPosition(1290, 850 + Math.sin(this.clock * 3) * 10);
     this.hud.refresh(this.energy, this.charge, this.found);
     this.mapClock -= step;
     if (this.mapClock <= 0) {
@@ -359,6 +372,25 @@ export class QuestScene extends Phaser.Scene {
   }
 
   // The coolest sausage of all only wants to dance
+  // Santa gives you something once, and a joke every time
+  private showSanta(): void {
+    if (!this.santa) return;
+    const { picture, met } = this.santa;
+    this.view.place(picture, this.santa, 1.5, 0);
+    picture.setAngle(Math.sin(this.clock * 2) * 4);
+    if (this.leaving || this.distanceTo(this.santa) > 1.8 || !this.maze.sees(this.you, this.santa)) return;
+    if (met) {
+      this.sayOnce('santa', Phaser.Math.RND.pick(t().quest.santaJokes));
+      return;
+    }
+    this.santa.met = true;
+    this.told.set('santa', this.clock + 6);
+    this.energy = ENERGY.full;
+    this.earn(SANTA_SAUSAGES);
+    sounds.win();
+    this.hud.say(t().quest.santaGift(SANTA_SAUSAGES));
+  }
+
   private showDancer(): void {
     if (!this.dancer) return;
     const { picture, met } = this.dancer;
@@ -510,6 +542,14 @@ export class QuestScene extends Phaser.Scene {
     this.hud.say(`${t().newFriend(dino.id)}`);
   }
 
+  // When a hungry dino waits, the gang carries so many sausages that beating two thirds of it is enough
+  private countSausages(): void {
+    const [dino] = this.wild;
+    const gang = this.foes.filter((foe) => !foe.isBoss).length;
+    const missing = dino ? dino.wants - quest.sausages : 0;
+    this.sausagesEach = Math.max(1, Math.ceil(missing / (gang * 0.67)));
+  }
+
   private earn(amount: number): void {
     quest.sausages += amount;
     saveQuest();
@@ -575,8 +615,6 @@ export class QuestScene extends Phaser.Scene {
     // It also comes along into the mini-games
     state.companion = weapon;
     this.readyAt = 0;
-    // The paws are full of sausages
-    if (food && quest.ownEyes) return;
     if (quest.ownEyes) {
       this.pov = new DinoPov(this, weapon);
       return;
@@ -687,7 +725,7 @@ export class QuestScene extends Phaser.Scene {
       if (!foe.hit(damage, this.you, this.maze)) continue;
       this.beaten++;
       rumble(350);
-      const amount = foe.kind === 'b' ? 2 : foe.isBoss ? 10 : 1;
+      const amount = foe.isBoss ? 10 : this.sausagesEach + (foe.kind === 'b' ? 1 : 0);
       quest.sausages += amount;
       this.hud.flying += amount;
       saveQuest();
@@ -730,7 +768,7 @@ export class QuestScene extends Phaser.Scene {
   }
 
   private bossFalls(): void {
-    playMusic('jungle');
+    playMusic(this.level.theme);
     sounds.win();
     this.hud.say(`${t().quest.bosses[this.level.boss].bye}\n${t().quest.bossBeaten}`);
     for (const item of this.items) if (item.letter === 'E') item.gone = false;
@@ -789,12 +827,14 @@ export class QuestScene extends Phaser.Scene {
     sounds.win();
     this.hud.say(t().eggRescued);
     (this.dino ?? this.pov)?.showHearts(6);
-    const first = quest.done <= this.index;
-    quest.done = Math.max(quest.done, this.index + 1);
+    const { tour, theme } = this.level;
+    const first = tour ? !quest.tours.includes(theme) : quest.done <= this.index;
+    if (!tour) quest.done = Math.max(quest.done, this.index + 1);
+    else if (first) quest.tours.push(theme);
     saveQuest();
     this.time.delayedCall(1200, () => {
       // Its egg is already in the nest when you play a level again
-      const next = first ? 'nest' : this.index === LEVELS.length - 1 ? 'questEnd' : 'questMap';
+      const next = first ? 'nest' : this.index === LAST_LEVEL ? 'questEnd' : 'questMap';
       this.scene.start(next, {
         finished: this.index,
         first,

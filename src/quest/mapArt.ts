@@ -2,17 +2,24 @@ import * as Phaser from 'phaser';
 import { curve, drawCastle, marker, type G, type Point } from '../draw';
 import { COLORS, HEIGHT, WIDTH } from '../theme';
 import type { Theme } from './level';
+import { isTour } from './tourArt';
 
 const LAND: Record<Theme, number> = {
-  jungle: 0xa9d592, picnic: 0xe6dc97, beach: 0xfbe6ae, desert: 0xf0c178, ice: 0xeef8fd, volcano: 0x9a7672, disco: 0x7d6bbd, castle: 0xcfc4dd,
+  jungle: 0xa9d592, picnic: 0xd2df9f, beach: 0xfbe6ae, desert: 0xf0c178, ice: 0xeef8fd, volcano: 0x9a7672, disco: 0x7d6bbd, castle: 0xcfc4dd,
+  japan: 0xc7e3ae, russia: 0xd6e894, germany: 0xb3dc98,
 };
+
+// The mainland is painted in full size and shown a bit smaller, so there is room for the islands of the journeys
+const MAIN = 0.82;
+export const onMainland = ([x, y]: Point): Point => [x * MAIN + 12, (y - 670) * MAIN + 690];
+export const JOURNEYS: Point[] = [[1745, 330], [1745, 540], [1745, 750]];
 const ISLAND = { x: 960, y: 670, width: 1860, height: 790 };
 // The ground is painted at half size, that is sharp enough
 const SHARPNESS = 2;
 
 const PLANTS: [number, number, string][] = [
   [100, 650, 'tree'], [330, 690, 'tree'], [395, 900, 'tree'], [110, 800, 'tree'],
-  [290, 505, 'plant-picnic'], [585, 385, 'plant-picnic'], [420, 350, 'plant-picnic'],
+  [290, 505, 'plant-picnic'], [585, 385, 'plant-picnic'], [385, 400, 'plant-picnic'],
   [545, 900, 'plant-beach'], [845, 900, 'plant-beach'], [560, 720, 'plant-beach'],
   [760, 600, 'plant-desert'], [1035, 420, 'plant-desert'], [1010, 640, 'plant-desert'],
   [985, 960, 'plant-ice'], [1275, 960, 'plant-ice'], [990, 780, 'plant-ice'], [1270, 790, 'plant-ice'],
@@ -24,12 +31,37 @@ const PLANTS: [number, number, string][] = [
 export function drawMapLand(scene: Phaser.Scene, places: Point[], themes: Theme[]): void {
   scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0xbfe6f5).setDepth(-3);
   if (!scene.textures.exists('map-land')) paintLand(scene, places, themes);
-  scene.add.image(0, 0, 'map-land').setOrigin(0).setScale(SHARPNESS).setDepth(-2);
-  const g = scene.add.graphics().setDepth(-1);
+  const [left, top] = onMainland([0, 0]);
+  scene.add.image(left, top, 'map-land').setOrigin(0).setScale(SHARPNESS * MAIN).setDepth(-2);
+  const g = scene.add.graphics({ x: left, y: top }).setScale(MAIN).setDepth(-1);
   drawDetails(g);
-  const size = 0.17;
-  drawCastle(scene.add.graphics({ x: 1765 - 1090 * size, y: 690 - 850 * size }).setScale(size).setDepth(0.69), true);
-  for (const [x, y, key] of PLANTS) scene.add.image(x, y, key).setScale(key === 'tree' ? 0.4 : 0.2).setDepth(y / 1000);
+  const size = 0.17 * MAIN;
+  const [castleX, castleY] = onMainland([1765, 690]);
+  drawCastle(scene.add.graphics({ x: castleX - 1090 * size, y: castleY - 850 * size }).setScale(size).setDepth(0.69), true);
+  for (const [px, py, key] of PLANTS) {
+    const [x, y] = onMainland([px, py]);
+    scene.add.image(x, y, key).setScale((key === 'tree' ? 0.4 : 0.2) * MAIN).setDepth(y / 1000);
+  }
+  drawIslands(scene, themes);
+}
+
+function drawIslands(scene: Phaser.Scene, themes: Theme[]): void {
+  const sea = scene.add.graphics().setDepth(-1);
+  themes.filter(isTour).forEach((tour, i) => {
+    const [x, y] = JOURNEYS[i];
+    for (const [grow, color] of [[1.1, 0xf6e6b8], [1, LAND[tour]]]) {
+      const coast = Array.from({ length: 60 }, (_, n) => {
+        const angle = (n / 60) * Math.PI * 2;
+        const wave = grow * (1 + 0.04 * Math.sin(angle * 5 + i * 2));
+        return new Phaser.Math.Vector2(x + Math.cos(angle) * 152 * wave, y + 12 + Math.sin(angle) * 88 * wave);
+      });
+      sea.fillStyle(color).fillPoints(coast, true);
+    }
+    scene.add.image(x - 104, y - 18, `plant-${tour}`).setScale(0.15).setDepth(0.2);
+    scene.add.image(x + 106, y - 14, `house-${tour}`).setScale(0.15).setDepth(0.2);
+    // A dotted way over the sea
+    for (let n = 0; n < 4; n++) sea.fillStyle(0xffffff).fillEllipse(1578 - (i === 1 ? 0 : 26) - n * -7, y + 60 - n * 16, 12, 7);
+  });
 }
 
 function paintLand(scene: Phaser.Scene, places: Point[], themes: Theme[]): void {
@@ -62,7 +94,10 @@ function paintLand(scene: Phaser.Scene, places: Point[], themes: Theme[]): void 
 }
 
 function drawDetails(g: G): void {
-  // Picnic blanket
+  // A little Eiffel Tower and a picnic blanket
+  for (const side of [-1, 1]) marker(g, curve([485 + side * 34, 455], [485 + side * 10, 400], [485 + side * 3, 325]), 9, 0x8d7c86);
+  for (const [y, half] of [[420, 20], [385, 12]]) marker(g, [[485 - half, y], [485 + half, y]], 7, 0x8d7c86);
+  for (let i = 0; i < 9; i++) g.fillStyle(i % 2 ? 0xa57fd9 : 0x8a63c4).fillCircle(500 + (i % 3) * 22, 500 + Math.floor(i / 3) * 15, 9);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) g.fillStyle((i + j) % 2 ? 0xffffff : COLORS.hpSoft).fillRect(255 + i * 26 + j * 8, 560 + j * 20, 26, 20);
   // Lagoon with waves, and a parasol
   g.fillStyle(0x8fd8ea).fillEllipse(690, 990, 270, 70);

@@ -6,8 +6,8 @@ import { sounds } from '../sound';
 import { t } from '../texts';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 import { addMuteButton } from '../ui/muteButton';
-import { LEVELS } from './level';
-import { quest } from './progress';
+import { LAST_LEVEL, LEVELS } from './level';
+import { eggsHome, quest } from './progress';
 import { prepareBoss, prepareQuestArt } from './questArt';
 
 // The king explains himself, then everybody dances
@@ -16,6 +16,7 @@ export class EndScene extends Phaser.Scene {
   private text!: Phaser.GameObjects.Text;
   private nextButton!: Phaser.GameObjects.Container;
   private dancers: (Phaser.GameObjects.Image | Phaser.GameObjects.Graphics)[] = [];
+  private king!: Phaser.GameObjects.Image;
   private party = false;
 
   constructor() {
@@ -26,7 +27,9 @@ export class EndScene extends Phaser.Scene {
     Object.assign(this, { line: 0, party: false, dancers: [] });
     playMusic('jungle');
     prepareQuestArt(this, 'jungle');
-    for (const { boss } of LEVELS) prepareBoss(this, boss);
+    // The bosses of the journeys only come when you have met them
+    const guests = LEVELS.filter(({ boss, tour, theme }) => boss !== 'king' && (!tour || quest.tours.includes(theme)));
+    for (const { boss } of [...guests, LEVELS[LAST_LEVEL]]) prepareBoss(this, boss);
     const g = this.add.graphics();
     g.fillGradientStyle(0xbfe3f5, 0xbfe3f5, 0xeaf7fb, 0xeaf7fb).fillRect(0, 0, WIDTH, 620);
     g.fillGradientStyle(0xb9dca4, 0xb9dca4, 0xd9efc9, 0xd9efc9).fillRect(0, 620, WIDTH, HEIGHT - 620);
@@ -34,11 +37,12 @@ export class EndScene extends Phaser.Scene {
     addMuteButton(this);
 
     // The guests at the back, king and dino in front
-    LEVELS.slice(0, -1).forEach(({ boss }, i) => this.dancers.push(this.add.image(240 + i * 240, 690, `${boss}-laugh`).setScale(0.58).setOrigin(0.5, 0.96).setDepth(2)));
+    guests.forEach(({ boss }, i) => this.dancers.push(this.add.image(240 + i * (1500 / (guests.length - 1)), 690, `${boss}-laugh`).setScale(guests.length > 8 ? 0.5 : 0.58).setOrigin(0.5, 0.96).setDepth(2)));
     this.dancers.push(this.add.image(120, 730, 'dancer').setScale(0.6).setOrigin(0.5, 0.96).setDepth(2));
-    this.dancers.push(this.add.image(1180, 900, 'king-angry').setScale(1.05).setOrigin(0.5, 0.96).setDepth(4));
-    for (let i = 0; i < LEVELS.length; i++) {
-      const egg = this.add.graphics({ x: 1430 + (i % 4) * 105, y: 800 + Math.floor(i / 4) * 85 }).setScale(0.8).setDepth(3 + i / 10);
+    this.king = this.add.image(1180, 900, 'king-angry').setScale(1.05).setOrigin(0.5, 0.96).setDepth(4);
+    this.dancers.push(this.king);
+    for (let i = 0; i < eggsHome(); i++) {
+      const egg = this.add.graphics({ x: 90 + (i % 6) * 100, y: 900 + Math.floor(i / 6) * 95 }).setScale(0.8).setDepth(3 + i / 10);
       drawEgg(egg);
       this.dancers.push(egg);
     }
@@ -55,7 +59,7 @@ export class EndScene extends Phaser.Scene {
     const round = this.add.graphics().fillStyle(COLORS.ink).fillCircle(0, 0, 70).fillStyle(COLORS.dino).fillCircle(0, 0, 62);
     this.nextButton = this.add.container(1790, 960, [round, label]).setDepth(12).setSize(150, 150).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.next());
     this.tweens.add({ targets: this.nextButton, scale: 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.text.setText(t().quest.end[0]);
+    this.text.setText(eggsHome() < LEVELS.length ? t().quest.endMissing : t().quest.end[0]);
     this.cameras.main.fadeIn(280, 255, 255, 255);
   }
 
@@ -84,7 +88,7 @@ export class EndScene extends Phaser.Scene {
     if (this.line < lines.length - 1) return;
     this.party = true;
     sounds.win();
-    (this.dancers[LEVELS.length] as Phaser.GameObjects.Image).setTexture('king-laugh');
+    this.king.setTexture('king-laugh');
     this.time.addEvent({
       delay: 90, loop: true,
       callback: () => {

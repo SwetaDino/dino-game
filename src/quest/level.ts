@@ -1,18 +1,20 @@
 import type { DinoId } from '../state';
 
-export type Theme = 'jungle' | 'picnic' | 'beach' | 'desert' | 'ice' | 'volcano' | 'disco' | 'castle';
-export type Boss = 'knight' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chili' | 'dj' | 'king';
+export type Theme = 'jungle' | 'picnic' | 'beach' | 'desert' | 'ice' | 'volcano' | 'disco' | 'castle' | 'japan' | 'russia' | 'germany';
+export type Boss = 'knight' | 'frenchdog' | 'octopus' | 'mummy' | 'frost' | 'chili' | 'dj' | 'king' | 'sumo' | 'matryoshka' | 'mayor';
 
 // A level seen from above. Every letter is one step wide:
 // # hedge or grove   . meadow   P start   D gate   R red gate   = fence of the boss   r thing to find   X cracked rock   T treasure   S sign with a joke
-// s m b small, middle and big sausages   W wild dino   K boss   E stolen egg   V thief with a thing to find   x place to dig   Z dancer   f berries   F big meal
+// s m b small, middle and big sausages   W wild dino   K boss   E stolen egg   V thief with a thing to find   x place to dig   Z dancer   f berries   F big meal   C Santa
 export interface Level {
   theme: Theme;
   boss: Boss;
-  // What happens to the boss when half of his HP are gone: he loses his hat, slips or has to dance
-  goof: 'hat' | 'slip' | 'dance';
+  // What happens to the boss when half of his HP are gone: he loses his hat, slips, has to dance or a smaller one comes out
+  goof: 'hat' | 'slip' | 'dance' | 'smaller';
   // Multiplies the HP of all sausages
   strength: number;
+  // Journeys are open from the beginning and get harder together with you
+  tour?: boolean;
   rows: string[];
 }
 
@@ -289,7 +291,117 @@ export const LEVELS: Level[] = [
       '####################################',
     ],
   },
+  {
+    theme: 'japan',
+    boss: 'sumo',
+    goof: 'hat',
+    strength: 1,
+    tour: true,
+    rows: [
+      '####################################',
+      '####..##..=..#.##..#...#############',
+      '###.......=......x............##.###',
+      '##........=.....m...f............###',
+      '#.........=..#...............W...###',
+      '#.........=..###..m.##..#........###',
+      '#.........=.............#...###..###',
+      '#.........=..........x......#....###',
+      '#..#....F.=.......f............m.###',
+      '#.........=.s...##.........s......##',
+      '#.........=.....#....##........m..##',
+      '#.........R.......s...#.....F......#',
+      '#.........=...........##...........#',
+      '#....K....=.m................S....##',
+      '#.........=..........x..........P..#',
+      '#.........=.........s..###........##',
+      '#.E.......=.......##.......f.......#',
+      '#.........=..##...##...............#',
+      '#..#......=..###..#..f...#.........#',
+      '#.........=.b............#.........#',
+      '#.........=....s.V...##...s..#.....#',
+      '#.........=..b..............##.....#',
+      '###.......=...##X##.....m.......f..#',
+      '###.####..=.r.#TZT#...##....m......#',
+      '#########.=...#####.#####........###',
+      '####################################',
+    ],
+  },
+  {
+    theme: 'russia',
+    boss: 'matryoshka',
+    goof: 'smaller',
+    strength: 1,
+    tour: true,
+    rows: [
+      '####################################',
+      '##.#..............................##',
+      '#....................E.............#',
+      '#............#.........#..........##',
+      '#.................K................#',
+      '#.................................##',
+      '#......................F.........###',
+      '##................................##',
+      '#=================R================#',
+      '###................................#',
+      '###.................m......s.....r.#',
+      '###.............W.m.........##.b..##',
+      '###..####....##.....m....#...#..####',
+      '##......#...####.s....x..#..b...#T##',
+      '##.....V..........###..f.#....F.XZ##',
+      '#.............s...#.....###.x...#T##',
+      '#........##..........s...#.m.s..####',
+      '##......m......f.m...............###',
+      '##..#.................m.s...##....##',
+      '#.f.#..#..#...S............###.....#',
+      '#......#..#.........##......#.f....#',
+      '##.................##.............##',
+      '###...x........P..................##',
+      '##...#.####...........f...####..#.##',
+      '#.###########............###########',
+      '####################################',
+    ],
+  },
+  {
+    theme: 'germany',
+    boss: 'mayor',
+    goof: 'hat',
+    strength: 1,
+    tour: true,
+    rows: [
+      '####################################',
+      '#########...#.######.####=##########',
+      '#.###.##..............###=##########',
+      '#....s...................=.......###',
+      '#....x...s...F...........=.........#',
+      '#....s.......x.#.....#...=.........#',
+      '#.s...##..#....###.x.##..=.........#',
+      '#.........#.........f....=.........#',
+      '#.........#..............=......#..#',
+      '#.........#..m.........s.=.........#',
+      '#.....S..m......##..##...=.........#',
+      '#..P.........f..#...##...R.........#',
+      '#..........m..........s..=.........#',
+      '#........................=....K....#',
+      '#...............###......=.........#',
+      '#..###...W...............=.........#',
+      '#.........#........f.....=.......E.#',
+      '#.....m..##......##......=.........#',
+      '#.f.............##.......=.F....#..#',
+      '#.....m.......b...b......=.........#',
+      '#..m......#.....r........=.........#',
+      '#......V..#...m..........=.........#',
+      '##...f...........##X##...=.........#',
+      '#............#####TZT###.=#.......##',
+      '#...........#############=##..###.##',
+      '####################################',
+    ],
+  },
 ];
+
+// The castle of the king, after it come the journeys
+export const LAST_LEVEL = LEVELS.findIndex(({ boss }) => boss === 'king');
+
+export const strengthOf = (level: Level, done: number): number => (level.tour ? LEVELS[Math.min(done, LAST_LEVEL)].strength : level.strength);
 
 export const SAUSAGE_HP = { s: 20, m: 40, b: 80, K: 700 };
 

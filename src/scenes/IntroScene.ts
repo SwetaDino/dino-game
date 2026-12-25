@@ -4,7 +4,7 @@ import { playMusic } from '../music';
 import { usingWii } from '../inputMode';
 import { fightDemo, tameDemo, walkDemo, type Demo } from '../objects/controlDemos';
 import { Dino } from '../objects/Dino';
-import { quest } from '../quest/progress';
+import { eggsHome, quest } from '../quest/progress';
 import { isSoundUnlocked, sounds } from '../sound';
 import { resetProgress, save, state } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
@@ -174,7 +174,7 @@ export class IntroScene extends Phaser.Scene {
       setLanguage(other);
       this.showTitle();
     });
-    const somethingToLose = quest.sausages > 0 || quest.dinos.length > 0 || quest.done > 0;
+    const somethingToLose = quest.sausages > 0 || quest.dinos.length > 0 || eggsHome() > 0;
     if (somethingToLose) this.button(WIDTH / 2, 1035, t().startOver, 30, COLORS.hpSoft, () => this.askReset());
   }
 

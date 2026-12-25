@@ -62,6 +62,14 @@ export class DinoPov {
     this.update(0, false);
   }
 
+  // Between the claws of the right paw
+  get rightTip(): { x: number; y: number } {
+    const paw = this.paws[1];
+    const angle = Phaser.Math.DegToRad(paw.angle);
+    const length = 298 * this.look.arms[1];
+    return { x: paw.x + Math.sin(angle) * length, y: paw.y - Math.cos(angle) * length };
+  }
+
   update(delta: number, walking: boolean): void {
     this.clock += delta / 1000;
     this.walk = Phaser.Math.Linear(this.walk, walking ? 1 : 0, Math.min(1, delta / 120));

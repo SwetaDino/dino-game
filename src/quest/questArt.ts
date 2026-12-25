@@ -4,12 +4,12 @@ import {
 } from '../draw';
 import { bake, bakeTree, prepareFigures } from '../objects/islandArt';
 import { COLORS } from '../theme';
+import { bodyLine, plainBody, type Figure } from './figures';
 import type { Boss, Theme } from './level';
+import { COUNTRY_SAUSAGES, isCountry, prepareCountryArt, TOUR_BALD, TOUR_BOSSES, TOUR_HATS, TOUR_PLANTS, TOUR_SMALL, TOUR_THINGS, type Country } from './tourArt';
 
 type Look = Mood | 'back';
 const LOOKS: Look[] = ['angry', 'laugh', 'defeated', 'tongue', 'silly', 'back'];
-
-interface Figure { width: number; body: (g: G) => void; face?: [number, number, number]; top?: (g: G) => void; topIsFace?: boolean }
 
 // Body, face and everything in front of the face as one picture for each mood
 function bakeFigure(scene: Phaser.Scene, key: string, { width, body, face = [0, 0, 1], top, topIsFace }: Figure, looks = LOOKS): void {
@@ -36,27 +36,10 @@ function bakeFigure(scene: Phaser.Scene, key: string, { width, body, face = [0, 
   }
 }
 
-const bodyLine = curve([2, -90], [-6, 0], [0, 100], 30);
-
-function plainBody(g: G, line = COLORS.sausage, fill = COLORS.sausageFill): void {
-  marker(g, [[-28, 110], [-30, 180]], 20, line);
-  marker(g, [[30, 110], [32, 180]], 20, line);
-  marker(g, curve([-60, 5], [-140, 0], [-112, 70]), 18, line);
-  marker(g, curve([60, 5], [140, 0], [112, 70]), 18, line);
-  marker(g, bodyLine, 140, line);
-  marker(g, bodyLine, 118, fill);
-}
-
 // ---- What the sausages wear in each place
 
-const CLOTHES: Record<Theme, ((g: G) => void) | undefined> = {
+const CLOTHES: Record<Exclude<Theme, Country>, ((g: G) => void) | undefined> = {
   jungle: undefined,
-  // A napkin, just in case
-  picnic: (g) => {
-    g.fillStyle(COLORS.hp).fillTriangle(-56, 22, 54, 22, -4, 92);
-    g.fillStyle(0xffffff).fillTriangle(-40, 30, 38, 30, -4, 78);
-    for (const [x, y] of [[-18, 38], [10, 38], [-4, 56]]) g.fillStyle(COLORS.hp).fillCircle(x, y, 6);
-  },
   // A swimming ring
   beach: (g) => {
     marker(g, curve([-82, 48], [-6, 92], [82, 48]), 42, COLORS.ink);
@@ -71,7 +54,6 @@ const CLOTHES: Record<Theme, ((g: G) => void) | undefined> = {
     marker(g, curve([-56, -116], [10, -86], [68, -100]), 6, COLORS.bunLine);
     g.fillStyle(0x4fb3e8).fillCircle(8, -118, 11);
   },
-  ice: (g) => bobbleHat(g, 0x4fb3e8, 6, -108, 0.86),
   // A fire helmet
   volcano: (g) => {
     g.fillStyle(COLORS.ink).fillEllipse(6, -112, 140, 96);
@@ -211,6 +193,7 @@ const BOSSES: Record<Boss, Figure> = {
     face: [2, -8, 1.05],
   },
   king: { ...king, top: drawCrown },
+  ...TOUR_BOSSES,
 };
 
 // Without the hat, for the moment when it is lost
@@ -218,6 +201,7 @@ const BALD: Partial<Record<Boss, Figure>> = {
   frenchdog: { ...BOSSES.frenchdog, body: (g) => drawFrenchdogBody(g, false) },
   frost: { ...frost, body: (g) => { frost.body(g); for (const lean of [-14, 4, 20]) marker(g, curve([lean / 2, -156], [lean, -180], [lean * 2, -186]), 7, COLORS.sausage); } },
   king,
+  ...TOUR_BALD,
 };
 
 // The map only needs one picture of each boss
@@ -230,8 +214,10 @@ export function prepareBoss(scene: Phaser.Scene, boss: Boss): void {
   const bald = BALD[boss];
   if (!bald) return;
   bakeFigure(scene, `${boss}-bald`, bald);
-  bake(scene, `${boss}-hat`, 220, 220, 1, (g) => {
-    if (boss === 'king') {
+  bake(scene, `${boss}-hat`, 260, 220, 1, (g) => {
+    const hat = TOUR_HATS[boss];
+    if (hat) hat(g);
+    else if (boss === 'king') {
       g.translateCanvas(-6, 190);
       drawCrown(g);
     } else if (boss === 'frost') bobbleHat(g, COLORS.hp, 0, 50);
@@ -254,9 +240,21 @@ function leafy(g: G, colors: [number, number, number, number]): void {
 }
 
 const PLANTS: Partial<Record<Theme, (g: G) => void>> = {
+  ...TOUR_PLANTS,
   picnic: (g) => {
-    leafy(g, [0xb98a5a, 0xc46a2c, 0xf0a24e, 0xffcf7d]);
-    for (const [x, y] of [[-70, 10], [40, -96], [74, -4], [-14, -40]]) g.fillStyle(0xb8322d).fillCircle(x, y, 13).fillStyle(COLORS.hpSoft).fillCircle(x, y, 9);
+    leafy(g, [0x9c7650, 0x5f8f4a, 0x9cc97a, 0xc9e6a0]);
+    // Croissants grow on the trees here
+    for (const [x, y, turn] of [[-72, 2, -0.3], [36, -100, 0.4], [76, -12, 0.2], [-14, -44, -0.5], [10, 34, 0.1]]) {
+      g.save();
+      g.translateCanvas(x, y);
+      g.rotateCanvas(turn);
+      const moon = curve([-24, 12], [0, -26], [24, 12], 12);
+      marker(g, moon, 27, 0x8f5a2a);
+      marker(g, moon.slice(2, -2), 24, 0x8f5a2a);
+      marker(g, moon, 17, 0xe0a04e);
+      for (const n of [3, 6, 9]) marker(g, [[moon[n][0] - (n - 6) * 1.2, moon[n][1] - 8], [moon[n][0] + (n - 6) * 1.2, moon[n][1] + 8]], 4, 0x9c6430);
+      g.restore();
+    }
   },
   beach: (g) => {
     const trunk = curve([10, -80], [-34, 40], [14, 174], 20);
@@ -302,11 +300,12 @@ const PLANTS: Partial<Record<Theme, (g: G) => void>> = {
 };
 
 const SMALL: Record<Theme, string[]> = {
+  ...TOUR_SMALL,
   jungle: ['tuft', 'tuft', 'flower-0', 'flower-1', 'flower-2', 'flower-3'],
-  picnic: ['tuft', 'flower-0', 'flower-1', 'pebble'],
+  picnic: ['lavender', 'lavender', 'lavender', 'tuft', 'flower-0', 'lavender', 'pennants'],
   beach: ['starfish', 'pebble', 'tuft'],
   desert: ['pebble', 'tuft', 'pebble'],
-  ice: ['mound', 'mound', 'pebble'],
+  ice: ['mound', 'mound', 'pebble', 'mound', 'mound', 'reindeer'],
   volcano: ['pebble', 'splash'],
   disco: ['flower-0', 'flower-2', 'flower-3'],
   castle: [],
@@ -317,6 +316,7 @@ export const smallPlantsOf = (theme: Theme): string[] => SMALL[theme];
 
 // What you have to find in each place, drawn about 120 wide
 const THINGS_TO_FIND: Record<Theme, (g: G) => void> = {
+  ...TOUR_THINGS,
   // A cream-colored bone with a red bow, like a present for a dog
   jungle: (g) => {
     const bone = (grow: number, color: number): void => {
@@ -387,7 +387,12 @@ export function preparePlant(scene: Phaser.Scene, theme: Theme): void {
 
 export function prepareQuestArt(scene: Phaser.Scene, theme: Theme): void {
   prepareFigures(scene);
-  bakeFigure(scene, `sausage-${theme}`, { width: 310, body: drawSausageBody, top: CLOTHES[theme] });
+  if (isCountry(theme)) {
+    // Small, middle and big ones look different here
+    for (const kind of ['s', 'm', 'b'] as const) bakeFigure(scene, `sausage-${theme}-${kind}`, COUNTRY_SAUSAGES[theme][kind]);
+    prepareCountryArt(scene, theme);
+  } else bakeFigure(scene, `sausage-${theme}`, { width: 310, body: drawSausageBody, top: CLOTHES[theme] });
+  bake(scene, 'puff', 120, 120, 1, (g) => g.fillStyle(0xc9d1da).fillCircle(0, 0, 56).fillStyle(0xffffff).fillCircle(-4, -6, 46));
   bakeTree(scene, 'tree-big', 2);
   preparePlant(scene, theme);
   // The thief wears a mask

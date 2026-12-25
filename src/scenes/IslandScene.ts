@@ -9,7 +9,7 @@ import { addPlants, prepareIslandArt, type Plant } from '../objects/islandArt';
 import { HoppingEgg, WalkingDino } from '../objects/IslandWalker';
 import { MiniMap } from '../objects/MiniMap';
 import { WalkView } from '../objects/WalkView';
-import { quest } from '../quest/progress';
+import { eggsHome } from '../quest/progress';
 import { countXxlTime, journey, state } from '../state';
 import { COLORS, WIDTH } from '../theme';
 import { FieldScene } from './FieldScene';
@@ -254,7 +254,7 @@ export class IslandScene extends FieldScene {
     const straw = this.add.graphics({ x: 0, y: -45 }).setScale(1.5, 1.3);
     drawStraw(straw);
     // The egg that rolled away lies here as soon as a dino walks with you, and the eggs from the levels
-    const amount = (state.companion ? 1 : 0) + quest.done;
+    const amount = (state.companion ? 1 : 0) + eggsHome();
     const eggs = Array.from({ length: amount }, (_, i) => {
       const egg = this.add.graphics({ x: (i - (amount - 1) / 2) * Math.min(80, 240 / amount), y: -77 }).setScale(0.8);
       drawEgg(egg);

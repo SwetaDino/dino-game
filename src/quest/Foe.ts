@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { sounds } from '../sound';
 import { t } from '../texts';
 import { COLORS, FONT } from '../theme';
-import type { Boss, Level } from './level';
+import type { Boss, Level, Theme } from './level';
 import type { Maze, Spot } from './Maze';
 import type { Place, QuestView } from './QuestView';
 
@@ -10,6 +10,7 @@ const SPEED = 1.35;
 const LAUGH_EVERY_MS = 3200;
 // How often a sausage that was hit runs off and trips over its own feet
 const SLIP_CHANCE = 0.22;
+const VANISH_CHANCE = 0.35;
 
 export type FoeKind = 's' | 'm' | 'b' | 'K';
 type Mode = 'hiding' | 'coming' | 'blocking' | 'running' | 'lying' | 'fetching' | 'dancing';
@@ -54,6 +55,11 @@ export class Foe {
   private hat?: Spot & { picture: Phaser.GameObjects.Image };
   // Every boss makes a fool of himself once
   private goofed = false;
+  // A ninja is gone for a moment and comes back somewhere else
+  private away = 0;
+  // How many are still inside the wooden doll, and how big this one is
+  private inside = 3;
+  private size = 1;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -65,12 +71,13 @@ export class Foe {
     private readonly goof: Level['goof'] = 'slip',
     // Picture of the thing it has stolen. It runs away with it until it trips.
     readonly loot?: string,
+    private readonly theme?: Theme,
   ) {
     this.x = spot.x;
     this.y = spot.y;
     this.hp = maxHp;
     this.picture = scene.add.image(0, 0, this.look('angry')).setOrigin(0.5, 0.96);
-    this.bush = scene.add.image(0, 0, 'bush').setOrigin(0.5, 0.9);
+    this.bush = scene.add.image(0, 0, scene.textures.exists(`hide-${theme}`) ? `hide-${theme}` : 'bush').setOrigin(0.5, 0.9);
     this.barFill = scene.add.graphics();
     this.barLabel = scene.add
       .text(0, -8, '', { fontFamily: FONT, fontSize: '48px', color: '#2b2b2b', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 10 })
@@ -105,7 +112,7 @@ export class Foe {
 
   // Lying ones can be walked over
   get inTheWay(): boolean {
-    return this.alive && this.awake && this.mode !== 'lying';
+    return this.alive && this.awake && this.mode !== 'lying' && this.away <= 0;
   }
 
   distanceTo(spot: Spot): number {
@@ -133,21 +140,26 @@ export class Foe {
         .setX(this.shake > 0 ? Math.sin(this.clock * 90) * 16 : 0)
         .setAngle(Math.sin(this.clock * 9) * (this.mode === 'dancing' ? 22 : 5));
     }
-    this.place = view.place(this.stand, this, SIZES[this.kind] * 1.75);
+    this.place = view.place(this.stand, this, SIZES[this.kind] * this.size * 1.75);
+    if (this.away > 0) this.place = undefined;
     // What it says stays on the screen, also when it stands very close
     const size = this.stand.scaleY;
-    const highest = (100 - this.stand.y) / size;
+    // On the left it also stays below the energy and the things to find
+    const left = this.stand.x - Math.min(780, this.shoutText.width * size) / 2;
+    const highest = ((left < 880 ? 345 : 100) - this.stand.y) / size;
     this.shoutText.setY(Math.max(-550, highest)).setScale(Math.min(1, 780 / (this.shoutText.width * size)));
     // The HP too: below the upper edge and below what it says
     const barScale = Phaser.Math.Clamp(1, 0.4 / size, 1.15 / size);
     const top = this.shoutText.visible ? this.shoutText.y + 40 * this.shoutText.scaleY : (60 - this.stand.y) / size;
-    this.bar.setScale(barScale).setY(Math.max(BAR_Y, top + 66 * barScale)).setVisible(this.alive && (this.awake || this.isBoss));
+    this.bar.setScale(barScale).setY(Math.max(BAR_Y, top + 66 * barScale)).setVisible(this.alive && this.away <= 0 && (this.awake || this.isBoss));
     if (this.hat) view.place(this.hat.picture, this.hat, 2.4);
   }
 
   // Returns true when this hit defeated it
   hit(damage: number, from: Spot, maze: Maze): boolean {
     if (!this.alive) return false;
+    // Your blow went through the smoke
+    if (this.away > 0) return false;
     if (!this.awake) this.jumpOut();
     this.hp = Math.max(0, this.hp - damage);
     this.shake = 200;
@@ -160,7 +172,10 @@ export class Foe {
     const [dx, dy] = [(this.x - from.x) / distance, (this.y - from.y) / distance];
     maze.walk(this, dx * push, dy * push, 0.25);
     if (this.alive) {
-      if (this.isBoss && !this.goofed && this.hp <= this.maxHp / 2) this.makeFool(dx, dy, maze);
+      if (this.goof === 'smaller' && this.isBoss) {
+        if (Math.ceil((this.hp / this.maxHp) * 3) < this.inside) this.openUp();
+      } else if (this.isBoss && !this.goofed && this.hp <= this.maxHp / 2) this.makeFool(dx, dy, maze);
+      else if (this.isNinja && this.mode !== 'lying' && Math.random() < VANISH_CHANCE) this.vanish();
       else if (!this.isBoss && this.mode !== 'lying' && Math.random() < SLIP_CHANCE) {
         this.mode = 'running';
         this.modeLeft = 650;
@@ -214,7 +229,7 @@ export class Foe {
     this.scene.tweens.add({ targets: this.bush, scaleX: 1.7, scaleY: 0.4, alpha: 0, duration: 380, onComplete: () => this.bush.setVisible(false) });
     sounds.boo();
     if (!this.lootPicture) {
-      this.shout(t().quest.boo, 900);
+      this.shout(this.words?.boo ?? t().quest.boo, 900);
       return;
     }
     this.lootPicture.setVisible(true);
@@ -259,6 +274,11 @@ export class Foe {
   }
 
   private move(delta: number, you: Spot, maze: Maze, others: Foe[]): void {
+    if (this.away > 0) {
+      this.away -= delta;
+      if (this.away <= 0) this.comeBack(you, maze);
+      return;
+    }
     const distance = this.distanceTo(you);
     if (this.mode === 'hiding') {
       if (distance < (this.isBoss ? 6 : 3.4) && maze.sees(this, you)) this.jumpOut();
@@ -281,9 +301,13 @@ export class Foe {
       if (this.modeLeft < 0 && distance < 4) {
         this.modeLeft = LAUGH_EVERY_MS * (0.8 + Math.random() * 0.6);
         const chance = Math.random();
+        if (this.isNinja && this.hasTeased && chance < 0.25) {
+          this.vanish();
+          return;
+        }
         if (this.mode === 'blocking' && (!this.hasTeased || chance < 0.55)) this.startTease(others);
         // Now and then it has something to say instead
-        else if (!this.isBoss && chance < 0.8) this.shout(Phaser.Math.RND.pick(t().quest.shouts), 1900);
+        else if (!this.isBoss && chance < 0.8) this.shout(Phaser.Math.RND.pick(this.words?.shouts ?? t().quest.shouts), 1900);
         else this.laugh();
       }
     } else if (this.mode === 'dancing') {
@@ -352,8 +376,64 @@ export class Foe {
     this.hat = { ...spot, picture: this.scene.add.image(0, 0, `${this.figure}-hat`).setOrigin(0.5, 0.9) };
     this.mode = 'fetching';
     this.modeLeft = 3500;
-    this.shout(t().quest.hatLost, 1600);
+    this.shout(this.figure === 'sumo' ? t().quest.wigLost : t().quest.hatLost, 1600);
     sounds.slip();
+  }
+
+  // Every place has its own jokes
+  private get words(): { boo: string; shouts: string[] } | undefined {
+    return (t().quest.words as Partial<Record<Theme, { boo: string; shouts: string[] }>>)[this.theme ?? 'jungle'];
+  }
+
+  private get isNinja(): boolean {
+    return this.theme === 'japan' && !this.isBoss && !this.loot;
+  }
+
+  // A cloud of smoke, and nobody is there any more
+  private vanish(): void {
+    this.away = 1000;
+    this.tease = undefined;
+    this.puff();
+    this.shout(t().quest.ninjaGone, 700);
+    sounds.whoosh();
+    this.picture.setVisible(false);
+  }
+
+  private comeBack(you: Spot, maze: Maze): void {
+    const now = Math.atan2(this.y - you.y, this.x - you.x);
+    for (let i = 0; i < 14; i++) {
+      const angle = now + (0.5 + Math.random() * 1.1) * (Math.random() < 0.5 ? -1 : 1);
+      const spot = { x: you.x + Math.cos(angle) * 2, y: you.y + Math.sin(angle) * 2 };
+      if (!maze.isFree(spot.x, spot.y, 0.3) || !maze.sees(you, spot)) continue;
+      Object.assign(this, spot);
+      break;
+    }
+    this.puff();
+    this.picture.setVisible(true);
+    this.mode = 'coming';
+    this.modeLeft = LAUGH_EVERY_MS;
+    this.shout(Phaser.Math.RND.pick(t().quest.ninjaBack), 1300);
+    sounds.boo();
+  }
+
+  private puff(): void {
+    for (let i = 0; i < 9; i++) {
+      const angle = i * 0.7;
+      const cloud = this.scene.add.image(0, -190, 'puff').setScale(0.7);
+      this.stand.add(cloud);
+      this.scene.tweens.add({ targets: cloud, x: Math.cos(angle) * 150, y: -190 + Math.sin(angle) * 170, scale: 2, alpha: 0, duration: 650, ease: 'Quad.Out', onComplete: () => cloud.destroy() });
+    }
+  }
+
+  // The wooden doll opens and a smaller one comes out
+  private openUp(): void {
+    this.inside = Math.ceil((this.hp / this.maxHp) * 3);
+    this.size *= 0.7;
+    this.puff();
+    this.jump = 0;
+    this.scene.tweens.add({ targets: this, jump: { from: 0, to: 200 }, duration: 260, yoyo: true, ease: 'Sine.Out' });
+    this.shout(t().quest.dollOpens[this.inside === 2 ? 0 : 1], 2200);
+    sounds.crack();
   }
 
   private look(mood: 'angry' | 'laugh' | 'defeated' | Tease): string {
