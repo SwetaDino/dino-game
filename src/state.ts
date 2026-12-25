@@ -1,4 +1,4 @@
-import { DINOS, SAUSAGES } from './config';
+import { DINOS, SAUSAGES, XXL_SAUSAGE } from './config';
 import { NEST } from './islandMap';
 
 // What you hold: with the axe you hit yourself, with 'dino' only your dino attacks
@@ -35,6 +35,21 @@ export const journey = {
   // When each beaten gang comes back, in milliseconds since 1970
   gangsBack: [] as number[],
 };
+
+// Playing time since the last XXL sausage, on the island and in fights
+let xxlClock = 0;
+
+export function countXxlTime(delta: number): void {
+  if (state.companion && DINOS[state.companion].damage > XXL_SAUSAGE.minDinoDamage) xxlClock += delta;
+}
+
+export function xxlIsDue(): boolean {
+  return xxlClock >= XXL_SAUSAGE.everySeconds * 1000;
+}
+
+export function xxlHasCome(): void {
+  xxlClock = 0;
+}
 
 // The next dino that can be tamed, if there is one left
 export function nextDino(): DinoId | undefined {

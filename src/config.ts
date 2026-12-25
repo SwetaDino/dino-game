@@ -91,7 +91,7 @@ export const XXL_SAUSAGE = {
   hp: 999,
   // It only dares to come when your dino does more damage than this
   minDinoDamage: 100,
-  // Fighting time between two XXL sausages, in seconds
+  // Playing time between two XXL sausages, in seconds
   everySeconds: 120,
   // It counts as this many normal sausages
   reward: 10,

@@ -22,9 +22,9 @@ function polygon(g: G, color: number, points: Point[]): void {
   g.fillStyle(color).fillPoints(points.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
 }
 
-// One claw on each foot, standing on the toe
-function claw(g: G, toeX: number, toeY = 116, size = 1): void {
-  marker(g, curve([toeX + 4 * size, toeY], [toeX - 8 * size, toeY - 8 * size], [toeX - 6 * size, toeY - 20 * size]), 6 * size, COLORS.ink);
+// The famous big claw, one on each foot. Only Velociraptor and Deinonychus have it.
+function claw(g: G, toeX: number): void {
+  marker(g, curve([toeX + 4, 116], [toeX - 8, 108], [toeX - 6, 96]), 6, COLORS.ink);
 }
 
 function microraptor(): Rig {
@@ -52,11 +52,9 @@ function microraptor(): Rig {
       ['wing', drawWing],
       ['farLeg', (g) => {
         marker(g, [[0, 60], [-4, 124], [-24, 128]], 14, line);
-        claw(g, -24, 122, 0.8);
       }],
       ['nearLeg', (g) => {
         marker(g, [[46, 60], [50, 124], [30, 128]], 14, line);
-        claw(g, 30, 122, 0.8);
       }],
       ['tail', (g) => feathers.forEach((feather) => marker(g, feather, 36, line))],
       ['head', (g) => marker(g, [[-50, -138], [-14, -132], [-26, -112], [2, -98], [-20, -84], [2, -62], [-24, -56]], 14, line)],
@@ -143,7 +141,6 @@ function giant(line: number, fill: number, size: number, extra: Rig['layers'] = 
     layers: [
       ['farLeg', (g) => {
         marker(g, [[2, 50], [8, 122], [-22, 124]], 26, line);
-        claw(g, -24, 114);
       }],
       ['tail', (g) => taper(g, tail, 104, 12, line)],
       ['jaw', (g) => {
@@ -169,7 +166,6 @@ function giant(line: number, fill: number, size: number, extra: Rig['layers'] = 
       ['nearLeg', (g) => {
         taper(g, thigh, 76, 30, fill);
         marker(g, shin, 12, fill);
-        claw(g, 8, 110);
       }],
       ['arm', (g) => {
         marker(g, [[-62, 14], [-88, 32], [-106, 24]], 14, line);
@@ -205,7 +201,6 @@ function spinosaurus(): Rig {
       }],
       ['farLeg', (g) => {
         marker(g, [[4, 42], [4, 90], [-12, 122], [-40, 124]], 20, line);
-        claw(g, -40);
       }],
       // Small zigzag along the tail
       ['tail', (g) => marker(g, [[92, -44], [112, -20], [122, -34], [136, -8], [148, -20], [160, 4], [172, -6], [186, 20], [198, 12], [212, 38]], 9, navy)],
@@ -235,7 +230,6 @@ function spinosaurus(): Rig {
       ['eye', (g) => g.fillStyle(COLORS.dinoEye).fillCircle(-74, -102, 11)],
       ['nearLeg', (g) => {
         taper(g, thigh, 64, 18, fill);
-        claw(g, 22, 114);
       }],
       ['arm', (g) => {
         marker(g, [[-44, 18], [-70, 54], [-116, 42]], 16, line);

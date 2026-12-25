@@ -9,7 +9,7 @@ import { DINO_CLOSENESS, Sausage, type SausageLook } from '../objects/Sausage';
 import { feetAt } from '../perspective';
 import { sounds } from '../sound';
 import { CASTLE_GATE } from '../islandMap';
-import { journey, nextDino, save, state, starterSausageHp } from '../state';
+import { countXxlTime, journey, nextDino, save, state, starterSausageHp, xxlHasCome, xxlIsDue } from '../state';
 import { FONT, HEIGHT, WIDTH } from '../theme';
 import { AbilityButton } from '../ui/AbilityButton';
 import { FieldScene } from './FieldScene';
@@ -20,9 +20,6 @@ const DINO_JUMP_MS = 150;
 const DINO_X = 250;
 // The XXL sausage and the boss always stands in the middle
 const XXL_PLACE = Math.floor(SAUSAGES.onField / 2);
-
-// Fighting time since the last XXL sausage. Kept outside, so a visit to the jungle does not reset it.
-let xxlClock = 0;
 
 export class BattleScene extends FieldScene {
   private sausages: (Sausage | undefined)[] = [];
@@ -92,13 +89,13 @@ export class BattleScene extends FieldScene {
   override update(_time: number, delta: number): void {
     this.axe.update(delta);
     for (const sausage of this.sausages) sausage?.walk(Math.min(delta, 50));
-    if (this.bossFight || this.gang !== undefined || !this.companion || this.companion.info.damage <= XXL_SAUSAGE.minDinoDamage) return;
-    if (this.sausages[XXL_PLACE]?.look === 'xxl') return;
-    xxlClock += delta;
-    if (xxlClock >= XXL_SAUSAGE.everySeconds * 1000) {
-      xxlClock = 0;
-      this.spawnXxl();
-    }
+    const middle = this.sausages[XXL_PLACE];
+    if (this.bossFight || !this.companion || middle?.look === 'xxl') return;
+    countXxlTime(Math.min(delta, 50));
+    // In a gang it takes the place of another sausage, so the number of sausages stays right
+    if (!xxlIsDue() || (this.gang !== undefined && !(middle && middle.hp > 0))) return;
+    xxlHasCome();
+    this.spawnXxl();
   }
 
   // The closest sausage
@@ -286,6 +283,7 @@ export class BattleScene extends FieldScene {
         if (this.gang !== undefined) {
           this.gangLeft--;
           if (this.gangLeft === 0) this.finishGang(this.gang);
+          else if (amount > 1) this.say(t().xxlBeaten(amount));
           return;
         }
         const next = nextDino();

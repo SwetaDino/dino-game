@@ -10,7 +10,7 @@ import { HoppingEgg, WalkingDino } from '../objects/IslandWalker';
 import { MiniMap } from '../objects/MiniMap';
 import { WalkView } from '../objects/WalkView';
 import { sounds } from '../sound';
-import { journey, nextDino, state } from '../state';
+import { countXxlTime, journey, nextDino, state } from '../state';
 import { COLORS, WIDTH } from '../theme';
 import { FieldScene } from './FieldScene';
 import { t } from '../texts';
@@ -114,6 +114,7 @@ export class IslandScene extends FieldScene {
     const walking = distance !== 0 && this.walk(distance);
     if (distance !== 0 && !walking) this.target = undefined;
 
+    countXxlTime(step);
     this.player?.move(walking, step);
     this.axe.update(step * (walking ? 2.6 : 1));
     this.carriedEgg?.setAngle(walking ? Math.sin(this.time.now / 90) * 12 : 0);
