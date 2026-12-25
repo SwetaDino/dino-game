@@ -43,7 +43,6 @@ export const tarzan: Figure = {
 const SKIN = 0xf09a7e;
 const SKIN_LINE = 0xb0583f;
 const SHINE = 0xf7b9a2;
-const SUIT = 0x3b4457;
 
 // A pen line through all points, thin at the ends and thick in the middle
 function pen(g: G, points: Point[], width: number): void {
@@ -54,7 +53,7 @@ function pen(g: G, points: Point[], width: number): void {
   }
 }
 
-// The offended face from the photo: heavy lids, black brows, a huge pouting lip and a chin
+// The offended face from the photo: heavy lids, black brows, a frown, and the crossed arms drawn on the skin
 function sulk(g: G, mood: Mood): void {
   const eyes: [x: number, y: number, wide: number, high: number, pupilX: number, pupilY: number][] = [
     [-20, -40, 25, 45, -18, -27],
@@ -80,20 +79,19 @@ function sulk(g: G, mood: Mood): void {
   pen(g, [[-37, -77], [-21, -69], [-6, -51]], 8);
   pen(g, [[9, -45], [19, -57], [35, -62]], 8);
   if (mood === 'laugh') {
-    g.fillStyle(COLORS.ink).fillEllipse(0, 34, 52, 40).fillStyle(COLORS.hp).fillEllipse(0, 43, 32, 16);
-    return;
+    g.fillStyle(COLORS.ink).fillEllipse(-2, 2, 40, 30).fillStyle(COLORS.hp).fillEllipse(-2, 8, 24, 12);
+  } else {
+    if (mood === 'tongue' || mood === 'silly') {
+      marker(g, [[0, 6], [2, 22]], 23, COLORS.ink);
+      marker(g, [[0, 6], [2, 21]], 14, COLORS.hp);
+    }
+    pen(g, [[-28, 11], [-3, -1], [24, 8]], 8);
   }
-  // The frown
-  pen(g, [[-28, 11], [-3, -1], [24, 8]], 8);
-  if (mood === 'tongue' || mood === 'silly') {
-    marker(g, [[6, 46], [8, 66]], 27, COLORS.ink);
-    marker(g, [[6, 46], [8, 65]], 18, COLORS.hp);
-  }
-  // The mouth, with the fold in its corner
+  // The crossed arms: the upper one with its hand, the lower one, and the elbow behind
+  g.translateCanvas(0, 8);
   pen(g, [[-30, 34], [-2, 42], [20, 55], [33, 43], [36, 26]], 6);
   pen(g, [[9, 47], [19, 39], [29, 42]], 5);
-  // The big lower lip and the chin
-  if (mood !== 'tongue' && mood !== 'silly') pen(g, [[-39, 10], [-36, 36], [-21, 52], [2, 66], [19, 77], [31, 67], [37, 52]], 8);
+  pen(g, [[-39, 10], [-36, 36], [-21, 52], [2, 66], [19, 77], [31, 67], [37, 52]], 8);
   pen(g, [[-42, 46], [-34, 67], [-10, 72]], 5);
 }
 
@@ -106,38 +104,23 @@ function clip(g: G): void {
   marker(g, [[-14, -190], [2, -190]], 4, 0xffffff);
 }
 
-// Tall and thin, with long legs
+// A long bare sausage, its only arms are the drawn ones
 const liver: Figure = {
   width: 440,
   body: (g) => {
     for (const side of [-1, 1]) {
-      marker(g, [[side * 21, 96], [side * 25, 172]], 34, COLORS.ink);
-      marker(g, [[side * 21, 96], [side * 25, 172]], 22, SUIT);
-      g.fillStyle(COLORS.ink).fillEllipse(side * 35, 183, 54, 20);
+      marker(g, [[side * 24, 120], [side * 27, 174]], 22, SKIN_LINE);
+      g.fillStyle(SKIN_LINE).fillEllipse(side * 34, 180, 42, 18);
     }
-    marker(g, [[0, -122], [0, 30]], 120, SKIN_LINE);
-    marker(g, [[0, -122], [0, 30]], 108, SKIN);
+    marker(g, [[0, -122], [0, 88]], 120, SKIN_LINE);
+    marker(g, [[0, -122], [0, 88]], 108, SKIN);
     // Straight, smooth sides
-    g.fillStyle(SKIN_LINE).fillRect(-60, -122, 120, 150).fillStyle(SKIN).fillRect(-54, -122, 108, 150);
+    g.fillStyle(SKIN_LINE).fillRect(-60, -122, 120, 210).fillStyle(SKIN).fillRect(-54, -122, 108, 210);
     marker(g, curve([-43, -132], [-40, -158], [-22, -166], 10), 7, SHINE);
     // Folds below the clip
     for (const lean of [-2, -1, 0, 1, 2]) marker(g, [[lean * 6, -176], [lean * 11, -160 + Math.abs(lean) * 2]], 3, SKIN_LINE);
-    // A very serious suit
-    marker(g, [[0, 58], [0, 80]], 126, COLORS.ink);
-    marker(g, [[0, 58], [0, 80]], 111, SUIT);
-    g.fillStyle(SKIN).fillRect(-54, -10, 108, 14).fillEllipse(0, 4, 108, 24);
-    g.fillStyle(0xffffff).fillTriangle(-30, 13, 30, 13, 0, 84);
-    filled(g, [[-8, 17], [8, 17], [12, 62], [0, 76], [-12, 62]], 0x4f86c9, COLORS.ink, 5);
-    for (const side of [-1, 1]) filled(g, [[side * 30, 9], [side * 50, 26], [side * 6, 86]], 0x2c3344, COLORS.ink, 5);
-    // Arms crossed: not speaking to anybody
-    for (const arm of [[[-57, 34], [-96, 84], [26, 80]], [[57, 34], [98, 92], [-26, 102]]] as Point[][]) {
-      marker(g, arm, 33, COLORS.ink);
-      marker(g, arm, 21, SUIT);
-      const [x, y] = arm[2];
-      g.fillStyle(SKIN_LINE).fillCircle(x, y, 16).fillStyle(SKIN).fillCircle(x, y, 10);
-    }
   },
-  face: [0, -78, 1],
+  face: [0, -74, 1],
   ownFace: sulk,
 };
 
