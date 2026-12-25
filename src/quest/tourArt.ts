@@ -131,9 +131,16 @@ const doctor = (mirror: boolean): Figure => ({
       g.fillStyle(NIGHT).fillCircle(4, -138, 34).fillStyle(0xdff1fa).fillCircle(4, -138, 25).fillStyle(NIGHT).fillCircle(4, -138, 6);
       return;
     }
-    filled(g, [[-60, -120], [-68, -172], [74, -172], [66, -120]], 0xffffff, 0x8fa3b5);
-    marker(g, [[2, -160], [2, -132]], 10, COLORS.hp);
-    marker(g, [[-12, -146], [16, -146]], 10, COLORS.hp);
+    filled(g, [[-66, -118], [-76, -184], [82, -184], [72, -118]], 0xffffff, 0x8fa3b5);
+    // "GOST", the old quality standard that every real doctor's sausage has to meet
+    const letters: Point[][] = [
+      [[-51, -136], [-51, -166], [-33, -166]],
+      Array.from({ length: 17 }, (_, k): Point => [-12 + Math.cos(k * 0.3927) * 11, -151 + Math.sin(k * 0.3927) * 15]),
+      Array.from({ length: 12 }, (_, k): Point => [21 + Math.cos(0.9 + k * 0.408) * 11, -151 + Math.sin(0.9 + k * 0.408) * 15]),
+      [[39, -166], [61, -166]],
+      [[50, -166], [50, -136]],
+    ];
+    for (const letter of letters) marker(g, letter, 7, COLORS.hp);
   },
 });
 
