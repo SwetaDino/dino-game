@@ -1,8 +1,8 @@
 import * as Phaser from 'phaser';
-import { BOSS } from '../config';
+import { BOSS, DINOS } from '../config';
 import { drawKnightBody, drawSausageBody, drawSausageFace } from '../draw';
 import { state, type DinoId } from '../state';
-import { COLORS, HEIGHT, WIDTH } from '../theme';
+import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
 import { dinoPortrait, portraitColor, portraitHat } from './dinoPortraits';
 
 // The parts of the panels that look the same everywhere: mini-games at the top left,
@@ -89,6 +89,24 @@ export function frameSlot(g: Phaser.GameObjects.Graphics, { x, y }: { x: number;
   g.lineStyle(FRAME.width, COLORS.ink).strokeRoundedRect(x - size / 2, y - size / 2, size, size, 26);
 }
 
+// A little star with the damage that a dino does with one hit. Has the same size under every button.
+function damageLabel(scene: Phaser.Scene, id: DinoId, scale: number, chosen: boolean): Phaser.GameObjects.Container {
+  const text = scene.add
+    .text(0, 0, `${DINOS[id].damage}`, { fontFamily: FONT, fontSize: chosen ? '38px' : '33px', color: '#2b2b2b', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 8 })
+    .setOrigin(0, 0.5);
+  const star = scene.add.graphics();
+  for (const [size, color] of [[21, 0xffffff], [17, COLORS.ink], [12, COLORS.hp]]) {
+    star.fillStyle(color).fillPoints(Array.from({ length: 16 }, (_, i) => new Phaser.Math.Vector2(0, i % 2 ? -size * 0.6 : -size).rotate((i * Math.PI) / 8)), true);
+  }
+  const left = -(text.width + 26) / 2;
+  star.x = left + 13;
+  text.x = left + 26;
+  return scene.add.container(0, (LABEL_Y - DINO_ROW_Y) / scale, [star, text]).setScale(1 / scale);
+}
+
+const DINO_ROW_Y = HEIGHT - 134;
+const LABEL_Y = HEIGHT - 24;
+
 // One button per tamed dino, the chosen one is bigger and has a thick frame
 export function addDinoSlots(scene: Phaser.Scene, chosen: DinoId | undefined | null, onTap: (id: DinoId) => void): Phaser.GameObjects.Container[] {
   // Many dinos stand closer together, so more of the paws stays free
@@ -104,7 +122,7 @@ export function addDinoSlots(scene: Phaser.Scene, chosen: DinoId | undefined | n
     if (id === chosen) frameSlot(edge, { x: 0, y: 0 });
     else edge.lineStyle(6, COLORS.ink).strokeRoundedRect(-half, -half, SLOT_SIZE, SLOT_SIZE, 22);
     return scene.add
-      .container(40 + half * small + i * step + aside, HEIGHT - 110, [box, dinoPortrait(scene, id), edge, ...portraitHat(scene, id)])
+      .container(40 + half * small + i * step + aside, DINO_ROW_Y, [box, dinoPortrait(scene, id), edge, ...portraitHat(scene, id), damageLabel(scene, id, id === chosen ? big : small, id === chosen)])
       .setScale(id === chosen ? big : small)
       .setDepth(11)
       .setScrollFactor(0)
