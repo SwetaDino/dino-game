@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { curve, marker, type Point } from '../draw';
+import { curve, drawEgg, drawStraw, marker, type Point } from '../draw';
 import { playMusic } from '../music';
 import { bakeTree } from '../objects/islandArt';
 import { sounds } from '../sound';
@@ -40,9 +40,9 @@ export class QuestMapScene extends Phaser.Scene {
     addHomeButton(this, () => this.scene.start('intro'));
     const title = finished === undefined ? t().quest.mapTitle : t().quest.levelDone;
     // Between the mini-games and the house
-    const heading = this.text(1200, 80, title, 76);
-    heading.setScale(Math.min(1, 930 / heading.width));
-    this.message = this.text(1175, 200, score ? t().quest.score(...score) : '', 46);
+    const heading = this.text(1230, 80, title, 76);
+    heading.setScale(Math.min(1, 860 / heading.width));
+    this.message = this.text(1220, 200, score ? t().quest.score(...score) : '', 46);
 
     // Open ways are drawn, a new one grows step by step
     for (let i = 0; i < PLACES.length - 1; i++) {
@@ -86,6 +86,14 @@ export class QuestMapScene extends Phaser.Scene {
     this.text(45, 215, t().quest.miniGames, 42).setOrigin(0, 0.5);
     addSlotBox(this, AXE_SLOT, miniSausage(this, 0.33), () => this.message.setText(t().quest.sausagesFor));
     this.text(AXE_SLOT.x + 62, AXE_SLOT.y + 66, String(quest.sausages), 48).setOrigin(1, 1).setDepth(13);
+    // How many eggs are back in the nest
+    const egg = this.add.graphics({ y: -14 }).setScale(0.72);
+    drawEgg(egg);
+    const straw = this.add.graphics({ y: 18 }).setScale(0.75);
+    drawStraw(straw);
+    const nest = { x: 640, y: 95 };
+    addSlotBox(this, nest, this.add.container(0, 0, [egg, straw]), () => this.message.setText(t().quest.eggsMissing(quest.done, LEVELS.length)));
+    this.text(nest.x, 215, `${quest.done}/${LEVELS.length}`, 48);
   }
 
   private addPlace([x, y]: Point, i: number): Phaser.GameObjects.Container {

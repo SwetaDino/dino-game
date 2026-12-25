@@ -793,7 +793,9 @@ export class QuestScene extends Phaser.Scene {
     quest.done = Math.max(quest.done, this.index + 1);
     saveQuest();
     this.time.delayedCall(1200, () => {
-      this.scene.start('rainbow', {
+      // Its egg is already in the nest when you play a level again
+      const next = first ? 'nest' : this.index === LEVELS.length - 1 ? 'questEnd' : 'questMap';
+      this.scene.start(next, {
         finished: this.index,
         first,
         score: [this.beaten, this.foes.length, this.treasures, this.maze.find('T').length],

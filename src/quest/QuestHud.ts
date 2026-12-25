@@ -4,6 +4,7 @@ import { drawAxe, drawHeart } from '../draw';
 import { t } from '../texts';
 import { COLORS, FONT, WIDTH } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
+import { DirectionArrow } from '../ui/directionArrow';
 import { addMuteButton } from '../ui/muteButton';
 import { addDinoSlots, addEyeButton, addFieldTabs, addSlotBox, AXE_SLOT, frameSlot, miniSausage, openField, SAUSAGE_SLOT } from '../ui/panels';
 import { DINO_ATTACKS, ENERGY, SUPER, THINGS, type Theme } from './level';
@@ -31,7 +32,7 @@ export class QuestHud {
   // Below the faces, so nobody's jokes and grimaces are covered
   private readonly plate: Phaser.GameObjects.Graphics;
   private readonly map: Phaser.GameObjects.Graphics;
-  private readonly arrow: Phaser.GameObjects.Graphics;
+  private readonly arrow: DirectionArrow;
   private readonly power: Phaser.GameObjects.Container;
   private readonly powerRing: Phaser.GameObjects.Graphics;
   private readonly eye: Phaser.GameObjects.Container;
@@ -67,9 +68,7 @@ export class QuestHud {
     this.message.setDepth(22);
     this.plate = scene.add.graphics().setDepth(21);
     this.map = scene.add.graphics({ x: WIDTH - 35 - 36 * CELL, y: 165 }).setDepth(20);
-    this.arrow = scene.add.graphics({ x: WIDTH / 2, y: 110 }).setDepth(20);
-    this.arrow.fillStyle(COLORS.ink).fillTriangle(-34, -46, -34, 46, 54, 0);
-    this.arrow.fillStyle(COLORS.mustard).fillTriangle(-23, -28, -23, 28, 32, 0);
+    this.arrow = new DirectionArrow(scene, WIDTH / 2, 115, 20);
 
     const star = scene.add.graphics();
     star.fillStyle(0xffffff).fillCircle(0, 0, 66).lineStyle(6, COLORS.ink).strokeCircle(0, 0, 66);
@@ -207,8 +206,7 @@ export class QuestHud {
 
   // `turn` is the angle to the goal, 0 means straight ahead
   point(turn: number | undefined): void {
-    this.arrow.setVisible(turn !== undefined);
-    if (turn !== undefined) this.arrow.setRotation(turn - Math.PI / 2);
+    this.arrow.point(turn);
   }
 
   // Only what you have already seen

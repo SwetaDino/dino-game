@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { BOSS, ISLAND } from '../config';
 import { drawCastle, drawEgg, drawStraw } from '../draw';
+import { DirectionArrow } from '../ui/directionArrow';
 import { CASTLE, CASTLE_GATE, GANG_PLACES, isLand, NEST } from '../islandMap';
 import { FirstPersonAxe } from '../objects/FirstPersonAxe';
 import { Gang } from '../objects/Gang';
@@ -40,7 +41,7 @@ export class IslandScene extends FieldScene {
   private plants: { trees: Plant[]; small: Plant[] } = { trees: [], small: [] };
   // Everything else that stands on the island
   private standing: { thing: Phaser.GameObjects.Container; spot: Spot }[] = [];
-  private arrow!: Phaser.GameObjects.Graphics;
+  private arrow!: DirectionArrow;
 
   constructor() {
     super('island');
@@ -64,9 +65,7 @@ export class IslandScene extends FieldScene {
     const goal = this.goal() ?? CASTLE_GATE;
     this.heading = journey.heading ?? Math.atan2(goal.y - journey.y, goal.x - journey.x);
 
-    this.arrow = this.add.graphics({ x: WIDTH / 2, y: 250 }).setDepth(8);
-    this.arrow.fillStyle(COLORS.ink).fillTriangle(-34, -46, -34, 46, 54, 0);
-    this.arrow.fillStyle(COLORS.mustard).fillTriangle(-23, -28, -23, 28, 32, 0);
+    this.arrow = new DirectionArrow(this, WIDTH / 2, 250, 8);
     this.addPlayer();
     this.axe = new FirstPersonAxe(this, 1420);
     this.addInterface('island');
@@ -234,10 +233,7 @@ export class IslandScene extends FieldScene {
   private pointToGoal(): void {
     const goal = this.goal();
     const far = goal !== undefined && this.distanceTo(goal) > 450;
-    this.arrow.setVisible(far && !this.leaving);
-    if (!goal) return;
-    // Up means straight ahead
-    this.arrow.setRotation(this.view.turnTo(journey.x, journey.y, goal.x, goal.y) - Math.PI / 2).setScale(1 + Math.sin(this.time.now / 160) * 0.07);
+    this.arrow.point(goal && far && !this.leaving ? this.view.turnTo(journey.x, journey.y, goal.x, goal.y) : undefined);
   }
 
   private drawMap(): void {
@@ -257,10 +253,10 @@ export class IslandScene extends FieldScene {
   private addNest(): void {
     const straw = this.add.graphics({ x: 0, y: -45 }).setScale(1.5, 1.3);
     drawStraw(straw);
-    // The egg that rolled away lies here as soon as a dino walks with you, and some of the eggs from the levels
-    const amount = Math.min(4, (state.companion ? 1 : 0) + quest.done);
+    // The egg that rolled away lies here as soon as a dino walks with you, and the eggs from the levels
+    const amount = (state.companion ? 1 : 0) + quest.done;
     const eggs = Array.from({ length: amount }, (_, i) => {
-      const egg = this.add.graphics({ x: (i - (amount - 1) / 2) * 80, y: -77 }).setScale(0.8);
+      const egg = this.add.graphics({ x: (i - (amount - 1) / 2) * Math.min(80, 240 / amount), y: -77 }).setScale(0.8);
       drawEgg(egg);
       return egg;
     });
