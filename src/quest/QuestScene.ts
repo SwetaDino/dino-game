@@ -16,6 +16,7 @@ import {
 } from './level';
 import { addExits, type Exit } from './exits';
 import { LAND } from './mapArt';
+import { addGatePortrait, portraitSpot, type GatePortrait } from './gatePortrait';
 import { shuffled } from './shuffle';
 import { addSignposts, turnBoards, type Signpost } from './signposts';
 import { isCountry } from './tourArt';
@@ -76,6 +77,7 @@ export class QuestScene extends Phaser.Scene {
   // They open as soon as you carry the egg
   private exits: Exit[] = [];
   private posts: Signpost[] = [];
+  private portrait?: GatePortrait;
   private hasEgg = false;
   private firstTime = true;
   private readonly known = new Set<object>();
@@ -127,7 +129,8 @@ export class QuestScene extends Phaser.Scene {
     const hides = Phaser.Math.RND.shuffle<DigSpot['hides']>(['thing', 'sock', 'duck']);
     this.digs = this.maze.find('x').map((spot, i) => ({ x: spot.x, y: spot.y, hides: hides[i], dug: false, picture: this.add.image(0, 0, 'dig') }));
     this.exits = theme === 'castle' ? [] : addExits(this, this.maze, theme);
-    this.posts = addSignposts(this, this.maze, this.exits, this.heading);
+    this.posts = addSignposts(this, this.maze, this.exits);
+    this.portrait = addGatePortrait(this, this.maze, this.level.boss);
     // Its number on your own way through the lands
     const before = this.firstTime ? quest.done.length : quest.done.indexOf(theme);
     const strength = strengthOf(this.level, this.firstTime ? before : quest.done.length - 1);
@@ -360,10 +363,18 @@ export class QuestScene extends Phaser.Scene {
         if (gate.letter === 'D' || (gate.letter === 'R' && this.hasBone)) {
           gate.moving = true;
           sounds.crack();
+          if (gate.letter === 'R') this.dropPortrait();
         } else this.sayOnce(gate.letter, gate.letter === 'R' ? t().quest.redGate(t().quest.things[this.index][0], this.found) : t().quest.rock);
       }
       if (gate.moving) this.maze.setOpenness(gate.x, gate.y, Math.min(1, this.maze.openness(gate.x, gate.y) + step / 700));
     }
+  }
+
+  // It falls off when the gate opens
+  private dropPortrait(): void {
+    const picture = this.portrait?.picture;
+    this.portrait = undefined;
+    if (picture) this.tweens.add({ targets: picture, y: '+=260', angle: 35, alpha: 0, duration: 450, ease: 'Quad.In', onComplete: () => picture.destroy() });
   }
 
   // ---- Things in the jungle
@@ -379,6 +390,7 @@ export class QuestScene extends Phaser.Scene {
   private showWild(): void {
     for (const dig of this.digs) this.view.place(dig.picture, dig, 1.6);
     for (const exit of this.exits) this.view.place(exit.picture, exit, exit.secret ? 2.2 : 3.4);
+    if (this.portrait) this.view.place(this.portrait.picture, portraitSpot(this.portrait, this.you), 2.1, 0.42);
     for (const post of this.posts) {
       this.view.place(post.picture, post, 2.5);
       turnBoards(post, this.you);

@@ -12,32 +12,23 @@ const BOARD = 190;
 interface Board { to: Spot; plate: Phaser.GameObjects.Graphics; name: Phaser.GameObjects.Text }
 export interface Signpost extends Spot { picture: Phaser.GameObjects.Container; boards: Board[] }
 
-// Wooden posts that tell from the very beginning into which lands you can go on
-export function addSignposts(scene: Phaser.Scene, maze: Maze, exits: Exit[], heading: number): Signpost[] {
+// A wooden post right behind the gate of the boss: from there the ways lead on into the next lands
+export function addSignposts(scene: Phaser.Scene, maze: Maze, exits: Exit[]): Signpost[] {
   const open = exits.filter(({ secret }) => !secret);
-  if (open.length === 0) return [];
-  const [start] = maze.find('P');
   const [gate] = maze.find('R');
+  const [egg] = maze.find('E');
+  const [boss] = maze.find('K');
+  if (open.length === 0 || !gate || !egg) return [];
   const far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
-  // Everything on this side of the red gate
-  // Nothing to collect, feed or fight may hide behind a post
-  const busy = maze.find('fFrTESxsmbVWCZP');
-  const free = maze.find('.').filter((cell) => maze.isFree(cell.x, cell.y, 0.7) && busy.every((thing) => far(cell, thing) > 1.3));
-  const places: Spot[] = [];
-  const put = (good: (cell: Spot) => number): void => {
-    const [best] = free
-      .map((cell) => ({ cell, score: good(cell) }))
-      .sort((a, b) => a.score - b.score)
-      .filter(({ cell }) => places.every((other) => far(cell, other) > 4) && maze.wayTo(start, cell, false));
-    if (best) places.push(best.cell);
-  };
-  // One a bit to the side of the first steps, one in front of the gate and one half way
-  const ahead = (side: number): Spot => ({ x: start.x + Math.cos(heading + side) * 3.4, y: start.y + Math.sin(heading + side) * 3.4 });
-  put((cell) => Math.min(far(cell, ahead(0.4)), far(cell, ahead(-0.4))) + (maze.sees(start, cell) ? 0 : 5));
-  put((cell) => Math.abs(far(cell, gate) - 2.5) + (maze.sees(cell, gate) ? 0 : 5));
-  const way = maze.wayTo(start, gate, true);
-  if (way) put((cell) => Math.abs(far(cell, way[Math.floor(way.length / 2)]) - 1.2));
-  return places.map((spot) => ({ x: spot.x, y: spot.y, ...addPost(scene, open) }));
+  // Nothing to collect or fight may hide behind it
+  const busy = [...maze.find('fFrTESxsmbVWCZ'), ...exits];
+  const [best] = maze
+    .find('.')
+    .filter((cell) => maze.isFree(cell.x, cell.y, 0.7) && busy.every((thing) => far(cell, thing) > 1.3) && far(cell, boss) > 1.5 && maze.wayTo(egg, cell, false))
+    // Close to the gate, but not in the way
+    .map((cell) => ({ cell, score: Math.abs(far(cell, gate) - 3) + (Math.min(Math.abs(cell.x - gate.x), Math.abs(cell.y - gate.y)) < 0.9 ? 1 : 0) }))
+    .sort((a, b) => a.score - b.score);
+  return best ? [{ x: best.cell.x, y: best.cell.y, ...addPost(scene, open) }] : [];
 }
 
 function addPost(scene: Phaser.Scene, exits: Exit[]): Pick<Signpost, 'picture' | 'boards'> {

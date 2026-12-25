@@ -92,7 +92,7 @@ export function prepareWalls(scene: Phaser.Scene, theme: Theme): string {
   const texture = scene.textures.createCanvas(key, STRIPS * ORDER.length, HIGH);
   if (!texture) return key;
   const pen = texture.getContext();
-  const painters = [LOOKS[theme].wall, (p: Pen) => gate(p, '#e9b56b', '#a8672a'), theme === 'japan' ? torii : (p: Pen) => gate(p, '#f28b82', '#b8322d', true), rock];
+  const painters = [LOOKS[theme].wall, (p: Pen) => gate(p, '#e9b56b', '#a8672a'), theme === 'japan' ? torii : (p: Pen) => gate(p, '#f28b82', '#b8322d'), rock];
   painters.forEach((paint, i) => {
     pen.save();
     pen.beginPath();
@@ -296,7 +296,7 @@ function bamboo(pen: Pen): void {
   for (let i = 0; i < 5; i++) stroke(pen, [[80, 140], [80 + Math.sin(i * 1.257) * 17, 140 - Math.cos(i * 1.257) * 17]], 11, '#f28b82');
 }
 
-function gate(pen: Pen, wood: string, line: string, withBone = false): void {
+function gate(pen: Pen, wood: string, line: string): void {
   for (let i = 0; i < 4; i++) {
     pen.fillStyle = line;
     pen.beginPath();
@@ -320,19 +320,6 @@ function gate(pen: Pen, wood: string, line: string, withBone = false): void {
     pen.fillRect(0, y - 4, STRIPS, 28);
     pen.fillStyle = wood;
     pen.fillRect(0, y, STRIPS, 20);
-  }
-  if (!withBone) return;
-  pen.strokeStyle = '#2b2b2b';
-  pen.lineWidth = 26;
-  pen.lineCap = 'round';
-  for (const [width, color] of [[24, '#2b2b2b'], [14, '#ffffff']] as const) {
-    pen.strokeStyle = color;
-    pen.lineWidth = width;
-    pen.beginPath();
-    pen.moveTo(42, 142);
-    pen.lineTo(86, 142);
-    pen.stroke();
-    for (const [x, y] of [[38, 132], [38, 152], [90, 132], [90, 152]]) dot(pen, x, y, width / 2 + 2, color);
   }
 }
 
