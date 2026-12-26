@@ -399,19 +399,17 @@ export class DinoFigure extends Phaser.GameObjects.Container {
     this.model?.turn(part, angle, scaleY);
     if (!this.pieces.length) return;
     let [x, y] = pivot;
-    let scaleX = 1;
-    // Shift the two legs past each other and let the eye lead the turn.
+    // A diagonal step and a glance up the path suggest depth in the flat drawing.
     if (this.depthTurn) {
-      if (part === 'nearLeg') x -= 9 * this.depthTurn;
       if (part === 'farLeg') {
-        x += 9 * this.depthTurn;
-        scaleY *= 1 - 0.065 * Math.abs(this.depthTurn);
+        x -= 6 * this.depthTurn;
+        y -= 9 * Math.abs(this.depthTurn);
       }
-      // Looking down the path brings the tail towards us and hides part of the face.
-      const away = Math.max(0, this.depthTurn);
-      if (part === 'tail') scaleX -= 0.36 * away;
-      if (part === 'eye') x -= (this.id === 'microraptor' ? 12 : 18) * this.depthTurn;
-      if (part === 'arm' || part === 'wing') x -= 6 * this.depthTurn;
+      if (part === 'eye') {
+        x -= (this.id === 'microraptor' ? 8 : 13) * this.depthTurn;
+        y -= 3 * this.depthTurn;
+      }
+      if (part === 'arm' || part === 'wing') angle += 9 * this.depthTurn;
     }
     if (ON_HEAD.includes(part)) {
       const [hx, hy] = this.pivots.head ?? [0, 0];
@@ -422,7 +420,7 @@ export class DinoFigure extends Phaser.GameObjects.Container {
       angle += headAngle;
     }
     for (const piece of this.pieces) {
-      if (piece.part === part) piece.box.setPosition(x, y).setAngle(angle).setScale(scaleX, scaleY);
+      if (piece.part === part) piece.box.setPosition(x, y).setAngle(angle).setScale(1, scaleY);
     }
   }
 }
