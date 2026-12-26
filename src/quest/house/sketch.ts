@@ -205,8 +205,36 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
       mesh.add(edge);
     }
   }
+  // Unlike a cap, the headphones straddle the head. Let the depth buffer
+  // hide the far ear cup as the dinosaur turns.
+  let headphones: T.Group | undefined;
+  function showHeadphones(show: boolean) {
+    if (!headphones && show) {
+      const [ex, ey] = rig.pivots.eye!;
+      const r = big ? 55 : bird ? 45 : 41;
+      headphones = group(h, 0, -ey - 10, -ex - (big ? 44 : 37));
+      const arc = new T.CatmullRomCurve3(Array.from({ length: 17 }, (_, i) => {
+        const angle = Math.PI * i / 16;
+        return new T.Vector3(r * Math.cos(angle), (big ? 76 : 66) * Math.sin(angle), 0);
+      }));
+      const band = new T.Mesh(new T.TubeGeometry(arc, 24, 6, 12), paint(0x5fe3ff));
+      band.add(new T.Mesh(band.geometry, outline(ink)));
+      headphones.add(band);
+      for (const side of [-1, 1]) {
+        const cup = group(headphones, side * r, 0, 0);
+        const oval = (color: number, x: number, w: number, height: number, depth: number) => {
+          const mesh: T.Mesh = a.oval(cup, color, side * x, 0, 0, w, height, depth);
+          mesh.material = paint(color);
+        };
+        oval(ink, 0, 16, 29, 24);
+        oval(0xff6ec7, 7, 12, 22, 18);
+        oval(0xffffff, 18, 3, 8, 8);
+      }
+    }
+    if (headphones) headphones.visible = show;
+  }
   const [hx, hy, scale] = HAT_SEATS[id];
   const hat = group(h, 0, -hy, -hx);
   hat.scale.setScalar(100 * scale);
-  return { head: head.pivot, jaw: jaw.pivot, tail: tail.pivot, arms, legs, knees, ankles, eyes, hat };
+  return { head: head.pivot, jaw: jaw.pivot, tail: tail.pivot, arms, legs, knees, ankles, eyes, hat, showHeadphones };
 }

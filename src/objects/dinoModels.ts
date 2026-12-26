@@ -62,9 +62,14 @@ export function installDinoModels() {
 
   const rest: Record<Part, number> = { head: 0, jaw: 0, tail: 0, arm: 0, wing: 0, nearLeg: 0, farLeg: 0, body: 0, eye: 0 };
   const still: Step = { reach: 0, lift: 0, dip: 0 };
-  function render(model: ReturnType<typeof build>, angles = rest, blink = 1, flap = 1, step = still) {
+  function render(model: ReturnType<typeof build>, angles = rest, blink = 1, flap = 1, step = still, yaw = -1.18, headphones = false) {
     for (const child of world.children) child.visible = child === model.root;
-    model.root.rotation.y = -1.18 + step.reach * 0.09;
+    model.root.rotation.y = yaw + step.reach * 0.09;
+    // Look down slightly when following the dino so its tail clears the head.
+    const tilt = Math.max(0, -Math.cos(yaw)) * 0.24;
+    camera.position.set(0, 1.34 + 10 * Math.sin(tilt), 10 * Math.cos(tilt));
+    camera.lookAt(0, 1.34, 0);
+    model.showHeadphones(headphones);
     model.head.rotation.x = -angles.head;
     model.jaw.rotation.x = Math.abs(angles.jaw);
     model.tail.rotation.x = -angles.tail;
@@ -90,13 +95,17 @@ export function installDinoModels() {
     figure.add(image);
     const angles = { ...rest };
     const step = { ...still };
+    const seat = new T.Vector3();
+    let yaw = -1.18, headphones = false;
     let blink = 1, flap = 1, dirty = true;
     const update = () => {
       if (!dirty) return;
       for (let obj: Phaser.GameObjects.Container | null = figure; obj; obj = obj.parentContainer) {
         if (!obj.visible || !obj.alpha) return;
       }
-      render(model, angles, blink, flap, step);
+      render(model, angles, blink, flap, step, yaw, headphones);
+      model.hat.getWorldPosition(seat).project(camera);
+      figure.placeHat(seat.x * WIDTH / 2, -seat.y * HEIGHT / 2, -Math.sin(yaw) * angles.head);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(canvas, 0, 0);
       frame.refresh();
@@ -108,6 +117,14 @@ export function installDinoModels() {
       scene.textures.remove(key);
     });
     return {
+      headphones(show: boolean) {
+        headphones = show;
+        dirty = true;
+      },
+      orient(value: number) {
+        if (value !== yaw) dirty = true;
+        yaw = value;
+      },
       stride(phase: number, walk: number, hop: number) {
         const forward = Math.sin(phase), passing = Math.cos(phase);
         step.reach = forward * walk * 0.32;

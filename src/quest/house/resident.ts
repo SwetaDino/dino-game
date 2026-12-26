@@ -55,13 +55,14 @@ export class Resident {
       this.arms = model.arms;
       this.legs = model.legs;
       this.eyes = model.eyes;
+      model.showHeadphones(quest.wearing[id] === 'disco');
       anchor = model.hat;
     } else {
       this.toy(a, id, skin, accent);
       anchor = group(this.head, 0, 0.78, 0.12);
     }
     const hat = quest.wearing[id];
-    if (hat) {
+    if (hat && !(drawn && hat === 'disco')) {
       const key = 'house-hat-' + hat;
       bake(scene, key, 320, 320, 1, g => HATS[hat](g));
       const texture = new T.CanvasTexture(scene.textures.get(key).getSourceImage() as HTMLCanvasElement);

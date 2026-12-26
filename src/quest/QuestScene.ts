@@ -208,7 +208,7 @@ export class QuestScene extends Phaser.Scene {
     this.heading = Phaser.Math.Angle.Wrap(this.heading + (this.turning * TURN_SPEED * step) / 1000);
     const length = (WALK_SPEED * go * step) / 1000;
     const walking = length !== 0 && this.walk(Math.cos(this.heading) * length, Math.sin(this.heading) * length);
-    this.dino?.move(walking ? go : 0, step);
+    this.dino?.move(walking ? go : 0, step, this.turning);
     this.pov?.update(step, walking);
     this.axe.update(step * (walking ? 2.6 : 1));
     this.moveGates(step);
@@ -402,6 +402,8 @@ export class QuestScene extends Phaser.Scene {
     }
     for (const { stand, figure, size, chewing, ...spot } of this.wild) {
       this.view.place(stand, spot, 1);
+      const near = Phaser.Math.Clamp((FEED_RANGE + 2 - this.distanceTo(spot)) / 3, 0, 1);
+      figure.orient(-1.18 + near * 0.95 + Math.sin(this.clock * 1.4) * 0.12);
       figure.turn('jaw', this.clock < chewing ? Math.abs(Math.sin(this.clock * 16)) * figure.jawAngle * 0.7 : 0);
       const breath = 1 + 0.03 * Math.sin(this.clock * 3);
       figure.setScale(size, size * breath).setY(-134 * size * breath);

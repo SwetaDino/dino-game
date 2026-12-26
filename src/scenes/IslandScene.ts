@@ -100,7 +100,7 @@ export class IslandScene extends FieldScene {
     if (distance !== 0 && !walking) this.target = undefined;
 
     countXxlTime(step);
-    this.player?.move(walking ? go : 0, step);
+    this.player?.move(walking ? go : 0, step, this.turning);
     this.axe.update(step * (walking ? 2.6 : 1));
     this.view.look(journey.x, journey.y, this.heading);
     for (const plants of [this.plants.trees, this.plants.small]) {

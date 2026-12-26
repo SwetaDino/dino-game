@@ -9,6 +9,7 @@ import type { DinoId } from '../state';
 import { DinoFigure } from './dinoRigs';
 
 const FEET = 134;
+const PROFILE = 1.18;
 
 // Small picture of a dino, for buttons
 export function dinoIcon(scene: Phaser.Scene, id: DinoId): Phaser.GameObjects.Container {
@@ -23,6 +24,8 @@ export class Dino extends Phaser.GameObjects.Container {
   readonly pose = { walk: 0, jaw: 0, flap: 0, lean: 0, look: 0, hop: 0 };
   // True while an ability is running
   private performing = false;
+  private yaw = -PROFILE;
+  private targetYaw = -PROFILE;
   private facing: 1 | -1 = -1;
   // A random start, so two dinos never move in step
   private clock = Math.random() * 10;
@@ -60,20 +63,27 @@ export class Dino extends Phaser.GameObjects.Container {
 
   face(direction: 1 | -1): this {
     this.facing = direction;
+    this.yaw = this.targetYaw = direction * PROFILE;
     return this;
   }
 
   // Keep the foot cycle continuous when the player slows down or backs up.
-  move(speed: number, delta: number): void {
+  move(speed: number, delta: number, steering = 0): void {
     if (this.performing || this.scene.tweens.isTweening(this)) return;
     const blend = 1 - Math.exp(-delta / 80);
     this.pose.walk = Phaser.Math.Linear(this.pose.walk, Math.abs(speed), blend);
-    if (speed) this.pace = speed;
+    // Camera-relative headings: zero looks at us, PI looks down the path.
+    // Keep angles continuous through PI when turning left across the path.
+    const straight = speed > 0 ? 2.55 : speed < 0 ? 0.48 : PROFILE;
+    const side = steering < 0 ? (speed > 0 ? Math.PI + 1.32 : -1.32) : 1.65;
+    this.targetYaw = Phaser.Math.Linear(straight, side, Math.abs(steering));
+    if (speed) this.pace = this.figure.isModel ? Math.abs(speed) : speed;
   }
 
   walkTo(x: number, duration: number, onArrive?: () => void): void {
     this.pace = 1;
     this.facing = x < this.x ? -1 : 1;
+    this.targetYaw = this.facing * PROFILE;
     this.scene.tweens.add({ targets: this.pose, walk: 1, duration: 120 });
     this.scene.tweens.add({
       targets: this,
@@ -96,6 +106,8 @@ export class Dino extends Phaser.GameObjects.Container {
   // Leaps forward with open mouth, bites after `duration` and runs back
   jumpAt(spot: { x: number; y: number; scale: number }, duration: number): void {
     const { tweens } = this.scene;
+    const depth = Math.max(0, this.y - spot.y);
+    this.targetYaw = Math.atan2(spot.x - this.x, -depth);
     tweens.killTweensOf([this, this.pose]);
     Object.assign(this.pose, { walk: 0, look: 0, hop: 0, flap: 1 });
     tweens.add({ targets: this.pose, jaw: 1, lean: 1, duration: duration * 0.7 });
@@ -117,7 +129,7 @@ export class Dino extends Phaser.GameObjects.Container {
   }
 
   runHome(done: () => void): void {
-    this.pace = this.home.x < this.x ? -this.facing : this.facing;
+    this.turnHome();
     this.scene.tweens.add({ targets: this.pose, walk: 1, jaw: 0, flap: 0, lean: 0, duration: 120 });
     this.scene.tweens.add({
       targets: this,
@@ -163,12 +175,19 @@ export class Dino extends Phaser.GameObjects.Container {
 
   private bite(): void {
     sounds.bite();
-    this.pace = this.home.x < this.x ? -this.facing : this.facing;
+    this.turnHome();
     this.pose.jaw = 0;
     this.scene.tweens.add({ targets: this.pose, lean: 0, walk: 1, flap: 0.6, duration: 160 });
   }
 
+  private turnHome(): void {
+    const dx = this.home.x - this.x;
+    this.targetYaw = Math.atan2(dx, Math.max(1, this.home.y - this.y));
+    this.pace = this.figure.isModel ? 1 : dx < 0 ? -this.facing : this.facing;
+  }
+
   private rest(): void {
+    this.targetYaw = this.facing * PROFILE;
     this.scene.tweens.add({ targets: this.pose, walk: 0, flap: 0, lean: 0, jaw: 0, duration: 200 });
   }
 
@@ -203,10 +222,15 @@ export class Dino extends Phaser.GameObjects.Container {
 
     const breath = 1 + 0.018 * wave(2.6);
     const bounce = this.figure.stride(phase, walk, hop) + hop * 55;
-    this.figure.setScale(-this.facing, breath);
+    const rate = lean > 0 || this.scene.tweens.isTweening(this) ? 18 : 10;
+    this.yaw += Phaser.Math.Angle.Wrap(this.targetYaw - this.yaw) * (1 - Math.exp(-rate * delta / 1000));
+    // A resting companion turns towards the player when it calls.
+    this.figure.orient(this.yaw - this.facing * look * 0.72 * (1 - walk));
+    this.figure.setScale(this.figure.isModel ? 1 : -this.facing, breath);
     // Breathing stretches upwards, the feet stay on the ground
     this.figure.y = 130 * (1 - breath) - bounce;
-    this.figure.angle = this.facing * (lean * 14 + walk * 1.5);
+    const side = this.figure.isModel ? Math.sin(this.yaw) : this.facing;
+    this.figure.angle = side * (lean * 14 + walk * 1.5);
 
     this.figure.turn('tail', wave(2.2) * 5 + step * 4 * walk - lean * 10);
     this.figure.turn('arm', wave(3.1) * 7 + wave(22) * 16 * Math.max(hop, flap));

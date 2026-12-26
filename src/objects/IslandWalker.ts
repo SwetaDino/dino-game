@@ -16,8 +16,8 @@ export class WalkingDino {
     this.dino.on('pointerdown', () => this.cheer());
   }
 
-  move(speed: number, delta: number): void {
-    this.dino.move(speed, delta);
+  move(speed: number, delta: number, steering = 0): void {
+    this.dino.move(speed, delta, steering);
   }
 
   cheer(): void {

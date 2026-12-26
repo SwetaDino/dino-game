@@ -3,7 +3,7 @@ import { curve, marker, taper, type G, type Point } from '../draw';
 import type { DinoId } from '../state';
 import type { Theme } from '../quest/level';
 import { COLORS } from '../theme';
-import { drawSeatedHat } from './hats';
+import { drawSeatedHat, HAT_SEATS, HATS } from './hats';
 
 // All dinos are drawn facing left, feet at y = 130
 export type Part = 'body' | 'tail' | 'nearLeg' | 'farLeg' | 'head' | 'jaw' | 'eye' | 'wing' | 'arm';
@@ -313,7 +313,7 @@ export function drawDino(g: G, id: DinoId): void {
 // These parts move along when the head turns
 const ON_HEAD: Part[] = ['jaw', 'eye'];
 
-type ModelFactory = (figure: DinoFigure, id: DinoId) => Pick<DinoFigure, 'turn' | 'stride'> | undefined;
+type ModelFactory = (figure: DinoFigure, id: DinoId) => Pick<DinoFigure, 'turn' | 'stride'> & { orient(yaw: number): void; headphones(show: boolean): void } | undefined;
 let makeModel: ModelFactory | undefined;
 type Snapshot = (scene: Phaser.Scene, id: DinoId) => { canvas: HTMLCanvasElement; zoom: number } | undefined;
 export let dinoSnapshot: Snapshot | undefined;
@@ -327,6 +327,7 @@ export class DinoFigure extends Phaser.GameObjects.Container {
   readonly size: number;
   readonly jawAngle: number;
   private readonly pivots: Rig['pivots'];
+  private hat?: Phaser.GameObjects.Graphics;
   private readonly model?: ReturnType<ModelFactory>;
   private readonly pieces: { part: Part; box: Phaser.GameObjects.Container }[];
 
@@ -349,6 +350,16 @@ export class DinoFigure extends Phaser.GameObjects.Container {
   // The hat is one more part of the head, so it moves along
   wear(hat: Theme | undefined): this {
     if (!hat) return this;
+    if (this.model) {
+      this.hat?.destroy();
+      this.hat = undefined;
+      this.model.headphones(hat === 'disco');
+      if (hat === 'disco') return this;
+      this.hat = this.scene.add.graphics().setScale(HAT_SEATS[this.id][2]);
+      HATS[hat](this.hat);
+      this.add(this.hat);
+      return this;
+    }
     const [x, y] = this.pivots.head ?? [0, 0];
     const g = this.scene.add.graphics({ x: -x, y: -y });
     drawSeatedHat(g, this.id, hat);
@@ -356,6 +367,18 @@ export class DinoFigure extends Phaser.GameObjects.Container {
     this.pieces.push({ part: 'head', box });
     this.add(box);
     return this;
+  }
+
+  get isModel(): boolean {
+    return !!this.model;
+  }
+
+  orient(yaw: number): void {
+    this.model?.orient(yaw);
+  }
+
+  placeHat(x: number, y: number, angle: number): void {
+    this.hat?.setPosition(x, y).setRotation(angle);
   }
 
   // The drawing swings whole legs. The model bends the knees and plants the feet.
