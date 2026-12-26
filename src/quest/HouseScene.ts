@@ -8,6 +8,7 @@ import { DinoFigure } from '../objects/dinoRigs';
 import { sounds } from '../sound';
 import { t } from '../texts';
 import { COLORS, FONT, FULL_WIDTH, LEFT, RIGHT } from '../theme';
+import type { DinoId } from '../state';
 import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
 import { addViewButtons, toggleView, miniSausage } from '../ui/panels';
@@ -15,7 +16,11 @@ import { furniture, quest, saveQuest, type Furniture } from './progress';
 
 const costs: Record<Furniture, number> = { bed: 10, ball: 15, trampoline: 25, pool: 40 };
 const center = (i: number) => 255 + i * 470;
-type Resident = { figure: DinoFigure; activity?: Furniture; walking: boolean };
+// The feed button comes first, then the furniture
+const buttonX = (i: number) => 204 + i * 378;
+const BUTTON = { y: 964, width: 346, height: 158 };
+const MEAL_MS = 1500;
+type Resident = { figure: DinoFigure; activity?: Furniture; walking: boolean; chewing: number };
 
 export class HouseScene extends WideScene {
   private residents: Resident[] = [];
@@ -25,6 +30,9 @@ export class HouseScene extends WideScene {
   private ball!: Phaser.GameObjects.Graphics;
   private sleep!: Phaser.GameObjects.Text;
   private turn = 0;
+  // Until when each dino is busy with its sausage, and who had the last one
+  private meals = new Map<DinoId, number>();
+  private lastFed = -1;
   private view?: HouseView;
   private ready = false;
   private rotation!: Phaser.Time.TimerEvent;
@@ -37,6 +45,8 @@ export class HouseScene extends WideScene {
     playMusic('intro');
     this.turn = 0;
     this.ready = false;
+    this.meals.clear();
+    this.lastFed = -1;
     this.buttons = [];
     this.add.rectangle(960, 540, FULL_WIDTH, 1080, 0xffedcb).setDepth(-10);
     addMuteButton(this);
@@ -52,7 +62,7 @@ export class HouseScene extends WideScene {
     });
     // Devices without WebGL 2 keep the playable flat room.
     void import('./house/HouseView').then(({ HouseView }) => {
-      if (!closed) this.view = HouseView.create(this, quest.drawn);
+      if (!closed) this.view = HouseView.create(this, quest.drawn, id => this.feed(id));
     }).catch(error => console.warn('3D room unavailable', error)).then(() => {
       if (!closed) this.populate();
     });
@@ -92,11 +102,11 @@ export class HouseScene extends WideScene {
         });
     }
     this.ready = true;
-    this.buttons = furniture.map((item, i) => this.station(item, i));
+    this.buttons = [this.feedButton(), ...furniture.map((item, i) => this.station(item, i))];
     this.residents = this.view ? [] : quest.dinos.map(id => {
       const figure = new DinoFigure(this, id, true).wear(quest.wearing[id]);
       this.add.existing(figure);
-      return { figure, walking: false };
+      return { figure, walking: false, chewing: 0 };
     });
     this.assign(true);
     this.rotation = this.time.addEvent({ delay: 8500, loop: true, callback: () => {
@@ -154,19 +164,69 @@ export class HouseScene extends WideScene {
     return [back, front];
   }
 
+  private paint(box: Phaser.GameObjects.Graphics, color: number): void {
+    const { width, height } = BUTTON;
+    box.clear().fillStyle(color).fillRoundedRect(-width / 2, -height / 2, width, height, 32)
+      .lineStyle(7, COLORS.ink).strokeRoundedRect(-width / 2, -height / 2, width, height, 32);
+  }
+
+  // A TV remote cannot point at a dino, so the button feeds one after the other
+  private feedButton(): Phaser.GameObjects.Container {
+    const box = this.add.graphics();
+    this.paint(box, 0xffd9a0);
+    const icon = miniSausage(this, 0.17).setPosition(41, 36);
+    return this.add.container(buttonX(0), BUTTON.y, [box, this.label(0, -36, t().quest.feed, 44), this.label(-30, 37, '1', 45), icon])
+      .setDepth(10).setSize(BUTTON.width, BUTTON.height).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.feed());
+  }
+
+  // Without an id it is the turn of the next one who is not eating
+  private feed(id?: DinoId): void {
+    const { dinos } = quest;
+    if (!dinos.length) {
+      this.say(t().quest.adopt);
+      sounds.boo();
+      return;
+    }
+    const free = (one: DinoId) => (this.meals.get(one) ?? 0) <= this.time.now;
+    const next = dinos.map((_, i) => dinos[(this.lastFed + 1 + i) % dinos.length]).find(free);
+    const eater = id ?? next;
+    if (!eater || !free(eater)) return;
+    if (quest.sausages === 0) {
+      this.say(t().quest.noFood);
+      // Being petted is free
+      if (id) {
+        this.view?.pet(id);
+        sounds.collect();
+      } else sounds.boo();
+      return;
+    }
+    quest.sausages--;
+    saveQuest();
+    this.balance.setText(String(quest.sausages));
+    this.meals.set(eater, this.time.now + MEAL_MS);
+    this.lastFed = dinos.indexOf(eater);
+    sounds.whoosh();
+    this.view?.feed(eater);
+    this.time.delayedCall(600, () => {
+      sounds.munch();
+      this.say(t().quest.fedAtHome(t().dinos[eater].name));
+      const flat = this.residents[dinos.indexOf(eater)];
+      if (flat) flat.chewing = this.time.now + 900;
+    });
+  }
+
   private station(item: Furniture, i: number): Phaser.GameObjects.Container {
-    const x = center(i);
+    const x = buttonX(i + 1);
     const parts = this.view ? [] : this.flatStation(item, i);
     const box = this.add.graphics();
     const name = this.label(0, -36, t().quest.furniture[i], 44);
     const price = this.label(-30, 37, String(costs[item]), 45);
     const icon = miniSausage(this, 0.17).setPosition(41, 36);
-    const button = this.add.container(x, 964, [box, name, price, icon]).setDepth(10).setSize(394, 158).setInteractive({ useHandCursor: true });
+    const button = this.add.container(x, BUTTON.y, [box, name, price, icon]).setDepth(10).setSize(BUTTON.width, BUTTON.height).setInteractive({ useHandCursor: true });
     const refresh = () => {
       const owned = quest.furniture.includes(item);
       for (const part of parts) part.setAlpha(owned ? 1 : 0.35);
-      box.clear().fillStyle(owned ? 0xccecbc : 0xfff7dc).fillRoundedRect(-197, -79, 394, 158, 32)
-        .lineStyle(7, COLORS.ink).strokeRoundedRect(-197, -79, 394, 158, 32);
+      this.paint(box, owned ? 0xccecbc : 0xfff7dc);
       icon.setVisible(!owned);
       if (owned) price.setText('✓').setX(0);
     };
@@ -232,6 +292,8 @@ export class HouseScene extends WideScene {
       figure.turn('tail', wave * (sleeping ? 2 : 11));
       figure.turn('eye', 0, sleeping ? 0.09 : 1);
       figure.turn('arm', activity === 'pool' ? wave * 43 : -jump * 38);
+      if (time < resident.chewing) figure.turn('jaw', -Math.abs(Math.sin(beat * 14)) * figure.jawAngle);
+      else figure.turn('jaw', 0);
       if (walking) continue;
       figure.setAngle(sleeping ? -12 : activity === 'pool' ? wave * 7 : jump * 10);
       if (sleeping) {

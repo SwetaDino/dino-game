@@ -245,7 +245,7 @@ export function drawEgg(g: G): void {
 }
 
 // 'tongue' and 'silly' are for teasing
-export type Mood = 'blink' | 'angry' | 'laugh' | 'defeated' | 'tongue' | 'silly';
+export type Mood = 'blink' | 'angry' | 'laugh' | 'defeated' | 'tongue' | 'silly' | 'sorry';
 
 export function drawSausageFace(g: G, mood: Mood): void {
   const c = COLORS.sausage;
@@ -286,6 +286,18 @@ export function drawSausageFace(g: G, mood: Mood): void {
     marker(g, curve([-2, -8], [10, 6], [24, -8], 8), 8, c);
     marker(g, curve([12, 0], [18, 20], [32, 22]), 25, c);
     marker(g, curve([12, -1], [18, 18], [31, 21]), 14, COLORS.hp);
+    return;
+  }
+  if (mood === 'sorry') {
+    // Worried brows, eyes on the ground, red cheeks and a tear
+    marker(g, [[-40, -60], [-16, -74]], 9, c);
+    marker(g, [[36, -60], [12, -74]], 9, c);
+    for (const x of [-24, 20]) {
+      g.fillStyle(c).fillCircle(x, -40, 17).fillStyle(0xffffff).fillCircle(x, -40, 11).fillStyle(c).fillCircle(x - 3, -34, 6);
+      g.fillStyle(COLORS.hp, 0.45).fillEllipse(x * 1.75, -12, 28, 17);
+    }
+    marker(g, curve([-14, 8], [-2, -8], [10, 8]), 8, c);
+    g.fillStyle(0x4fb3e8).fillTriangle(34, -22, 27, -4, 41, -4).fillCircle(34, -2, 8);
     return;
   }
   // Angry eyebrows

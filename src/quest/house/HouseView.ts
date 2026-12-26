@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { FULL_WIDTH } from '../../theme';
-import { sounds } from '../../sound';
+import type { DinoId } from '../../state';
 import { furniture, quest, type Furniture } from '../progress';
 import { buildRoom, buildStation, stations } from './room';
 import { Resident } from './resident';
@@ -27,14 +27,14 @@ export class HouseView {
   private lastFrame = 0;
   private look = new T.Vector3(0, 1.72, 0);
 
-  static create(scene: Phaser.Scene, drawn: boolean) {
+  static create(scene: Phaser.Scene, drawn: boolean, onDino: (id: DinoId) => void) {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('webgl2', { antialias: true, alpha: false });
     if (!context) return;
-    return new HouseView(scene, canvas, context, drawn);
+    return new HouseView(scene, canvas, context, drawn, onDino);
   }
 
-  private constructor(scene: Phaser.Scene, canvas: HTMLCanvasElement, context: WebGL2RenderingContext, drawn: boolean) {
+  private constructor(scene: Phaser.Scene, canvas: HTMLCanvasElement, context: WebGL2RenderingContext, drawn: boolean, onDino: (id: DinoId) => void) {
     const renderer = this.renderer = new T.WebGLRenderer({ canvas, context });
     this.camera.position.set(0, 10.7, 21);
     renderer.setClearColor(0xbde7e7);
@@ -81,14 +81,15 @@ export class HouseView {
       this.drag = undefined;
       if (!drag || Math.abs(drag.x - p.x) > 15) return;
       const ray = new T.Raycaster();
-      ray.setFromCamera(new T.Vector2(2 * p.x / FULL_WIDTH - 1, 1 - 2 * (p.y - top) / height), this.camera);
-      const hit = ray.intersectObjects(this.residents.map(d => d.root))[0];
-      if (!hit) return;
-      const dino = this.residents.find(d => d.root.getObjectById(hit.object.id));
-      if (dino) {
-        dino.cheer = this.time + 0.92;
-        sounds.collect();
-      }
+      const point = new T.Vector2(2 * p.x / FULL_WIDTH - 1, 1 - 2 * (p.y - top) / height);
+      ray.setFromCamera(point, this.camera);
+      // The flat cutouts have wide empty edges that overlap, so the closest middle counts
+      const away = (d: Resident) => {
+        const middle = d.root.position.clone().setY(d.root.position.y + 1).project(this.camera);
+        return Math.hypot((middle.x - point.x) * FULL_WIDTH / height, middle.y - point.y);
+      };
+      const [dino] = this.residents.filter(d => ray.intersectObject(d.root).length).sort((a, b) => away(a) - away(b));
+      if (dino) onDino(dino.id);
     });
     scene.events.once('shutdown', () => {
       scene.scale.off('resize', align);
@@ -106,6 +107,15 @@ export class HouseView {
       renderer.dispose();
       renderer.forceContextLoss();
     });
+  }
+
+  pet(id: DinoId) {
+    const dino = this.residents.find(d => d.id === id);
+    if (dino) dino.cheer = this.time + 0.92;
+  }
+
+  feed(id: DinoId) {
+    this.residents.find(d => d.id === id)?.feed(this.time);
   }
 
   rotate(direction: number) {

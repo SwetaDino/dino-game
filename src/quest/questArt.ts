@@ -265,6 +265,11 @@ export function prepareBossPicture(scene: Phaser.Scene, boss: Boss): void {
   bakeFigure(scene, boss, BOSSES[boss], ['angry']);
 }
 
+// The ending needs no fighting pictures, but everybody is ashamed there
+export function prepareCourt(scene: Phaser.Scene, boss: Boss): void {
+  bakeFigure(scene, boss, BOSSES[boss], ['angry', 'laugh', 'sorry']);
+}
+
 export function prepareBoss(scene: Phaser.Scene, boss: Boss): void {
   bakeFigure(scene, boss, BOSSES[boss]);
   bakeNose(scene, boss, BOSSES[boss], true);

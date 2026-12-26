@@ -2,7 +2,7 @@ import * as T from 'three';
 import type { DinoId } from '../../state';
 import { drawHeart } from '../../draw';
 import { HATS } from '../../objects/hats';
-import { bake } from '../../objects/islandArt';
+import { bake, prepareFigures } from '../../objects/islandArt';
 import { quest, type Furniture } from '../progress';
 import { at, group, Shapes } from './shapes';
 import { flatDino } from './flatDino';
@@ -19,11 +19,15 @@ const skins: Record<DinoId, [number, number, number]> = {
   tyrannosaurus: [0xff8953, 0xc04934, 1.09],
 };
 
+// Seconds until the sausage arrives
+const FLIGHT = 0.6;
+
 export class Resident {
   root: T.Group;
   private flat?: ReturnType<typeof flatDino>;
   private body: T.Group;
   private head!: T.Group;
+  private jaw?: T.Group;
   private tail!: T.Group;
   private eyes: T.Group[] = [];
   private legs: T.Group[] = [];
@@ -37,8 +41,12 @@ export class Resident {
   private heart: T.Sprite;
   private bubbles: T.Group;
   cheer = 0;
+  // When the last sausage was thrown
+  private meal = -9;
+  private swallowed = true;
+  private sausage: T.Sprite;
 
-  constructor(scene: Phaser.Scene, world: T.Scene, a: Shapes, id: DinoId, readonly index: number, private readonly drawn: boolean) {
+  constructor(scene: Phaser.Scene, world: T.Scene, a: Shapes, readonly id: DinoId, readonly index: number, private readonly drawn: boolean) {
     const [skin, accent, size] = skins[id];
     this.size = size;
     this.root = group(world);
@@ -47,6 +55,11 @@ export class Resident {
     const map = new T.CanvasTexture(scene.textures.get('house-heart').getSourceImage() as HTMLCanvasElement);
     map.colorSpace = T.SRGBColorSpace;
     this.heart = at(this.root, new T.Sprite(new T.SpriteMaterial({map})), 0, 3, 0);
+    prepareFigures(scene);
+    const food = new T.CanvasTexture(scene.textures.get('sausage-defeated').getSourceImage() as HTMLCanvasElement);
+    food.colorSpace = T.SRGBColorSpace;
+    this.sausage = at(this.root, new T.Sprite(new T.SpriteMaterial({ map: food, depthTest: false })), 0, 0, 0);
+    this.sausage.visible = false;
     this.bubbles = group(this.root);
     for (let i = 0; i < 6; i++) a.oval(this.bubbles, 0xadf6ff, 0, 0, 0, 0.086, 0.086, 0.086);
     if (quest.flatDinos) {
@@ -57,6 +70,7 @@ export class Resident {
     if (drawn) {
       const model = sketch(this.body, a, id);
       this.head = model.head;
+      this.jaw = model.jaw;
       this.tail = model.tail;
       this.arms = model.arms;
       this.legs = model.legs;
@@ -135,6 +149,33 @@ export class Resident {
     if (initial) this.root.position.copy(this.end);
   }
 
+  feed(time: number) {
+    this.meal = time;
+    this.swallowed = false;
+  }
+
+  // A sausage falls into its mouth, then it chews. Returns how strongly it bites right now.
+  private eat(time: number): number {
+    const since = time - this.meal;
+    this.sausage.visible = since < FLIGHT;
+    if (since < FLIGHT) {
+      const u = since / FLIGHT;
+      const reach = this.id === 'microraptor' ? 1.05 : 1.4;
+      // The flat drawings look along the x axis, the models along z
+      const [x, z] = this.flat ? [-reach * this.flat.root.scale.x, 0.3] : [0, reach];
+      this.sausage.position.set(x, 1.95 + 2.5 * (1 - u * u), z);
+      this.sausage.scale.set(1.4, 1.83, 1).multiplyScalar(1 - 0.55 * u);
+      this.sausage.material.rotation = u * 7;
+      // The mouth opens before it arrives
+      return Math.max(0, 2 * u - 1);
+    }
+    if (!this.swallowed) {
+      this.swallowed = true;
+      this.cheer = time + 0.92;
+    }
+    return since < FLIGHT + 0.9 ? Math.abs(Math.sin((since - FLIGHT) * 14)) : 0;
+  }
+
   using(item: Furniture, time: number) {
     return this.activity === item && (this.since < 0 || time - this.since >= 1.1);
   }
@@ -147,6 +188,8 @@ export class Resident {
     const bed = activity === 'bed', pool = activity === 'pool';
     const kick = activity === 'ball' ? Math.abs(Math.sin(time * 3)) : 0;
     const bounce = activity === 'trampoline' ? 4 * (t % 1) * (1 - t % 1) : 0;
+    const bite = this.eat(time);
+    const awake = time - this.meal < FLIGHT + 1.2;
     const happy = Math.max(0, this.cheer - time);
     this.heart.visible = happy > 0;
     this.heart.position.y = 4.45 - happy * 1.42;
@@ -173,12 +216,13 @@ export class Resident {
     this.root.position.y = walking ? Math.sin(Math.PI * u) * 1.28 : bed ? (this.drawn ? 0.66 : 0.94) : pool ? 1.33 - this.size * 1.2 + Math.sin(t * 4) * 0.085
       : activity === 'trampoline' ? 0.8 + bounce * 1.95 : 0.08;
     this.body.position.y = Math.sin(t * 3.2) * 0.028 + happy * Math.abs(Math.sin(happy * 9)) * 0.63;
+    this.body.scale.y = 1 - bite * 0.06;
     if (this.flat) {
       const { root, far, near, arm, eye, tail } = this.flat;
       const step = walking ? Math.sin(t * 19) * 0.5 : bounce * 0.45;
       root.scale.x = yaw > 0 ? -1 : 1;
       root.rotation.z = bed ? 0.34 : pool ? Math.sin(t * 4) * 0.12 : bounce * 0.15;
-      eye.scale.y = bed || t % 3.7 < 0.14 ? 0.08 : 1;
+      eye.scale.y = (bed && !awake) || t % 3.7 < 0.14 ? 0.08 : 1;
       tail.rotation.z = Math.sin(t * 3) * (bed ? 0.04 : 0.16);
       far.rotation.z = step;
       near.rotation.z = -step - (activity === 'ball' ? (1 - kick) * 1.15 : 0);
@@ -186,10 +230,11 @@ export class Resident {
       return;
     }
     this.body.rotation.x = bed ? 0.47 : pool ? 0.085 : -bounce * 0.17;
-    this.head.rotation.x = bed ? -0.24 : Math.sin(t * 3) * 0.066;
+    this.head.rotation.x = (bed ? -0.24 : Math.sin(t * 3) * 0.066) + bite * 0.17;
     this.head.rotation.z = Math.sin(t * 2) * 0.087;
+    if (this.jaw) this.jaw.rotation.x = bite * 0.5;
     this.tail.rotation.y = Math.sin(t * 3) * (bed ? 0.05 : 0.34);
-    this.eyes.forEach(eye => eye.scale.y = bed || t % 3.7 < 0.14 ? 0.08 : 1);
+    this.eyes.forEach(eye => eye.scale.y = (bed && !awake) || t % 3.7 < 0.14 ? 0.08 : 1);
     this.legs.forEach((leg, i) => {
       const s = i ? 1 : -1;
       leg.rotation.x = walking ? s * Math.sin(t * 19) * 0.76 : bed ? -1 : bounce * s * 0.56 - (i && activity === 'ball' ? (1 - kick) * 1.24 : 0);
