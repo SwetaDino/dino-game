@@ -79,7 +79,7 @@ export class QuestHud {
     this.plate = scene.add.graphics().setDepth(21);
     this.map = scene.add.graphics({ x: WIDTH - 35 - 36 * CELL, y: 165 }).setDepth(20);
     this.arrow = new DirectionArrow(scene, WIDTH / 2, 115, 20);
-    this.exits = new ExitSigns(scene, 910, 34, 20);
+    this.exits = new ExitSigns(scene, 910, this.touch ? 170 : 34, 20);
 
     const star = scene.add.graphics();
     star.fillStyle(0xffffff).fillCircle(0, 0, 66).lineStyle(6, COLORS.ink).strokeCircle(0, 0, 66);
@@ -92,12 +92,13 @@ export class QuestHud {
     );
     this.powerRing = scene.add.graphics();
     this.power = scene.add
-      .container(this.touch ? 375 : 95, this.touch ? 417 : 690, [star, this.powerRing])
+      .container(this.touch ? WIDTH - 580 : 95, this.touch ? 85 : 690, [star, this.powerRing])
+      .setScale(this.touch ? 0.8 : 1)
       .setDepth(11)
       .setSize(140, 140)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', onPower);
-    this.views = addViewButtons(scene, onView);
+    this.views = addViewButtons(scene, onView, 'quest');
     this.showWeapons();
   }
 

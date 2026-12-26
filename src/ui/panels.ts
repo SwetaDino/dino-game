@@ -134,8 +134,8 @@ export function toggleView(control: ViewControl): string {
 }
 
 // Two independent controls. Keep both at scene level for TV remote navigation.
-export function addViewButtons(scene: Phaser.Scene, change: (control: ViewControl) => void, layout: 'game' | 'island' | 'house' = 'game') {
-  const touch = TouchPad.supported(scene);
+export function addViewButtons(scene: Phaser.Scene, change: (control: ViewControl) => void, layout: 'game' | 'quest' | 'island' | 'house' = 'game') {
+  const top = (layout === 'quest' || layout === 'island') && TouchPad.supported(scene);
   const buttons: Phaser.GameObjects.Container[] = [];
   const painters: (() => void)[] = [];
   const refresh = () => painters.forEach(paint => paint());
@@ -143,14 +143,14 @@ export function addViewButtons(scene: Phaser.Scene, change: (control: ViewContro
     buttons.push(scene.add.container(x, y, parts).setSize(112, layout === 'house' ? 66 : 110).setDepth(11)
       .setInteractive({ useHandCursor: true }).on('pointerdown', () => { change(control); refresh(); }));
   }
-  if (layout === 'game') {
+  if (layout === 'game' || layout === 'quest') {
     const eye = scene.add.graphics();
     painters.push(() => {
       eye.clear().fillStyle(quest.ownEyes ? COLORS.mustard : 0xffffff).fillCircle(0, 0, 52)
         .lineStyle(5, COLORS.ink).strokeCircle(0, 0, 52);
       eye.lineStyle(7, COLORS.ink).strokeEllipse(0, 0, 70, 42).fillStyle(COLORS.ink).fillCircle(0, 0, 14);
     });
-    button('eye', touch ? 230 : 95, touch ? 417 : 545, [eye]);
+    button('eye', top ? WIDTH - 455 : 95, top ? 85 : 545, [eye]);
   }
   if (dinoSnapshot || layout === 'house') {
     const h = layout === 'house' ? 64 : 94;
@@ -162,7 +162,8 @@ export function addViewButtons(scene: Phaser.Scene, change: (control: ViewContro
       label.setText(quest.flatDinos ? '2D' : '3D');
     });
     if (layout === 'house') button('style', 585, 47, [badge, label]);
-    else button('style', 95, layout === 'game' || touch ? 417 : 545, [badge, label]);
+    else if (top) button('style', WIDTH - 330, 85, [badge, label]);
+    else button('style', 95, layout === 'island' ? 545 : 417, [badge, label]);
   }
   refresh();
   return { refresh, setVisible: (visible: boolean) => buttons.forEach(b => b.setVisible(visible)) };

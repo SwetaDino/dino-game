@@ -5,6 +5,7 @@ import { playMusic } from '../music';
 import { save, state, type DinoId } from '../state';
 import { FONT } from '../theme';
 import { backToAdventure } from '../ui/homeButton';
+import { TouchPad } from '../ui/TouchPad';
 import { Hud } from '../ui/Hud';
 import { addDinoSlots, openField, type Field } from '../ui/panels';
 import { t } from '../texts';
@@ -24,8 +25,9 @@ export abstract class FieldScene extends WideScene {
   protected addInterface(active: Exclude<Field, 'dance'>): void {
     this.menuOpen = false;
     playMusic(active === 'island' ? 'jungle' : active);
+    const messageX = active === 'island' && TouchPad.supported(this) ? 1030 : 1175;
     this.message = this.add
-      .text(1175, 110, '', {
+      .text(messageX, 110, '', {
         fontFamily: FONT, fontSize: '52px', color: '#2b2b2b', align: 'center', wordWrap: { width: 920 }, stroke: '#ffffff', strokeThickness: 10,
       })
       .setOrigin(0.5)
