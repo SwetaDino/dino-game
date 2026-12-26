@@ -176,6 +176,12 @@ export class Dino extends Phaser.GameObjects.Container {
     return { x: x - (this.profileView ? this.snout * this.facing : 150) * scale, y: feetY - FEET * scale, scale };
   }
 
+  // Land with the feet on the cross, regardless of the length of the snout.
+  stompAt(x: number, y: number, duration: number): void {
+    const scale = this.home.scale * 0.86;
+    this.jumpAt({ x: x + this.facing * 28 * scale, y: y - FEET * scale, scale }, duration);
+  }
+
   // Leaps forward with open mouth, bites after `duration` and runs back
   jumpAt(spot: { x: number; y: number; scale: number }, duration: number): void {
     if (this.profileView) this.turnProgress = this.facing;
