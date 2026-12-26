@@ -1,16 +1,17 @@
 import * as Phaser from 'phaser';
+import { WideScene } from '../WideScene';
 import { drawBeret, drawEgg } from '../draw';
 import { DinoFigure } from '../objects/dinoRigs';
 import { bakeTree } from '../objects/islandArt';
 import { sounds } from '../sound';
 import { t } from '../texts';
-import { COLORS, FONT } from '../theme';
+import { COLORS, FONT, FULL_WIDTH } from '../theme';
 import { LEVELS } from './level';
 import { LAND } from './mapArt';
 import { quest } from './progress';
 import { preparePhoto } from './questArt';
 
-export class AlbumScene extends Phaser.Scene {
+export class AlbumScene extends WideScene {
   private victory = false;
   private close!: Phaser.GameObjects.Container;
   private ready = false;
@@ -22,7 +23,7 @@ export class AlbumScene extends Phaser.Scene {
   create({ victory, index = quest.photos.length - 1 }: { victory: boolean; index?: number }): void {
     this.victory = victory;
     this.ready = !victory;
-    this.add.rectangle(960, 540, 1920, 1080, 0x254857);
+    this.add.rectangle(960, 540, FULL_WIDTH, 1080, 0x254857);
     const photo = quest.photos[index];
     const title = this.label(960, 72, victory ? t().quest.cheese : t().quest.album, 64, '#ffffff');
     this.close = this.button(960, 1000, victory ? t().next : t().quest.mapTitle, () => this.remoteBack());

@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
+import { WideScene } from '../WideScene';
 import { marker } from '../draw';
 import { Dino } from '../objects/Dino';
 import { HATS } from '../objects/hats';
 import { sounds } from '../sound';
 import type { DinoId } from '../state';
 import { t } from '../texts';
-import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { COLORS, FONT, FULL_WIDTH, HEIGHT, LEFT, RIGHT, WIDTH } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
 import { addDinoSlots } from '../ui/panels';
@@ -18,7 +19,7 @@ const MIDDLE: Partial<Record<Theme, [number, number]>> = {
 };
 
 // Here your dinos try on what the beaten bosses left behind
-export class WardrobeScene extends Phaser.Scene {
+export class WardrobeScene extends WideScene {
   private id!: DinoId;
   private worn!: Phaser.GameObjects.Container;
 
@@ -101,9 +102,9 @@ export class WardrobeScene extends Phaser.Scene {
 
   private room(): void {
     const g = this.add.graphics();
-    g.fillStyle(0xfdf0d5).fillRect(0, 0, WIDTH, HEIGHT);
-    for (let x = 60; x < WIDTH; x += 120) g.fillStyle(0xf8e3bb).fillRect(x, 0, 50, 760);
-    g.fillStyle(0xd9a566).fillRect(0, 740, WIDTH, HEIGHT - 740).fillStyle(COLORS.bunLine).fillRect(0, 736, WIDTH, 12);
+    g.fillStyle(0xfdf0d5).fillRect(LEFT, 0, FULL_WIDTH, HEIGHT);
+    for (let x = -300; x < RIGHT; x += 120) g.fillStyle(0xf8e3bb).fillRect(x, 0, 50, 760);
+    g.fillStyle(0xd9a566).fillRect(LEFT, 740, FULL_WIDTH, HEIGHT - 740).fillStyle(COLORS.bunLine).fillRect(LEFT, 736, FULL_WIDTH, 12);
     // A round carpet and the board for the hats
     g.fillStyle(0xc05a5a).fillEllipse(500, 815, 800, 120).fillStyle(0xe58c86).fillEllipse(500, 815, 720, 92);
     g.fillStyle(COLORS.bunLine).fillRoundedRect(930, 180, 908, 660, 36).fillStyle(0xf3d9a8).fillRoundedRect(944, 194, 880, 632, 28);

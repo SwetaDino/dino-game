@@ -4,7 +4,7 @@ import type { DinoPov } from '../quest/DinoPov';
 import { sounds } from '../sound';
 import type { DinoId } from '../state';
 import { t } from '../texts';
-import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { COLORS, FONT, FULL_WIDTH, HEIGHT, LEFT, RIGHT, WIDTH } from '../theme';
 import { DINOS } from '../config';
 import { dinoIcon } from './Dino';
 import { bake } from './islandArt';
@@ -79,7 +79,7 @@ class SuperShow {
   // Only a single bright one for each show, quick flicker is not good for the eyes
   private flash(color = 0xffffff, duration = 260, strength = 1): void {
     const g = this.scene.add.graphics().setDepth(9.9).setAlpha(strength);
-    g.fillStyle(color).fillRect(-60, -60, WIDTH + 120, HEIGHT + 120);
+    g.fillStyle(color).fillRect(LEFT - 60, -60, FULL_WIDTH + 120, HEIGHT + 120);
     this.tween({ targets: g, alpha: 0, duration, onComplete: () => g.destroy() });
   }
 
@@ -146,9 +146,9 @@ class SuperShow {
   private banner(): void {
     const { id } = this.context;
     const shade = this.scene.add.graphics().setDepth(9.65).setAlpha(0);
-    shade.fillStyle(COLORS.ink, 0.5).fillRect(-60, -60, WIDTH + 120, HEIGHT + 120);
+    shade.fillStyle(COLORS.ink, 0.5).fillRect(LEFT - 60, -60, FULL_WIDTH + 120, HEIGHT + 120);
     const stripe = this.scene.add.graphics();
-    const slanted = (half: number): Phaser.Math.Vector2[] => [[-1200, -half + 70], [1200, -half - 70], [1200, half - 70], [-1200, half + 70]].map(([x, y]) => new Phaser.Math.Vector2(x, y));
+    const slanted = (half: number): Phaser.Math.Vector2[] => [[-1500, -half + 87], [1500, -half - 87], [1500, half - 87], [-1500, half + 87]].map(([x, y]) => new Phaser.Math.Vector2(x, y));
     stripe.fillStyle(COLORS.ink).fillPoints(slanted(212), true).fillStyle(COLORS.mustard).fillPoints(slanted(196), true).fillStyle(0xfff3b0).fillPoints(slanted(150), true);
     const name = this.scene.add
       .text(300, 0, `${t().dinos[id].ability}!`, { fontFamily: FONT, fontSize: '118px', color: '#e8413c', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 22 })
@@ -157,7 +157,7 @@ class SuperShow {
     name.setScale(Math.min(1, 1050 / name.width));
     const dino = dinoIcon(this.scene, id).setPosition(-590, 10);
     dino.setScale(dino.scaleX * 2.6);
-    const banner = this.scene.add.container(-WIDTH * 0.8, MIDDLE_Y - 60, [stripe, dino, name]).setDepth(9.8);
+    const banner = this.scene.add.container(LEFT - WIDTH * 0.8, MIDDLE_Y - 60, [stripe, dino, name]).setDepth(9.8);
     sounds.roar(DINOS[id].damage, true);
     this.tween({ targets: shade, alpha: 1, duration: 150, yoyo: true, hold: 550, onComplete: () => shade.destroy() });
     this.scene.tweens.chain({
@@ -165,7 +165,7 @@ class SuperShow {
       tweens: [
         { x: MIDDLE_X - 40, duration: 200, ease: 'Quad.Out' },
         { x: MIDDLE_X + 40, duration: 480 },
-        { x: WIDTH * 1.9, duration: 200, ease: 'Quad.In', onComplete: () => banner.destroy() },
+        { x: RIGHT + WIDTH * 0.9, duration: 200, ease: 'Quad.In', onComplete: () => banner.destroy() },
       ],
     });
   }
@@ -175,7 +175,7 @@ class SuperShow {
   private dive(): void {
     const { stage, scene } = this;
     const sea = this.paint();
-    sea.fillStyle(0x7cc7ee).fillRect(-60, -60, WIDTH + 120, HEIGHT + 120);
+    sea.fillStyle(0x7cc7ee).fillRect(LEFT - 60, -60, FULL_WIDTH + 120, HEIGHT + 120);
     const land = scene.add.container(MIDDLE_X, MIDDLE_Y);
     stage.add(land);
     const g = scene.add.graphics();
@@ -204,7 +204,7 @@ class SuperShow {
     sounds.whoosh();
     this.tween({ targets: land, scale: 0.62, angle: -14, duration: 850, ease: 'Cubic.Out' });
     for (let i = 0; i < 9; i++) {
-      const cloud = this.paint().setPosition(Between(0, WIDTH), MIDDLE_Y).setScale(0.3).setAlpha(0);
+      const cloud = this.paint().setPosition(Between(LEFT, RIGHT), MIDDLE_Y).setScale(0.3).setAlpha(0);
       cloud.fillStyle(0xffffff, 0.92);
       for (const [x, y, r] of [[-90, 0, 60], [-20, -30, 80], [65, -8, 66], [130, 8, 42]]) cloud.fillCircle(x, y, r);
       const angle = (i / 9) * Math.PI * 2;
@@ -229,7 +229,7 @@ class SuperShow {
       stage.setAlpha(0);
       this.crumbs(MIDDLE_X, 860, 26, [COLORS.grass, COLORS.leaf, 0xf6e6b8]);
       for (let i = 0; i < 14; i++) {
-        const feather = scene.add.ellipse(Between(200, WIDTH - 200), Between(-250, 100), 70, 20, i % 2 ? COLORS.microraptorFill : 0xffffff).setStrokeStyle(5, COLORS.microraptor).setDepth(9.7);
+        const feather = scene.add.ellipse(Between(LEFT + 200, RIGHT - 200), Between(-250, 100), 70, 20, i % 2 ? COLORS.microraptorFill : 0xffffff).setStrokeStyle(5, COLORS.microraptor).setDepth(9.7);
         this.tween({ targets: feather, y: HEIGHT + 80, angle: Between(-500, 500), duration: Between(1300, 2200), onComplete: () => feather.destroy() });
         this.tween({ targets: feather, x: feather.x + 120, duration: 420, yoyo: true, repeat: 2, ease: 'Sine.InOut' });
       }
@@ -243,7 +243,7 @@ class SuperShow {
 
   private lightning(): void {
     const sky = this.paint();
-    sky.fillStyle(0x1f1d4a, 0.94).fillRect(-60, -60, WIDTH + 120, HEIGHT + 120);
+    sky.fillStyle(0x1f1d4a, 0.94).fillRect(LEFT - 60, -60, FULL_WIDTH + 120, HEIGHT + 120);
     for (let i = 0; i < 12; i++) sky.fillStyle(0x3b3775).fillEllipse(i * 180, 40 + (i % 3) * 40, 380, 230);
     const victim = this.sausage(MIDDLE_X, 560, 1.7);
     this.tween({ targets: victim, x: MIDDLE_X + 9, duration: 35, yoyo: true, repeat: -1 });
@@ -284,7 +284,7 @@ class SuperShow {
   private sickle(): void {
     const { stage } = this;
     // The cut goes from the lower left to the upper right
-    const halves = [[-80, -80, WIDTH + 80, -80, WIDTH + 80, 180, -80, 900], [-80, 900, WIDTH + 80, 180, WIDTH + 80, HEIGHT + 80, -80, HEIGHT + 80]].map((p, i) => {
+    const halves = [[LEFT - 80, -80, RIGHT + 80, -80, RIGHT + 80, 180, LEFT - 80, 900], [LEFT - 80, 900, RIGHT + 80, 180, RIGHT + 80, HEIGHT + 80, LEFT - 80, HEIGHT + 80]].map((p, i) => {
       const half = this.paint();
       half.fillStyle(0x16265c).fillPoints([0, 2, 4, 6].map((k) => new Phaser.Math.Vector2(p[k], p[k + 1])), true);
       if (i === 0) half.fillStyle(0xfff3d6).fillCircle(420, 300, 190).fillStyle(0xe9dcb4).fillCircle(360, 250, 34).fillCircle(480, 350, 48);
@@ -300,7 +300,7 @@ class SuperShow {
     stage.setAlpha(0);
     this.tween({ targets: stage, alpha: 1, duration: 180 });
     // The famous claw, as big as a tree
-    const claw = this.paint().setPosition(WIDTH + 500, 1050).setAngle(35);
+    const claw = this.paint().setPosition(RIGHT + 500, 1050).setAngle(35);
     const line = curve([120, 420], [130, -60], [-330, -330], 26);
     taper(claw, line, 270, 26, COLORS.ink);
     taper(claw, line, 232, 6, 0xe8ecf4);
@@ -314,7 +314,7 @@ class SuperShow {
     });
     this.after(1330, () => {
       sounds.whoosh();
-      this.tween({ targets: claw, x: -700, y: 1150, angle: -70, duration: 200, ease: 'Quad.In' });
+      this.tween({ targets: claw, x: LEFT - 700, y: 1150, angle: -70, duration: 200, ease: 'Quad.In' });
     });
     this.after(1470, () => {
       this.flash(0xffffff, 320);
@@ -322,14 +322,14 @@ class SuperShow {
       sounds.chop();
       const cut = this.paint();
       for (const shift of [-150, 0, 150]) {
-        taper(cut, curve([WIDTH + 100, 170 + shift], [MIDDLE_X, 430 + shift], [-100, 910 + shift], 26), 14, 62, 0x8fd0ff);
-        taper(cut, curve([WIDTH + 100, 170 + shift], [MIDDLE_X, 430 + shift], [-100, 910 + shift], 26), 4, 32, 0xffffff);
+        taper(cut, curve([RIGHT + 100, 170 + shift], [MIDDLE_X, 430 + shift], [LEFT - 100, 910 + shift], 26), 14, 62, 0x8fd0ff);
+        taper(cut, curve([RIGHT + 100, 170 + shift], [MIDDLE_X, 430 + shift], [LEFT - 100, 910 + shift], 26), 4, 32, 0xffffff);
       }
       this.tween({ targets: cut, alpha: 0, delay: 260, duration: 260 });
       this.after(380, () => {
         this.scene.tweens.killTweensOf(victim);
-        this.tween({ targets: victim, x: WIDTH + 300, y: -300, angle: 1100, duration: 600, ease: 'Quad.In' });
-        this.tween({ targets: halves[0], x: -650, y: -900, duration: 560, ease: 'Quad.In' });
+        this.tween({ targets: victim, x: RIGHT + 300, y: -300, angle: 1100, duration: 600, ease: 'Quad.In' });
+        this.tween({ targets: halves[0], x: LEFT - 650, y: -900, duration: 560, ease: 'Quad.In' });
         this.tween({ targets: halves[1], x: 650, y: 1000, duration: 560, ease: 'Quad.In' });
         this.context.hit(true);
       });
@@ -341,7 +341,7 @@ class SuperShow {
 
   private tantrum(): void {
     const red = this.paint();
-    red.fillStyle(COLORS.hp, 0.28).fillRect(-60, -60, WIDTH + 120, HEIGHT + 120);
+    red.fillStyle(COLORS.hp, 0.28).fillRect(LEFT - 60, -60, FULL_WIDTH + 120, HEIGHT + 120);
     this.tween({ targets: red, alpha: 0.6, duration: 600, yoyo: true, repeat: -1 });
     const cracks = this.paint();
     const crowd = [-560, -190, 190, 560].map((x) => this.sausage(MIDDLE_X + x, 1330, 0.8));
@@ -351,7 +351,7 @@ class SuperShow {
       delay: 60, loop: true,
       callback: () => {
         for (const side of [-1, 1]) {
-          const puff = this.scene.add.circle(side < 0 ? -20 : WIDTH + 20, 520, 26, 0xffffff, 0.85);
+          const puff = this.scene.add.circle(side < 0 ? LEFT - 20 : RIGHT + 20, 520, 26, 0xffffff, 0.85);
           this.stage.add(puff);
           this.tween({ targets: puff, x: puff.x - side * Between(220, 420), y: 520 - Between(60, 330), scale: 3.4, alpha: 0, duration: 620, onComplete: () => puff.destroy() });
         }
@@ -404,12 +404,12 @@ class SuperShow {
     const draw = (): void => {
       level.clock += 0.09;
       const crest = (lift: number, phase: number): Phaser.Math.Vector2[] => [
-        ...Array.from({ length: 41 }, (_, i) => new Phaser.Math.Vector2(-60 + i * 51, level.y - lift + Math.sin(i * 0.42 + level.clock * phase) * 46)),
-        new Phaser.Math.Vector2(WIDTH + 60, HEIGHT + 80), new Phaser.Math.Vector2(-60, HEIGHT + 80),
+        ...Array.from({ length: 41 }, (_, i) => new Phaser.Math.Vector2(LEFT - 60 + (i * (FULL_WIDTH + 120)) / 40, level.y - lift + Math.sin(i * 0.42 + level.clock * phase) * 46)),
+        new Phaser.Math.Vector2(RIGHT + 60, HEIGHT + 80), new Phaser.Math.Vector2(LEFT - 60, HEIGHT + 80),
       ];
       water.clear().fillStyle(0xffffff).fillPoints(crest(66, 2), true).fillStyle(0x9adcf7).fillPoints(crest(34, 2), true).fillStyle(0x4fb3e8, 0.96).fillPoints(crest(0, 2.6), true);
       water.fillStyle(0x3a97d0, 0.5);
-      for (let i = 0; i < 7; i++) water.fillEllipse(((i * 330 + level.clock * 90) % 2300) - 180, level.y + 330 + (i % 3) * 230, 420, 46);
+      for (let i = 0; i < 7; i++) water.fillEllipse(((i * 330 + level.clock * 90) % (FULL_WIDTH + 380)) + LEFT - 180, level.y + 330 + (i % 3) * 230, 420, 46);
     };
     const timer = this.scene.time.addEvent({ delay: 16, loop: true, callback: draw });
     draw();
@@ -422,7 +422,7 @@ class SuperShow {
       // Some have a swimming ring with them, just in case
       for (let i = 0; i < 5; i++) {
         const y = 300 + ((i * 230) % 640);
-        const swimmer = this.scene.add.container(-250 - i * 270, y, [this.scene.add.image(0, 0, 'sausage-scared')]).setScale(0.62 + (i % 3) * 0.12);
+        const swimmer = this.scene.add.container(LEFT - 250 - i * 270, y, [this.scene.add.image(0, 0, 'sausage-scared')]).setScale(0.62 + (i % 3) * 0.12);
         if (i % 2 === 0) {
           const ring = this.scene.add.graphics();
           for (const [width, color] of [[58, COLORS.ink], [44, 0xffffff]]) marker(ring, curve([-92, 40], [0, 96], [92, 40]), width, color);
@@ -430,18 +430,18 @@ class SuperShow {
           swimmer.add(ring);
         }
         this.stage.add(swimmer);
-        this.tween({ targets: swimmer, x: WIDTH + 400, angle: i % 2 ? 720 : -380, duration: 1500 + i * 60, ease: 'Sine.InOut' });
+        this.tween({ targets: swimmer, x: RIGHT + 400, angle: i % 2 ? 720 : -380, duration: 1500 + i * 60, ease: 'Sine.InOut' });
         this.tween({ targets: swimmer, y: y - 90, duration: 330, yoyo: true, repeat: 2, ease: 'Sine.InOut' });
       }
       for (const [y, color, delay] of [[250, 0xf08a3c, 100], [820, COLORS.mustard, 300], [560, 0xf59ac0, 520]]) {
-        const fish = this.paint().setPosition(WIDTH + 200, y);
+        const fish = this.paint().setPosition(RIGHT + 200, y);
         fish.fillStyle(COLORS.ink).fillEllipse(0, 0, 176, 108).fillTriangle(60, 0, 142, -62, 142, 62).fillStyle(color).fillEllipse(0, 0, 156, 88).fillTriangle(72, 0, 130, -42, 130, 42);
         fish.fillStyle(0xffffff).fillCircle(-42, -12, 17).fillStyle(COLORS.ink).fillCircle(-47, -12, 9);
         marker(fish, curve([-72, 14], [-56, 28], [-40, 18]), 6, COLORS.ink);
-        this.tween({ targets: fish, x: -300, delay, duration: 1250 });
+        this.tween({ targets: fish, x: LEFT - 300, delay, duration: 1250 });
       }
       for (let i = 0; i < 40; i++) {
-        const bubble = this.scene.add.circle(Between(0, WIDTH), HEIGHT + 60, Between(10, 42), 0xffffff, 0.28).setStrokeStyle(5, 0xffffff, 0.9);
+        const bubble = this.scene.add.circle(Between(LEFT, RIGHT), HEIGHT + 60, Between(10, 42), 0xffffff, 0.28).setStrokeStyle(5, 0xffffff, 0.9);
         this.stage.add(bubble);
         this.tween({ targets: bubble, y: -90, x: bubble.x + Between(-90, 90), delay: Between(0, 800), duration: Between(600, 1100) });
       }
@@ -454,7 +454,7 @@ class SuperShow {
       this.after(570, () => {
         timer.remove();
         for (let i = 0; i < 16; i++) {
-          const drop = this.scene.add.ellipse(Between(60, WIDTH - 60), Between(60, 700), 26, 40, 0x9adcf7, 0.85).setStrokeStyle(4, 0x4fb3e8).setDepth(9.7);
+          const drop = this.scene.add.ellipse(Between(LEFT + 60, RIGHT - 60), Between(60, 700), 26, 40, 0x9adcf7, 0.85).setStrokeStyle(4, 0x4fb3e8).setDepth(9.7);
           this.tween({ targets: drop, y: drop.y + 420, alpha: 0, scaleY: 1.8, duration: Between(700, 1300), ease: 'Quad.In', onComplete: () => drop.destroy() });
         }
         this.end();
@@ -467,8 +467,8 @@ class SuperShow {
   private fromSpace(): void {
     const { stage } = this;
     const space = this.paint();
-    space.fillStyle(0x14143a).fillRect(-60, -60, WIDTH + 120, HEIGHT + 120);
-    for (let i = 0; i < 130; i++) space.fillStyle(i % 5 ? 0xffffff : COLORS.mustard).fillCircle(Between(0, WIDTH), Between(0, HEIGHT), Between(2, 6));
+    space.fillStyle(0x14143a).fillRect(LEFT - 60, -60, FULL_WIDTH + 120, HEIGHT + 120);
+    for (let i = 0; i < 130; i++) space.fillStyle(i % 5 ? 0xffffff : COLORS.mustard).fillCircle(Between(LEFT, RIGHT), Between(0, HEIGHT), Between(2, 6));
     space.fillStyle(0xe9e3d6).fillCircle(330, 440, 120).fillStyle(0xc9c1b2).fillCircle(290, 400, 24).fillCircle(370, 470, 34).fillCircle(300, 500, 15);
     const earth = this.paint().setPosition(MIDDLE_X, 640).setScale(7);
     earth.fillStyle(0xbfe6f5, 0.5).fillCircle(0, 0, 232).fillStyle(0x4fb3e8).fillCircle(0, 0, 210);
@@ -495,7 +495,7 @@ class SuperShow {
       this.speedLines(0xffb347, 780);
       this.shake(780, 0.008);
       this.tween({ targets: earth, scale: 15, angle: 70, y: MIDDLE_Y, duration: 780, ease: 'Expo.In' });
-      this.tween({ targets: pilot, x: WIDTH + 500, y: -300, duration: 420, ease: 'Quad.In' });
+      this.tween({ targets: pilot, x: RIGHT + 500, y: -300, duration: 420, ease: 'Quad.In' });
       // Glowing hot at the edges
       const glow = this.paint().setAlpha(0);
       for (let i = 0; i < 20; i++) {
@@ -534,7 +534,7 @@ class SuperShow {
 
   private roar(): void {
     const red = this.paint();
-    red.fillStyle(0x7a1f14, 0.45).fillRect(-60, -60, WIDTH + 120, HEIGHT + 120);
+    red.fillStyle(0x7a1f14, 0.45).fillRect(LEFT - 60, -60, FULL_WIDTH + 120, HEIGHT + 120);
     red.setAlpha(0);
     this.tween({ targets: red, alpha: 1, duration: 250, yoyo: true, hold: 1500 });
     const crowd = [-620, -310, 0, 310, 620].map((x, i) => this.sausage(MIDDLE_X + x, 690 + (i % 2) * 60, 0.95));
@@ -560,7 +560,7 @@ class SuperShow {
     this.after(650, () => sounds.roar(DINOS[this.context.id].damage, true));
     this.context.pov?.slam(420);
     for (let i = 0; i < 36; i++) {
-      const leaf = this.scene.add.ellipse(Between(-100, WIDTH + 100), Between(700, 1150), 44, 20, i % 3 ? COLORS.grass : COLORS.mustard).setScale(2);
+      const leaf = this.scene.add.ellipse(Between(LEFT - 100, RIGHT + 100), Between(700, 1150), 44, 20, i % 3 ? COLORS.grass : COLORS.mustard).setScale(2);
       this.stage.add(leaf);
       this.tween({ targets: leaf, x: MIDDLE_X + Between(-160, 160), y: 440, scale: 0.15, angle: 900, delay: 500 + Between(0, 900), duration: 650, ease: 'Quad.Out', onComplete: () => leaf.setVisible(false) });
     }

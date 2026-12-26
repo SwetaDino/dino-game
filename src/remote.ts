@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { setUsingRemote, usingRemote, type Controller } from './inputMode';
 import { unlockSound } from './sound';
-import { COLORS } from './theme';
+import { COLORS, WIDTH } from './theme';
 
 // Playing with a TV remote, a gamepad or the keyboard.
 // Arrows move a yellow frame from button to button, OK presses what is inside.
@@ -152,7 +152,7 @@ function currentFocus(scene: RemoteScene): Target | undefined {
 
 function moveFocus(scene: RemoteScene, key: Key): void {
   const now = currentFocus(scene);
-  const from = now ?? { x: scene.scale.width / 2, y: scene.scale.height / 2 };
+  const from = now ?? { x: WIDTH / 2, y: scene.scale.height / 2 };
   const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[key as 'up'];
   let best = Infinity;
   for (const target of targets(scene)) {
@@ -188,7 +188,7 @@ function press(scene: RemoteScene, selects: boolean): void {
 
 // The same as a finger on the target, or next to everything
 function tap(scene: Phaser.Scene, target: Target | undefined): void {
-  const { x, y } = target ?? { x: scene.scale.width / 2, y: scene.scale.height * 0.6 };
+  const { x, y } = target ?? { x: WIDTH / 2, y: scene.scale.height * 0.6 };
   const pointer = { x, y, worldX: x, worldY: y, isDown: false };
   if (!target) {
     scene.input.emit('pointerdown', pointer, []);
@@ -205,7 +205,7 @@ function drawFrame(): void {
     lastScene = scene;
     sceneSince = performance.now();
   }
-  if (!frame?.scene || frame.scene !== scene || !frame.active) frame = scene.add.graphics().setDepth(60).setScrollFactor(0);
+  if (!frame?.scene || frame.scene !== scene || !frame.active) frame = scene.add.graphics().setDepth(60);
   frame.clear();
   const target = usingRemote() ? currentFocus(scene) : undefined;
   if (!target) return;

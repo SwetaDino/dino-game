@@ -1,17 +1,18 @@
 import * as Phaser from 'phaser';
+import { WideScene } from '../WideScene';
 import { drawEgg } from '../draw';
 import { playMusic } from '../music';
 import { Dino } from '../objects/Dino';
 import { sounds } from '../sound';
 import { t } from '../texts';
-import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { COLORS, FONT, FULL_WIDTH, HEIGHT, LEFT } from '../theme';
 import { addMuteButton } from '../ui/muteButton';
 import { LAST_LEVEL, LEVELS } from './level';
 import { castleOpen, eggsHome, quest } from './progress';
 import { prepareBoss, prepareQuestArt } from './questArt';
 
 // The king explains himself, then everybody dances
-export class EndScene extends Phaser.Scene {
+export class EndScene extends WideScene {
   private line = 0;
   private text!: Phaser.GameObjects.Text;
   private nextButton!: Phaser.GameObjects.Container;
@@ -31,9 +32,9 @@ export class EndScene extends Phaser.Scene {
     const guests = LEVELS.filter(({ theme }) => theme !== 'castle' && quest.done.includes(theme));
     for (const { boss } of [...guests, LEVELS[LAST_LEVEL]]) prepareBoss(this, boss);
     const g = this.add.graphics();
-    g.fillGradientStyle(0xbfe3f5, 0xbfe3f5, 0xeaf7fb, 0xeaf7fb).fillRect(0, 0, WIDTH, 620);
-    g.fillGradientStyle(0xb9dca4, 0xb9dca4, 0xd9efc9, 0xd9efc9).fillRect(0, 620, WIDTH, HEIGHT - 620);
-    for (let i = 0; i < 9; i++) this.add.image(60 + i * 225, 560 + (i % 2) * 50, 'tree-big').setScale(0.42);
+    g.fillGradientStyle(0xbfe3f5, 0xbfe3f5, 0xeaf7fb, 0xeaf7fb).fillRect(LEFT, 0, FULL_WIDTH, 620);
+    g.fillGradientStyle(0xb9dca4, 0xb9dca4, 0xd9efc9, 0xd9efc9).fillRect(LEFT, 620, FULL_WIDTH, HEIGHT - 620);
+    for (let i = -2; i < 11; i++) this.add.image(60 + i * 225, 560 + Math.abs(i % 2) * 50, 'tree-big').setScale(0.42);
     addMuteButton(this);
 
     // The guests at the back, king and dino in front
@@ -97,7 +98,7 @@ export class EndScene extends Phaser.Scene {
       delay: 90, loop: true,
       callback: () => {
         const color = [COLORS.hp, COLORS.mustard, COLORS.battleTab, COLORS.grass, COLORS.sausage][Math.floor(Math.random() * 5)];
-        const paper = this.add.rectangle(Math.random() * WIDTH, -30, 26, 16, color).setDepth(8);
+        const paper = this.add.rectangle(LEFT + Math.random() * FULL_WIDTH, -30, 26, 16, color).setDepth(8);
         this.tweens.add({ targets: paper, y: HEIGHT + 40, angle: 900, duration: 2600, onComplete: () => paper.destroy() });
       },
     });

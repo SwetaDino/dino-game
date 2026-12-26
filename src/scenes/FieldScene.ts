@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { WideScene } from '../WideScene';
 import { drawSausageBody, drawSausageFace } from '../draw';
 import { playMusic } from '../music';
 import { save, state, type DinoId } from '../state';
@@ -11,7 +12,7 @@ import { t } from '../texts';
 export const groundAt = (x: number): number => 850 - x * 0.04;
 
 // Everything both play fields have in common
-export abstract class FieldScene extends Phaser.Scene {
+export abstract class FieldScene extends WideScene {
   protected hud!: Hud;
   // With a remote: true while you choose among the buttons at the top and bottom
   menuOpen = false;
@@ -23,7 +24,6 @@ export abstract class FieldScene extends Phaser.Scene {
   protected addInterface(active: Exclude<Field, 'dance'>): void {
     this.menuOpen = false;
     playMusic(active === 'island' ? 'jungle' : active);
-    const before = new Set(this.children.list);
     this.message = this.add
       .text(1175, 110, '', {
         fontFamily: FONT, fontSize: '52px', color: '#2b2b2b', align: 'center', wordWrap: { width: 920 }, stroke: '#ffffff', strokeThickness: 10,
@@ -33,10 +33,6 @@ export abstract class FieldScene extends Phaser.Scene {
     this.hud = new Hud(this, active, (field) => {
       if (field !== active) openField(this, field);
     });
-    // The interface stays on the screen while the island moves
-    for (const child of this.children.list) {
-      if (!before.has(child)) (child as Phaser.GameObjects.Container).setScrollFactor(0);
-    }
   }
 
   remoteMenu(open: boolean): void {

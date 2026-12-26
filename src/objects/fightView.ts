@@ -1,21 +1,21 @@
 import * as Phaser from 'phaser';
 import { drawCastle, marker } from '../draw';
 import { closeness, feetAt, HORIZON } from '../perspective';
-import { COLORS, HEIGHT, WIDTH } from '../theme';
+import { COLORS, FULL_WIDTH, HEIGHT, LEFT, RIGHT } from '../theme';
 import { bakeTree } from './islandArt';
 
 // The meadow you look across during a fight
 export function drawFightView(scene: Phaser.Scene, middle: number, withCastle: boolean): void {
   const g = scene.add.graphics().setDepth(-3);
-  g.fillStyle(0xcfeaf6).fillRect(0, 0, WIDTH, HORIZON + 20);
+  g.fillStyle(0xcfeaf6).fillRect(LEFT, 0, FULL_WIDTH, HORIZON + 20);
   g.fillStyle(COLORS.leafDark, 0.55);
-  for (let x = 0; x <= WIDTH; x += 210) g.fillEllipse(x, HORIZON, 330, 120 + ((x / 210) % 3) * 50);
+  for (let x = -420; x <= RIGHT + 210; x += 210) g.fillEllipse(x, HORIZON, 330, 120 + ((x / 210 + 3) % 3) * 50);
   addClouds(scene);
   if (withCastle) drawCastle(scene.add.graphics({ x: middle - 1090 * 0.44, y: HORIZON + 12 - 850 * 0.44 }).setScale(0.44).setDepth(-2), true);
 
   const ground = scene.add.graphics().setDepth(-1);
-  ground.fillStyle(COLORS.grassFill).fillRect(0, HORIZON, WIDTH, HEIGHT - HORIZON);
-  marker(ground, [[0, HORIZON], [WIDTH, HORIZON]], 7, COLORS.grass);
+  ground.fillStyle(COLORS.grassFill).fillRect(LEFT, HORIZON, FULL_WIDTH, HEIGHT - HORIZON);
+  marker(ground, [[LEFT, HORIZON], [RIGHT, HORIZON]], 7, COLORS.grass);
   // The path gets narrow in the distance
   ground.fillStyle(0xe0c583).fillPoints([[-45, HORIZON + 3], [45, HORIZON + 3], [720, HEIGHT], [-720, HEIGHT]].map(([x, y]) => new Phaser.Math.Vector2(middle + x, y)), true);
   ground.fillStyle(0xf6e6b8).fillPoints([[-38, HORIZON + 3], [38, HORIZON + 3], [690, HEIGHT], [-690, HEIGHT]].map(([x, y]) => new Phaser.Math.Vector2(middle + x, y)), true);

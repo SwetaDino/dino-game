@@ -15,7 +15,7 @@ import { loadFont } from './loadFont';
 import { loadQuest } from './quest/progress';
 import { unlockSound } from './sound';
 import { load } from './state';
-import { COLORS, HEIGHT, WIDTH } from './theme';
+import { COLORS, FULL_WIDTH, HEIGHT } from './theme';
 import { translatePage } from './texts';
 
 loadQuest();
@@ -34,7 +34,7 @@ function startGame() {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
-    width: WIDTH,
+    width: FULL_WIDTH,
     height: HEIGHT,
     backgroundColor: COLORS.paper,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },

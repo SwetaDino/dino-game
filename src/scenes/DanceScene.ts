@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { WideScene } from '../WideScene';
 import { playMusic } from '../music';
 import { DinoFigure } from '../objects/dinoRigs';
 import { LEVELS, type Theme } from '../quest/level';
@@ -8,7 +9,7 @@ import { prepareDancer } from '../quest/questArt';
 import { sounds } from '../sound';
 import { state } from '../state';
 import { t } from '../texts';
-import { FONT } from '../theme';
+import { FONT, FULL_WIDTH, LEFT, RIGHT } from '../theme';
 import { addHomeButton, backToAdventure } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
 import { addFieldTabs, miniSausage, openField } from '../ui/panels';
@@ -19,7 +20,7 @@ const colors = { left: 0xff95bc, up: 0x8fe6ca, down: 0xffcf55, right: 0x93ccff }
 const angles = { left: -90, up: 0, down: 180, right: 90 };
 const reward = 5;
 
-export class DanceScene extends Phaser.Scene {
+export class DanceScene extends WideScene {
   private phase: 'watch' | 'repeat' | 'pause' | 'won' = 'watch';
   private themes: Theme[] = [];
   private round = 0;
@@ -73,19 +74,19 @@ export class DanceScene extends Phaser.Scene {
 
   private stage(): void {
     const g = this.add.graphics();
-    g.fillStyle(0x302052).fillRect(0, 0, 1920, 1080);
+    g.fillStyle(0x302052).fillRect(LEFT, 0, FULL_WIDTH, 1080);
     for (const x of [364, 1556]) {
       g.fillStyle(0xcbbaff, 0.13).fillTriangle(x, 164, x - 350, 770, x + 350, 770);
       g.fillStyle(0xffdd84).fillRoundedRect(x - 58, 181, 116, 22, 10);
     }
     for (let i = 0; i < 38; i++) {
-      const x = (i * 317 + 77) % 1920, y = 245 + (i * 137) % 460;
+      const x = LEFT + (i * 317 + 77) % FULL_WIDTH, y = 245 + (i * 137) % 460;
       if (Math.abs(x - 960) < 400) continue;
       g.fillStyle(0xfff5ba, 0.7).fillEllipse(x, y, 7, 32).fillEllipse(x, y, 26, 6);
     }
-    g.fillStyle(0x493274).fillRect(0, 760, 1920, 320);
-    for (let i = -6; i <= 6; i++) g.lineStyle(5, 0x8263b7).lineBetween(960 + i * 165, 760, 960 + i * 264, 1080);
-    for (const y of [760, 829, 924, 1050]) g.lineStyle(5, 0x8263b7).lineBetween(0, y, 1920, y);
+    g.fillStyle(0x493274).fillRect(LEFT, 760, FULL_WIDTH, 320);
+    for (let i = -8; i <= 8; i++) g.lineStyle(5, 0x8263b7).lineBetween(960 + i * 165, 760, 960 + i * 264, 1080);
+    for (const y of [760, 829, 924, 1050]) g.lineStyle(5, 0x8263b7).lineBetween(LEFT, y, RIGHT, y);
     for (const x of [364, 1556]) {
       g.fillStyle(0x20163c).fillEllipse(x, 770, 606, 108);
       g.fillStyle(x < 960 ? 0xff95bc : 0x8fe6ca).fillEllipse(x, 754, 594, 92);

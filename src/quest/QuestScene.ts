@@ -1,5 +1,6 @@
 import { DINOS } from '../config';
 import * as Phaser from 'phaser';
+import { WideScene } from '../WideScene';
 import { playMusic } from '../music';
 import { Dino } from '../objects/Dino';
 import { DinoFigure } from '../objects/dinoRigs';
@@ -10,7 +11,7 @@ import { rumble } from '../rumble';
 import { sounds } from '../sound';
 import { nextDino, state, type DinoId } from '../state';
 import { t } from '../texts';
-import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { COLORS, FONT, HEIGHT, LEFT, RIGHT, WIDTH } from '../theme';
 import { Foe, type FoeKind } from './Foe';
 import {
   AXE_ATTACK, AXE_DAMAGE, DINO_ATTACKS, ENERGY, LEVELS, ROCK_BREAKER_DAMAGE, SAUSAGE_HP, strengthOf, SUPER, THINGS, TREASURE_SAUSAGES, type Attack, type Level, type Theme,
@@ -49,7 +50,7 @@ interface DigSpot extends Spot { picture: Phaser.GameObjects.Image; hides: 'thin
 interface WildDino extends Spot { id: DinoId; wants: number; price: Phaser.GameObjects.Text; chewing: number; stand: Phaser.GameObjects.Container; figure: DinoFigure; size: number }
 
 // One level: walk through the jungle, beat the sausages, find dinos, bone and egg
-export class QuestScene extends Phaser.Scene {
+export class QuestScene extends WideScene {
   menuOpen = false;
   private index = 0;
   private level!: Level;
@@ -444,7 +445,7 @@ export class QuestScene extends Phaser.Scene {
     this.hud.say(t().quest.dancer);
     for (let i = 0; i < 40; i++) {
       const color = [COLORS.hp, COLORS.mustard, COLORS.battleTab, COLORS.grass, COLORS.sausage][i % 5];
-      const paper = this.add.rectangle(Phaser.Math.Between(100, WIDTH - 100), -40, 26, 16, color).setDepth(19);
+      const paper = this.add.rectangle(Phaser.Math.Between(LEFT + 100, RIGHT - 100), -40, 26, 16, color).setDepth(19);
       this.tweens.add({ targets: paper, y: HEIGHT + 60, x: paper.x + Phaser.Math.Between(-150, 150), angle: 900, duration: Phaser.Math.Between(1600, 3200), delay: i * 30, onComplete: () => paper.destroy() });
     }
   }

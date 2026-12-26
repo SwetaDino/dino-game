@@ -41,6 +41,12 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Without this a black bar stays beside the camera of a phone
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams window = getWindow().getAttributes();
+            window.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(window);
+        }
         web = new WebView(this);
         web.setBackgroundColor(0xFFD4E8F5);
         web.getSettings().setJavaScriptEnabled(true);

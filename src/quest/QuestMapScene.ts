@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { WideScene } from '../WideScene';
 import { curve, drawEgg, drawStraw, marker, type Point } from '../draw';
 import { playMusic } from '../music';
 import { HATS } from '../objects/hats';
@@ -20,7 +21,7 @@ const SIZE = 0.6;
 export interface Result { portal?: Theme; finished?: number; first?: boolean; score?: [number, number, number, number] }
 
 // Between the levels you see all the lands, your way so far and where the exit leads
-export class QuestMapScene extends Phaser.Scene {
+export class QuestMapScene extends WideScene {
   private buttons: Phaser.GameObjects.Container[] = [];
   private message!: Phaser.GameObjects.Text;
 

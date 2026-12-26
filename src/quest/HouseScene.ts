@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { WideScene } from '../WideScene';
 import type { HouseView } from './house/HouseView';
 import { usingRemote } from '../inputMode';
 import { marker } from '../draw';
@@ -6,7 +7,7 @@ import { playMusic } from '../music';
 import { DinoFigure } from '../objects/dinoRigs';
 import { sounds } from '../sound';
 import { t } from '../texts';
-import { COLORS, FONT } from '../theme';
+import { COLORS, FONT, FULL_WIDTH, LEFT, RIGHT } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
 import { miniSausage } from '../ui/panels';
@@ -16,7 +17,7 @@ const costs: Record<Furniture, number> = { bed: 10, ball: 15, trampoline: 25, po
 const center = (i: number) => 255 + i * 470;
 type Resident = { figure: DinoFigure; activity?: Furniture; walking: boolean };
 
-export class HouseScene extends Phaser.Scene {
+export class HouseScene extends WideScene {
   private residents: Resident[] = [];
   private buttons: Phaser.GameObjects.Container[] = [];
   private balance!: Phaser.GameObjects.Text;
@@ -37,7 +38,7 @@ export class HouseScene extends Phaser.Scene {
     this.turn = 0;
     this.ready = false;
     this.buttons = [];
-    this.add.rectangle(960, 540, 1920, 1080, 0xffedcb).setDepth(-10);
+    this.add.rectangle(960, 540, FULL_WIDTH, 1080, 0xffedcb).setDepth(-10);
     addMuteButton(this);
     addHomeButton(this, () => this.remoteBack());
     this.label(960, 48, t().quest.house, 66);
@@ -102,11 +103,11 @@ export class HouseScene extends Phaser.Scene {
 
   private room(): void {
     const g = this.add.graphics().setDepth(-1);
-    g.fillStyle(0xffedc9).fillRect(0, 0, 1920, 1080);
-    for (let x = 0; x < 1920; x += 95) g.fillStyle(0xf9dfb1).fillRect(x, 0, 10, 484);
-    g.fillStyle(0xe5ac76).fillRect(0, 480, 1920, 600);
-    g.fillStyle(COLORS.bunLine).fillRect(0, 464, 1920, 24);
-    for (let y = 560; y < 1080; y += 92) g.fillStyle(0xc98958).fillRect(0, y, 1920, 6);
+    g.fillStyle(0xffedc9).fillRect(LEFT, 0, FULL_WIDTH, 1080);
+    for (let x = -380; x < RIGHT; x += 95) g.fillStyle(0xf9dfb1).fillRect(x, 0, 10, 484);
+    g.fillStyle(0xe5ac76).fillRect(LEFT, 480, FULL_WIDTH, 600);
+    g.fillStyle(COLORS.bunLine).fillRect(LEFT, 464, FULL_WIDTH, 24);
+    for (let y = 560; y < 1080; y += 92) g.fillStyle(0xc98958).fillRect(LEFT, y, FULL_WIDTH, 6);
     for (let i = 0; i < 4; i++) {
       const x = center(i);
       g.fillStyle(COLORS.bunLine).fillRoundedRect(x - 158, 238, 316, 205, 38);

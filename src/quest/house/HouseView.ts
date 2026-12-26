@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { FULL_WIDTH } from '../../theme';
 import { sounds } from '../../sound';
 import { furniture, quest, type Furniture } from '../progress';
 import { buildRoom, buildStation, stations } from './room';
@@ -13,7 +14,7 @@ const height = 700;
 export class HouseView {
   private renderer: T.WebGLRenderer;
   private world = new T.Scene();
-  private camera = new T.PerspectiveCamera(26, 1920 / height, 0.1, 80);
+  private camera = new T.PerspectiveCamera(26, FULL_WIDTH / height, 0.1, 80);
   private residents: Resident[];
   private props = new Map<Furniture, T.Group>();
   private ball: T.Object3D;
@@ -44,8 +45,8 @@ export class HouseView {
       const rect = scene.game.canvas.getBoundingClientRect();
       Object.assign(canvas.style, { left: rect.left + 'px', top: rect.top + top * rect.height / 1080 + 'px',
         width: rect.width + 'px', height: height * rect.height / 1080 + 'px' });
-      const w = Math.min(1920, Math.round(rect.width * window.devicePixelRatio));
-      renderer.setSize(w, Math.round(w * height / 1920), false);
+      const w = Math.min(FULL_WIDTH, Math.round(rect.width * window.devicePixelRatio));
+      renderer.setSize(w, Math.round(w * height / FULL_WIDTH), false);
     };
     align();
 
@@ -80,7 +81,7 @@ export class HouseView {
       this.drag = undefined;
       if (!drag || Math.abs(drag.x - p.x) > 15) return;
       const ray = new T.Raycaster();
-      ray.setFromCamera(new T.Vector2(p.x / 960 - 1, 1 - 2 * (p.y - top) / height), this.camera);
+      ray.setFromCamera(new T.Vector2(2 * p.x / FULL_WIDTH - 1, 1 - 2 * (p.y - top) / height), this.camera);
       const hit = ray.intersectObjects(this.residents.map(d => d.root))[0];
       if (!hit) return;
       const dino = this.residents.find(d => d.root.getObjectById(hit.object.id));

@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { marker } from '../draw';
-import { HEIGHT, WIDTH } from '../theme';
+import { FULL_WIDTH, HEIGHT, LEFT, RIGHT, WIDTH } from '../theme';
 import type { Hit, Maze, Spot } from './Maze';
 import type { Theme } from './level';
 import { plantOf, smallPlantsOf } from './questArt';
@@ -10,7 +10,7 @@ import { LOOKS, prepareWalls, stripName, wallHeight } from './wallArt';
 // The world is drawn like in the first 3D games: one upright strip of wall for every few pixels,
 // and flat pictures in between. Close things lie on top of distant ones.
 const STRIP_WIDTH = 5;
-const COLUMNS = WIDTH / STRIP_WIDTH;
+const COLUMNS = FULL_WIDTH / STRIP_WIDTH;
 const HORIZON = 500;
 const EYE = 0.5;
 // Pixels that something one step high has at a distance of one step
@@ -26,12 +26,13 @@ export interface Place { x: number; y: number; size: number; distance: number }
 
 // The sea lies all around, with waves that glitter
 function addSea(g: Phaser.GameObjects.Graphics): void {
-  g.fillGradientStyle(0x2f9bc9, 0x2f9bc9, 0x7fd3e6, 0x7fd3e6).fillRect(0, HORIZON - 62, WIDTH, 62);
-  for (let i = 0; i < 46; i++) {
+  g.fillGradientStyle(0x2f9bc9, 0x2f9bc9, 0x7fd3e6, 0x7fd3e6).fillRect(LEFT, HORIZON - 62, FULL_WIDTH, 62);
+  for (let i = 0; i < 56; i++) {
     const row = i % 4;
-    marker(g, [[(i * 173) % WIDTH, HORIZON - 52 + row * 14], [((i * 173) % WIDTH) + 22 + row * 12, HORIZON - 52 + row * 14]], 3 + row, 0xffffff);
+    const x = LEFT + ((i * 173) % FULL_WIDTH);
+    marker(g, [[x, HORIZON - 52 + row * 14], [x + 22 + row * 12, HORIZON - 52 + row * 14]], 3 + row, 0xffffff);
   }
-  g.fillStyle(0xffffff).fillRect(0, HORIZON - 5, WIDTH, 7);
+  g.fillStyle(0xffffff).fillRect(LEFT, HORIZON - 5, FULL_WIDTH, 7);
 }
 
 export class QuestView {
@@ -51,13 +52,13 @@ export class QuestView {
     const walls = prepareWalls(scene, theme);
     const { sky, ground, sun, air } = LOOKS[theme];
     const back = scene.add.graphics();
-    back.fillGradientStyle(sky[0], sky[0], sky[1], sky[1]).fillRect(0, 0, WIDTH, HORIZON);
-    back.fillGradientStyle(ground[0], ground[0], ground[1], ground[1]).fillRect(0, HORIZON, WIDTH, HEIGHT - HORIZON);
+    back.fillGradientStyle(sky[0], sky[0], sky[1], sky[1]).fillRect(LEFT, 0, FULL_WIDTH, HORIZON);
+    back.fillGradientStyle(ground[0], ground[0], ground[1], ground[1]).fillRect(LEFT, HORIZON, FULL_WIDTH, HEIGHT - HORIZON);
     if (theme === 'beach') addSea(back);
     this.addSky(scene, sun);
     if (isCountry(theme)) this.sky.push({ thing: scene.add.image(0, HORIZON - 125, `horizon-${theme}`).setScale(0.9), angle: 2.4 }, { thing: scene.add.image(0, HORIZON - 125, `horizon-${theme}`).setScale(0.9), angle: -0.75 });
     for (let i = 0; air && i < 26; i++) {
-      const flake = scene.add.circle(Math.random() * WIDTH, Math.random() * HEIGHT, air.size * (0.6 + Math.random() * 0.8), air.colors[i % air.colors.length], 0.85);
+      const flake = scene.add.circle(LEFT + Math.random() * FULL_WIDTH, Math.random() * HEIGHT, air.size * (0.6 + Math.random() * 0.8), air.colors[i % air.colors.length], 0.85);
       this.flakes.push({ flake: flake.setDepth(8.8), speed: air.fall * (0.6 + Math.random() * 0.8) });
     }
     this.trail = scene.add.graphics().setDepth(0.2);
@@ -69,7 +70,7 @@ export class QuestView {
       }
     }
     this.strips = [0, 1].map(() =>
-      Array.from({ length: COLUMNS }, (_, i) => scene.add.image(i * STRIP_WIDTH, 0, walls, 0).setOrigin(0, 1).setVisible(false)),
+      Array.from({ length: COLUMNS }, (_, i) => scene.add.image(LEFT + i * STRIP_WIDTH, 0, walls, 0).setOrigin(0, 1).setVisible(false)),
     );
   }
 
@@ -105,7 +106,7 @@ export class QuestView {
     this.heading = heading;
     for (const { flake, speed } of this.flakes) {
       const moved = flake.y + (speed * delta) / 1000;
-      flake.setPosition(Phaser.Math.Wrap(flake.x + drift + Math.sin(moved / 60), 0, WIDTH), Phaser.Math.Wrap(moved, -20, HEIGHT + 20));
+      flake.setPosition(Phaser.Math.Wrap(flake.x + drift + Math.sin(moved / 60), LEFT, RIGHT), Phaser.Math.Wrap(moved, -20, HEIGHT + 20));
     }
     this.from = from;
     this.cos = Math.cos(heading);
@@ -122,7 +123,7 @@ export class QuestView {
       if (place && image.visible) image.setPosition(place.x, place.y).setScale((scale * place.size) / ZOOM).setDepth(layer(place.distance));
     }
     for (let i = 0; i < COLUMNS; i++) {
-      const side = ((i + 0.5) * STRIP_WIDTH - WIDTH / 2) / ZOOM;
+      const side = (LEFT + (i + 0.5) * STRIP_WIDTH - WIDTH / 2) / ZOOM;
       const found = this.maze.look(from, this.cos - this.sin * side, this.sin + this.cos * side, this.hits, this.theme === 'castle');
       for (let n = 0; n < 2; n++) {
         const strip = this.strips[n][i];
@@ -149,7 +150,7 @@ export class QuestView {
     if (distance < NEAREST || distance > FARTHEST) return undefined;
     const size = ZOOM / distance;
     const screenX = WIDTH / 2 + (dy * this.cos - dx * this.sin) * size;
-    if (screenX < -size || screenX > WIDTH + size) return undefined;
+    if (screenX < LEFT - size || screenX > RIGHT + size) return undefined;
     return { x: screenX, y: HORIZON + EYE * size, size, distance };
   }
 

@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { curve, marker, type Point } from '../draw';
-import { COLORS, WIDTH } from '../theme';
+import { COLORS, RIGHT } from '../theme';
 import type { Dino } from './Dino';
 import type { Sausage } from './Sausage';
 
@@ -32,7 +32,7 @@ function flight({ scene, dino, targets, hit, done }: AbilityContext): void {
     tweens: [
       { x: dino.home.x + 60, y: dino.home.y - 260, duration: 350, ease: 'Sine.Out' },
       {
-        x: WIDTH + 350,
+        x: RIGHT + 350,
         y: dino.home.y - 150,
         duration: 1000,
         onUpdate: () => {
@@ -125,7 +125,7 @@ function wave({ scene, dino, targets, hit, done }: AbilityContext): void {
   marker(water, curve([-120, -20], [10, -60], [60, -200]), 10, 0xffffff);
   scene.tweens.add({
     targets: water,
-    x: WIDTH + 300,
+    x: RIGHT + 300,
     duration: 1300,
     delay: 200,
     onUpdate: () => {

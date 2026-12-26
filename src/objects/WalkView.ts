@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { MAP } from '../islandMap';
 import { HORIZON } from '../perspective';
-import { HEIGHT, WIDTH } from '../theme';
+import { FULL_WIDTH, HEIGHT, LEFT, WIDTH } from '../theme';
 
 // How wide you can see, bigger is narrower
 const FOCUS = 1000;
@@ -35,7 +35,7 @@ vec3 groundAt(float row, float column) {
 
 void main() {
   float row = (1.0 - outTexCoord.y) * ${(HEIGHT - HORIZON).toFixed(1)};
-  float column = (outTexCoord.x - 0.5) * ${WIDTH.toFixed(1)};
+  float column = (outTexCoord.x - 0.5) * ${FULL_WIDTH.toFixed(1)};
   // Four looks per pixel keep the distance calm
   vec3 color = groundAt(row - 0.4, column - 0.3) + groundAt(row - 0.1, column + 0.3) + groundAt(row + 0.2, column - 0.1) + groundAt(row + 0.5, column + 0.1);
   gl_FragColor = vec4(mix(SEA, color * 0.25, smoothstep(0.0, 45.0, row)), 1.0);
@@ -54,7 +54,7 @@ export class WalkView {
   private readonly clouds: { image: Phaser.GameObjects.Graphics; angle: number }[] = [];
 
   constructor(scene: Phaser.Scene) {
-    scene.add.graphics().setDepth(-10).fillStyle(0xd8eefb).fillRect(0, 0, WIDTH, HORIZON + 4);
+    scene.add.graphics().setDepth(-10).fillStyle(0xd8eefb).fillRect(LEFT, 0, FULL_WIDTH, HORIZON + 4);
     for (let i = 0; i < 9; i++) {
       const image = scene.add.graphics().setDepth(-9).setScale(0.7 + (i % 3) * 0.25);
       image.y = 215 + ((i * 67) % 130);
@@ -75,7 +75,7 @@ export class WalkView {
         },
         WIDTH / 2,
         (HORIZON + HEIGHT) / 2,
-        WIDTH,
+        FULL_WIDTH,
         HEIGHT - HORIZON,
         ['ground'],
       )
@@ -100,7 +100,7 @@ export class WalkView {
     const dy = y - this.eyeY;
     const depth = dx * this.aheadX + dy * this.aheadY;
     const side = dy * this.aheadX - dx * this.aheadY;
-    const seen = depth > NEAR && depth < farthest && Math.abs(side) < depth + 700;
+    const seen = depth > NEAR && depth < farthest && Math.abs(side) < (depth * FULL_WIDTH) / WIDTH + 700;
     thing.setVisible(seen);
     if (!seen) return;
     const scale = FOCUS / depth;

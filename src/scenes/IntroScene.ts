@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { WideScene } from '../WideScene';
 import { drawPan, drawCrown, drawEgg, drawHeart, drawSausageBody, drawSausageFace, drawStraw, marker } from '../draw';
 import { playMusic } from '../music';
 import { usingWii } from '../inputMode';
@@ -8,7 +9,7 @@ import { eggsHome, quest } from '../quest/progress';
 import { ALL_OPEN, secretStep, swipeDirection, switchAllOpen } from '../secret';
 import { isSoundUnlocked, sounds } from '../sound';
 import { resetProgress, save, state } from '../state';
-import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { COLORS, FONT, FULL_WIDTH, HEIGHT, LEFT, RIGHT, WIDTH } from '../theme';
 import { addMuteButton } from '../ui/muteButton';
 import { drawWiiRemote } from '../objects/wiiRemotePicture';
 import { getLanguage, setLanguage, t } from '../texts';
@@ -18,7 +19,7 @@ const GROUND_Y = 760;
 type Page = () => void;
 
 // Title picture, the story and how to play
-export class IntroScene extends Phaser.Scene {
+export class IntroScene extends WideScene {
   // No pages: the title is shown
   private pages: Page[] = [];
   private page = 0;
@@ -201,9 +202,9 @@ export class IntroScene extends Phaser.Scene {
   // Asks first, because the progress cannot be brought back
   private askReset(): void {
     const shade = this.add.graphics().setDepth(40);
-    shade.fillStyle(COLORS.ink, 0.55).fillRect(0, 0, WIDTH, HEIGHT);
+    shade.fillStyle(COLORS.ink, 0.55).fillRect(LEFT, 0, FULL_WIDTH, HEIGHT);
     // Nothing behind the question can be touched
-    const wall = this.add.zone(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT).setDepth(40).setInteractive();
+    const wall = this.add.zone(WIDTH / 2, HEIGHT / 2, FULL_WIDTH, HEIGHT).setDepth(40).setInteractive();
     const box = this.add.graphics().setDepth(41);
     box.fillStyle(0xffffff).fillRoundedRect(360, 270, 1200, 540, 44).lineStyle(8, COLORS.ink).strokeRoundedRect(360, 270, 1200, 540, 44);
     const text = this.add
@@ -243,7 +244,7 @@ export class IntroScene extends Phaser.Scene {
 
   // The dino chases the sausages through the picture, again and again
   private chase(): void {
-    const dino = new Dino(this, -500, GROUND_Y + 25, 'velociraptor').faceRight();
+    const dino = new Dino(this, LEFT - 500, GROUND_Y + 25, 'velociraptor').faceRight();
     dino.disableInteractive();
     dino.pose.walk = 1;
     const runners = [0, 1, 2].map((i) => {
@@ -253,7 +254,7 @@ export class IntroScene extends Phaser.Scene {
       return runner;
     });
     this.tweens.add({
-      targets: dino, x: WIDTH + 300, duration: 6500, repeat: -1, repeatDelay: 500,
+      targets: dino, x: RIGHT + 300, duration: 6500, repeat: -1, repeatDelay: 500,
       onUpdate: () => runners.forEach((runner, i) => runner.setX(dino.x + 330 + i * 190)),
     });
     this.tweens.add({ targets: dino.pose, jaw: 0.9, duration: 260, yoyo: true, repeat: -1, repeatDelay: 350 });
@@ -279,7 +280,7 @@ export class IntroScene extends Phaser.Scene {
   private kingSteals(): void {
     this.background(true);
     const eggs = this.nest(1150, 4);
-    const king = this.king(-220);
+    const king = this.king(LEFT - 220);
     // He sneaks closer step by step, stops and looks around
     this.tweens.chain({
       targets: king,
@@ -309,7 +310,7 @@ export class IntroScene extends Phaser.Scene {
     const loot = [-62, 0, 62].map((x, i) => this.egg(x, i === 1 ? 62 : 40, 0.8));
     // He hugs the stolen eggs
     king.add(loot);
-    this.tweens.add({ targets: king, x: WIDTH + 350, duration: 3300, ease: 'Sine.In' });
+    this.tweens.add({ targets: king, x: RIGHT + 350, duration: 3300, ease: 'Sine.In' });
     this.tweens.add({ targets: king, angle: { from: -7, to: 7 }, duration: 130, yoyo: true, repeat: -1 });
     this.tweens.add({ targets: king, y: king.y - 40, duration: 150, yoyo: true, repeat: -1, ease: 'Sine.Out' });
     this.time.delayedCall(500, () => sounds.laugh(true));
@@ -331,11 +332,11 @@ export class IntroScene extends Phaser.Scene {
 
   private newDay(): void {
     this.background(false);
-    const egg = this.egg(-100, GROUND_Y - 65, 1.2);
+    const egg = this.egg(LEFT - 100, GROUND_Y - 65, 1.2);
     this.tweens.add({ targets: egg, x: 720, duration: 1900, ease: 'Sine.Out' });
     this.tweens.add({ targets: egg, y: egg.y - 100, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.Out' });
     this.tweens.add({ targets: egg, angle: { from: -10, to: 10 }, duration: 260, yoyo: true, repeat: -1 });
-    const friend = new Dino(this, WIDTH + 250, GROUND_Y + 15, 'microraptor');
+    const friend = new Dino(this, RIGHT + 250, GROUND_Y + 15, 'microraptor');
     friend.disableInteractive();
     friend.pose.walk = 1;
     this.tweens.add({
@@ -352,10 +353,10 @@ export class IntroScene extends Phaser.Scene {
   }
 
   private background(night: boolean): void {
-    this.add.graphics().fillStyle(night ? 0x27305c : 0xcfeaf6).fillRect(0, 0, WIDTH, HEIGHT);
+    this.add.graphics().fillStyle(night ? 0x27305c : 0xcfeaf6).fillRect(LEFT, 0, FULL_WIDTH, HEIGHT);
     if (night) {
       for (let i = 0; i < 34; i++) {
-        const star = this.add.graphics({ x: (i * 397) % WIDTH, y: (i * 173) % 520 });
+        const star = this.add.graphics({ x: LEFT + ((i * 397) % FULL_WIDTH), y: (i * 173) % 520 });
         star.fillStyle(0xffffff).fillCircle(0, 0, 3 + (i % 3) * 1.5);
         this.tweens.add({ targets: star, alpha: 0.2, duration: 700 + (i % 5) * 260, delay: i * 90, yoyo: true, repeat: -1 });
       }
@@ -379,9 +380,9 @@ export class IntroScene extends Phaser.Scene {
     }
     const g = this.add.graphics();
     g.fillStyle(night ? 0x3c5a55 : COLORS.leaf);
-    for (let x = 0; x <= WIDTH; x += 170) g.fillCircle(x, GROUND_Y, 110 + ((x / 170) % 3) * 30);
-    g.fillStyle(night ? 0x4d7466 : COLORS.grassFill).fillRect(0, GROUND_Y - 20, WIDTH, HEIGHT);
-    marker(g, [[0, GROUND_Y - 20], [WIDTH, GROUND_Y - 20]], 8, night ? 0x36564b : COLORS.grass);
+    for (let x = -340; x <= RIGHT; x += 170) g.fillCircle(x, GROUND_Y, 110 + ((x / 170 + 3) % 3) * 30);
+    g.fillStyle(night ? 0x4d7466 : COLORS.grassFill).fillRect(LEFT, GROUND_Y - 20, FULL_WIDTH, HEIGHT);
+    marker(g, [[LEFT, GROUND_Y - 20], [RIGHT, GROUND_Y - 20]], 8, night ? 0x36564b : COLORS.grass);
   }
 
   private fireflies(): void {

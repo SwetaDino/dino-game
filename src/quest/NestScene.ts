@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
+import { WideScene } from '../WideScene';
 import { drawEgg, drawStraw } from '../draw';
 import { Dino } from '../objects/Dino';
 import { HATS } from '../objects/hats';
 import { groundAt } from '../scenes/FieldScene';
 import { sounds } from '../sound';
 import { t } from '../texts';
-import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
+import { COLORS, FONT, FULL_WIDTH, HEIGHT, LEFT, WIDTH } from '../theme';
 import { LAST_LEVEL, LEVELS } from './level';
 import { eggsHome, quest, saveQuest } from './progress';
 import { prepareQuestArt } from './questArt';
@@ -18,7 +19,7 @@ const EGG_SCALE = 1.15;
 const SKIP_AFTER = 1200;
 
 // Your dino carries the rescued egg home and lays it in the nest beside the others
-export class NestScene extends Phaser.Scene {
+export class NestScene extends WideScene {
   private leaving = false;
   private result: Result = {};
   private dino!: Dino;
@@ -34,14 +35,14 @@ export class NestScene extends Phaser.Scene {
     this.leaving = false;
     prepareQuestArt(this, 'jungle');
     const g = this.add.graphics();
-    g.fillGradientStyle(0xbfe3f5, 0xbfe3f5, 0xeaf7fb, 0xeaf7fb).fillRect(0, 0, WIDTH, 620);
-    g.fillGradientStyle(0xb9dca4, 0xb9dca4, 0xd9efc9, 0xd9efc9).fillRect(0, 620, WIDTH, HEIGHT - 620);
+    g.fillGradientStyle(0xbfe3f5, 0xbfe3f5, 0xeaf7fb, 0xeaf7fb).fillRect(LEFT, 0, FULL_WIDTH, 620);
+    g.fillGradientStyle(0xb9dca4, 0xb9dca4, 0xd9efc9, 0xd9efc9).fillRect(LEFT, 620, FULL_WIDTH, HEIGHT - 620);
     for (const [x, y, size] of [[330, 330, 1.1], [1480, 280, 1.3], [1000, 380, 0.8]]) {
       const cloud = this.add.graphics({ x, y }).setScale(size).fillStyle(0xffffff, 0.95);
       for (const [cx, cy, r] of [[-60, 0, 38], [-15, -20, 50], [40, -6, 42], [80, 6, 28]]) cloud.fillCircle(cx, cy, r);
       this.tweens.add({ targets: cloud, x: x + 70, duration: 4000, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     }
-    for (let i = 0; i < 9; i++) this.add.image(60 + i * 225, 560 + (i % 2) * 50, 'tree-big').setScale(0.42);
+    for (let i = -2; i < 11; i++) this.add.image(60 + i * 225, 560 + Math.abs(i % 2) * 50, 'tree-big').setScale(0.42);
 
     // The new egg is already counted
     const before = Math.max(0, eggsHome() - 1);
@@ -55,7 +56,7 @@ export class NestScene extends Phaser.Scene {
       .setDepth(20);
 
     const id = quest.dinos.includes(quest.weapon as never) ? (quest.weapon as never) : (quest.dinos[quest.dinos.length - 1] ?? 'microraptor');
-    this.dino = new Dino(this, -260, groundAt(-260), id).faceRight();
+    this.dino = new Dino(this, LEFT - 260, groundAt(-260), id).faceRight();
     this.dino.disableInteractive();
     this.carried = this.add.graphics().setScale(EGG_SCALE).setDepth(9);
     drawEgg(this.carried);

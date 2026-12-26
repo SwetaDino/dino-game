@@ -113,7 +113,6 @@ export function addDinoSlots(scene: Phaser.Scene, chosen: DinoId | undefined | n
       .container(40 + half * small + i * step + aside, HEIGHT - 110, [box, dinoPortrait(scene, id), edge, ...portraitHat(scene, id), damageLabel(scene, id, id === chosen ? big : small, id === chosen)])
       .setScale(id === chosen ? big : small)
       .setDepth(11)
-      .setScrollFactor(0)
       .setSize(SLOT_SIZE, SLOT_SIZE)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => onTap(id));

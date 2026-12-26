@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { curve, drawCastle, marker, type G, type Point } from '../draw';
-import { COLORS, HEIGHT, WIDTH } from '../theme';
+import { COLORS, FULL_WIDTH, HEIGHT, WIDTH } from '../theme';
 import type { Theme } from './level';
 import { isTour } from './tourArt';
 
@@ -34,7 +34,7 @@ const PLANTS: [number, number, string][] = [
 
 // Every level has its own land around it
 export function drawMapLand(scene: Phaser.Scene): void {
-  scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0xbfe6f5).setDepth(-3);
+  scene.add.rectangle(WIDTH / 2, HEIGHT / 2, FULL_WIDTH, HEIGHT, 0xbfe6f5).setDepth(-3);
   if (!scene.textures.exists('map-land')) paintLand(scene);
   scene.add.image(0, 0, 'map-land').setOrigin(0).setScale(SHARPNESS).setDepth(-2);
   drawDetails(scene.add.graphics().setDepth(-1));
