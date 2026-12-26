@@ -273,18 +273,17 @@ export class Foe {
     if (!this.isBoss && this.mode !== 'lying') this.shout(Phaser.Math.RND.pick(t().quest.panFear), 1300);
   }
 
-  // Somebody has eaten peas. Returns false when it does not smell anything.
-  smell(ms: number): boolean {
-    if (!this.alive || this.away > 0 || this.hat || this.mode === 'lying' || this.mode === 'dancing') return false;
-    if (!this.awake) {
-      if (this.isBoss) return false;
-      this.jumpOut();
-    }
+  get canSmell(): boolean {
+    return this.alive && this.away <= 0 && !this.hat && this.mode !== 'lying' && this.mode !== 'dancing'
+      && this.mode !== 'fleeing' && (this.awake || !this.isBoss);
+  }
+
+  smell(ms: number): void {
+    if (!this.awake) this.jumpOut();
     this.tease = undefined;
     this.mode = 'fleeing';
     this.modeLeft = ms * (0.8 + Math.random() * 0.4);
     this.shout(this.isBoss ? t().quest.peg : Phaser.Math.RND.pick(t().quest.stinks), 2300);
-    return true;
   }
 
   private jumpOut(): void {

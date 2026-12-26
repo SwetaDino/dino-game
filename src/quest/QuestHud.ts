@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { DINOS } from '../config';
 import { drawPan, drawHeart } from '../draw';
 import { t } from '../texts';
-import { COLORS, FONT, WIDTH } from '../theme';
+import { COLORS, FONT, HEIGHT, LEFT, RIGHT, WIDTH } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { DirectionArrow } from '../ui/directionArrow';
 import { ExitSigns, type Sign } from '../ui/exitSigns';
@@ -26,6 +26,9 @@ export class QuestHud {
   food = false;
   // A wild dino stands close to you
   hungryNear = false;
+  private readonly peaSlot: Phaser.GameObjects.Container;
+  private readonly peaCount: Phaser.GameObjects.Text;
+  private readonly peaGlow: Phaser.GameObjects.Graphics;
   private readonly foodSlot: Phaser.GameObjects.Container;
   // Already yours, but still on their way to the counter
   flying = 0;
@@ -43,7 +46,7 @@ export class QuestHud {
   private readonly selection: Phaser.GameObjects.Graphics;
   private dinoSlots: Phaser.GameObjects.Container[] = [];
 
-  constructor(private readonly scene: Phaser.Scene, theme: Theme, private readonly onWeapon: () => void, onPower: () => void, onView: (control: ViewControl) => void) {
+  constructor(private readonly scene: Phaser.Scene, theme: Theme, private readonly onWeapon: () => void, onPower: () => void, onPeas: () => void, onView: (control: ViewControl) => void) {
     addMuteButton(scene);
     addHomeButton(scene, () => scene.scene.start('questMap'));
     addFieldTabs(scene, undefined, (field) => openField(scene, field));
@@ -57,6 +60,11 @@ export class QuestHud {
     this.axeSlot = addSlotBox(scene, AXE_SLOT, axe, () => this.choose('axe'));
     this.selection = scene.add.graphics().setDepth(12);
     this.count = this.text(SAUSAGE_SLOT.x + 62, SAUSAGE_SLOT.y + 66, 48).setOrigin(1, 1);
+    const pod = scene.add.image(0, -10, 'item-p').setScale(0.82);
+    this.peaSlot = addSlotBox(scene, { x: SAUSAGE_SLOT.x - 175, y: SAUSAGE_SLOT.y }, pod, onPeas);
+    this.peaGlow = scene.add.graphics().lineStyle(10, 0x7cc53c).strokeRoundedRect(-66, -66, 132, 132, 16);
+    this.peaCount = this.text(62, 66, 48).setOrigin(1, 1);
+    this.peaSlot.add([this.peaGlow, this.peaCount]);
     const tray = scene.add.graphics().setDepth(19);
     tray.fillStyle(0xffffff, 0.8).fillRoundedRect(560, 200, THINGS * 95 + 20, 100, 24).lineStyle(5, COLORS.ink).strokeRoundedRect(560, 200, THINGS * 95 + 20, 100, 24);
     // A tap on the things tells where to look
@@ -165,7 +173,18 @@ export class QuestHud {
     this.scene.tweens.add({ targets: [this.message, this.plate], alpha: 0, delay: Math.max(2800, text.length * 55), duration: 600 });
   }
 
-  refresh(energy: number, charge: number, found: number): void {
+  storePeas(picture: Phaser.GameObjects.Image): void {
+    const { x, y } = this.peaSlot;
+    const start = picture.visible ? picture.getCenter() : { x: WIDTH / 2, y: HEIGHT };
+    const pod = this.scene.add.image(Phaser.Math.Clamp(start.x, LEFT, RIGHT), Math.min(start.y, HEIGHT), 'item-p')
+      .setDepth(15).setScale(picture.visible ? Math.min(1.25, picture.scaleX) : 1);
+    this.scene.tweens.add({ targets: pod, x, y: y - 10, scale: 0.82, duration: 340, ease: 'Sine.InOut', onComplete: () => pod.destroy() });
+  }
+
+  refresh(energy: number, charge: number, found: number, peasReady: boolean): void {
+    this.peaSlot.setVisible(quest.peas > 0);
+    this.peaCount.setText(String(quest.peas));
+    this.peaGlow.setVisible(peasReady);
     this.found = found;
     const share = energy / ENERGY.full;
     this.bar.clear().fillStyle(0xffffff).fillRoundedRect(125, 225, 400, 50, 16);

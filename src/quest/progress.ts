@@ -37,6 +37,7 @@ export const quest = {
   dinos: [] as DinoId[],
   weapon: 'axe' as Weapon,
   sausages: 0,
+  peas: 0,
   ownEyes: true,
   flatDinos: false,
   // The finished levels in the order in which you came through them
@@ -87,7 +88,7 @@ function openEverything(): void {
 }
 
 export function resetQuest(): void {
-  Object.assign(quest, { furniture: [], photos: [], dinos: [], weapon: 'axe', sausages: 0, done: [], next: 'jungle', hearts: 0, fed: {}, wearing: {} });
+  Object.assign(quest, { furniture: [], photos: [], dinos: [], weapon: 'axe', sausages: 0, peas: 0, done: [], next: 'jungle', hearts: 0, fed: {}, wearing: {} });
   if (TRYOUT) openEverything();
   saveQuest();
 }
@@ -113,6 +114,7 @@ export function loadQuest(): void {
     if (data.wearing && typeof data.wearing === 'object') {
       quest.wearing = Object.fromEntries(Object.entries(data.wearing).filter(([id, theme]) => id in DINOS && isTheme(theme)));
     }
+    quest.peas = Number.isSafeInteger(data.peas) && data.peas > 0 ? data.peas : 0;
     for (const key of ['sausages', 'hearts'] as const) if (Number.isInteger(data[key]) && data[key] >= 0) quest[key] = data[key];
     // Older saves only counted the first eight levels and had a list of journeys
     const first = Number.isInteger(data.done) ? LEVELS.slice(0, Math.min(8, Math.max(0, data.done))).map(({ theme }) => theme) : [];

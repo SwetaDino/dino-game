@@ -44,7 +44,7 @@ const DIG_RANGE = 1.9;
 const HINT_AFTER = 10;
 
 const SANTA_SAUSAGES = 10;
-const FOOD = 'fFhp';
+const FOOD = 'fFh';
 const PICKUP_RANGE = 0.75;
 const MAGNET_RANGE = 1.4;
 
@@ -169,7 +169,7 @@ export class QuestScene extends WideScene {
     const slotBefore = state.slot;
     this.axe = new FirstPersonAxe(this);
     this.held = this.add.image(1290, 850, 'sausage-defeated').setScale(0.8).setAngle(-24).setDepth(8.95).setVisible(false);
-    this.hud = new QuestHud(this, this.level.theme, () => this.takeWeapon(), () => this.superpower(), control => this.changeView(control));
+    this.hud = new QuestHud(this, this.level.theme, () => this.takeWeapon(), () => this.superpower(), () => this.usePeas(), control => this.changeView(control));
     this.takeWeapon();
     this.listen();
     const { SLEEP, WAKE, SHUTDOWN } = Phaser.Scenes.Events;
@@ -229,7 +229,7 @@ export class QuestScene extends WideScene {
     const paw = this.pov?.rightTip;
     if (paw) this.held.setPosition(paw.x - 6, paw.y - 62);
     else this.held.setPosition(1290, 850 + Math.sin(this.clock * 3) * 10);
-    this.hud.refresh(this.energy, this.charge, this.found);
+    this.hud.refresh(this.energy, this.charge, this.found, quest.peas > 0 && this.foes.some(foe => this.canScare(foe)));
     this.mapClock -= step;
     if (this.mapClock <= 0) {
       this.mapClock = 150;
@@ -315,7 +315,8 @@ export class QuestScene extends WideScene {
 
   private listen(): void {
     this.keys = this.input.keyboard?.createCursorKeys();
-    this.input.keyboard?.on('keydown', ({ key }: KeyboardEvent) => {
+    this.input.keyboard?.on('keydown', ({ key, code, repeat }: KeyboardEvent) => {
+      if (code === 'KeyP' && !repeat) this.usePeas();
       if (key === 'v' || key === 'V') {
         this.changeView('eye');
         this.hud.views.refresh();
@@ -490,6 +491,25 @@ export class QuestScene extends WideScene {
     });
   }
 
+  private canScare(foe: Foe): boolean {
+    return foe.canSmell && foe.distanceTo(this.you) < ENERGY.smell.range && this.maze.sees(this.you, foe);
+  }
+
+  private usePeas(): void {
+    if (!quest.peas || this.leaving || this.showing) return;
+    const nearby = this.foes.filter(foe => this.canScare(foe));
+    if (!nearby.length) {
+      this.hud.say(t().quest.nobodySmells);
+      return;
+    }
+    this.hud.hush();
+    quest.peas--;
+    saveQuest();
+    this.energy = Math.min(ENERGY.full, this.energy + ENERGY.food.p);
+    for (const foe of nearby) foe.smell(ENERGY.smell.ms);
+    this.fart();
+  }
+
   // Everybody near you runs away
   private fart(): void {
     if (this.leaving) return;
@@ -510,9 +530,8 @@ export class QuestScene extends WideScene {
       .setOrigin(0.5).setDepth(9.6).setScale(0.2).setAngle(-7);
     this.tweens.add({ targets: word, scale: 1, duration: 260, ease: 'Back.Out' });
     this.tweens.add({ targets: word, alpha: 0, y: 330, delay: 1000, duration: 400, onComplete: () => word.destroy() });
-    const smelling = this.foes.filter((foe) => foe.distanceTo(this.you) < ENERGY.smell.range && foe.smell(ENERGY.smell.ms)).length;
     this.time.delayedCall(1300, () => {
-      if (!this.leaving) this.hud.say(smelling > 0 ? Phaser.Math.RND.pick(t().quest.notMe) : t().quest.nobodySmells);
+      if (!this.leaving) this.hud.say(Phaser.Math.RND.pick(t().quest.notMe));
     });
   }
 
@@ -524,7 +543,7 @@ export class QuestScene extends WideScene {
       }
       if (item.gone) continue;
       const distance = this.distanceTo(item);
-      const magnet = quest.flatDinos && (FOOD.includes(item.letter) || 'rT'.includes(item.letter)) ? this.dino : undefined;
+      const magnet = quest.flatDinos && (FOOD.includes(item.letter) || 'prT'.includes(item.letter)) ? this.dino : undefined;
       if (distance >= (magnet ? MAGNET_RANGE : PICKUP_RANGE)) continue;
       if (magnet) {
         if (!this.maze.sees(this.you, item)) continue;
@@ -570,10 +589,10 @@ export class QuestScene extends WideScene {
       this.hud.say(t().quest.pepper);
       this.time.delayedCall(950, () => this.sneeze());
     } else if (letter === 'p') {
-      this.energy = Math.min(ENERGY.full, this.energy + ENERGY.food.p);
+      quest.peas++;
+      saveQuest();
+      this.hud.storePeas(item.picture);
       this.hud.say(t().quest.peas);
-      this.time.delayedCall(1100, () => sounds.rumble());
-      this.time.delayedCall(2100, () => this.fart());
     } else if (letter === 'f' || letter === 'F') {
       // Nobody eats without being hungry
       if (this.energy >= ENERGY.full) return;
@@ -596,7 +615,7 @@ export class QuestScene extends WideScene {
       this.hud.say(t().quest.treasure(TREASURE_SAUSAGES, heart));
     } else this.takeEgg();
     const food = FOOD.includes(letter);
-    if (magnet) magnet.attract(item.picture, food);
+    if (magnet && letter !== 'p') magnet.attract(item.picture, food);
     else if (food) sounds.munch();
     item.picture.setVisible(false);
     item.gone = true;
