@@ -117,9 +117,29 @@ export const ITALY = {
     for (const [x, y, r] of crown) g.fillCircle(x, y, r);
     g.fillStyle(0x86b45c);
     for (const [x, y, r] of crown) g.fillCircle(x, y, r - 8);
-    for (const [x, y, length] of [[-104, -34, 76], [-78, -6, 92], [-46, 20, 70], [-8, 30, 60], [34, 22, 78], [68, -2, 96], [100, -30, 74], [-40, -100, 70], [20, -120, 78], [48, -78, 60]]) {
-      noodle(g, curve([x - 7, y], [x - 16, y + length * 0.6], [x - 5, y + length]));
-      noodle(g, curve([x + 7, y], [x + 18, y + length * 0.5], [x + 8, y + length * 0.86]));
+    // Each strand loops over a branch, with two loose ends of different lengths.
+    for (const [x, y, left, right, sway] of [
+      [-109, -50, 149, 176, -8], [-76, -42, 181, 133, 9], [-43, -99, 202, 241, -10],
+      [-9, -122, 172, 201, 8], [28, -105, 227, 194, -9], [63, -49, 193, 157, 8], [102, -55, 142, 179, -9],
+    ]) {
+      const end = (start: number, length: number, bend: number): Point[] =>
+        Array.from({ length: 33 }, (_, i) => {
+          const t = i / 32;
+          const curl = Math.max(0, (t - 0.87) / 0.13) ** 2;
+          return [start + bend * Math.sin(t * 2 * Math.PI) + sway * t - bend * curl, y + length * t - 8 * curl];
+        });
+      const strand = [
+        ...end(x - 9, left, sway).reverse(),
+        ...curve([x - 9, y], [x - 9, y - 14], [x, y - 14], 8).slice(1),
+        ...curve([x, y - 14], [x + 9, y - 14], [x + 9, y], 8).slice(1),
+        ...end(x + 9, right, sway * 0.7).slice(1),
+      ];
+      for (const [width, color] of [[8, NOODLE_LINE], [5, NOODLE]]) {
+        g.lineStyle(width, color).beginPath().moveTo(...strand[0]);
+        for (let i = 1; i < strand.length; i++) g.lineTo(...strand[i]);
+        g.strokePath();
+        g.fillStyle(color).fillCircle(...strand[0], width / 2).fillCircle(...strand[strand.length - 1], width / 2);
+      }
     }
     for (const [x, y] of [[-66, -58], [8, -56], [74, -66], [-18, -146]]) g.fillStyle(0xb8322d).fillCircle(x, y, 17).fillStyle(RED).fillCircle(x, y, 12);
   },
