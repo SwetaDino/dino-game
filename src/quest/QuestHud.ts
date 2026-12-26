@@ -4,7 +4,7 @@ import { drawPan, drawHeart } from '../draw';
 import { t } from '../texts';
 import { COLORS, FONT, HEIGHT, LEFT, RIGHT, WIDTH } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
-import { TouchPad } from '../ui/TouchPad';
+import { STRIKE, TouchPad } from '../ui/TouchPad';
 import { DirectionArrow } from '../ui/directionArrow';
 import { ExitSigns, type Sign } from '../ui/exitSigns';
 import { addMuteButton } from '../ui/muteButton';
@@ -92,9 +92,10 @@ export class QuestHud {
     );
     this.powerRing = scene.add.graphics();
     this.power = scene.add
-      .container(this.touch ? WIDTH - 580 : 95, this.touch ? 85 : 690, [star, this.powerRing])
-      .setScale(this.touch ? 0.8 : 1)
-      .setDepth(11)
+      // On touch screens it sits right above the attack button, under the same thumb.
+      .container(this.touch ? STRIKE.x : 95, this.touch ? STRIKE.y - 212 : 690, [star, this.powerRing])
+      .setScale(this.touch ? 1.12 : 1)
+      .setDepth(this.touch ? 16 : 11)
       .setSize(140, 140)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', onPower);

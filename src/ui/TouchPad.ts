@@ -4,6 +4,7 @@ import { COLORS, LEFT, RIGHT } from '../theme';
 
 const RADIUS = 155;
 const TRAVEL = 105;
+export const STRIKE = { x: RIGHT - 192, y: 690 };
 
 // A separate finger owns the stick until release, even outside the circle.
 export class TouchPad {
@@ -23,7 +24,7 @@ export class TouchPad {
   }
 
   private constructor(scene: Phaser.Scene, private attack?: () => void) {
-    const disc = (x: number, radius: number) => scene.add.graphics({ x, y: 690 }).setDepth(16)
+    const disc = (x: number, radius: number) => scene.add.graphics({ x, y: STRIKE.y }).setDepth(16)
       .fillStyle(0x192638, 0.42).fillCircle(0, 0, radius)
       .lineStyle(9, COLORS.ink, 0.45).strokeCircle(0, 0, radius + 3)
       .lineStyle(6, 0xffffff, 0.9).strokeCircle(0, 0, radius);
@@ -37,7 +38,7 @@ export class TouchPad {
       .lineStyle(6, COLORS.ink, 0.75).strokeCircle(0, 0, 59)
       .fillStyle(0xffffff).fillEllipse(-15, -23, 42, 23);
     if (attack) {
-      this.strike = disc(RIGHT - 192, 106);
+      this.strike = disc(STRIKE.x, 106);
       for (const x of [-35, 0, 35]) {
         this.strike.fillStyle(0xffffff).fillTriangle(x + 24, -54, x + 44, -44, x - 38, 58);
       }
