@@ -40,6 +40,7 @@ const BITE_MS = 150;
 // How near you have to be to feed a dino or to dig
 const FEED_RANGE = 3.4;
 const DIG_RANGE = 1.9;
+const SOCK_RANGE = 12;
 // The arrow only points at what you have seen, or at everything after so many seconds without luck
 const HINT_AFTER = 10;
 
@@ -78,6 +79,7 @@ export class QuestScene extends WideScene {
   private found = 0;
   // The super power fills the screen
   private showing = false;
+  private throwingSock = false;
   private digs: DigSpot[] = [];
   // They open as soon as you carry the egg
   private exits: Exit[] = [];
@@ -109,7 +111,7 @@ export class QuestScene extends WideScene {
     this.index = level;
     this.level = LEVELS[level];
     Object.assign(this, {
-      menuOpen: false, energy: ENERGY.full, charge: 0, showing: false, found: 0, luckAt: 0, hasEgg: false, firstTime: !quest.done.includes(LEVELS[level].theme), beaten: 0, treasures: 0, readyAt: 0, bossSeen: false,
+      menuOpen: false, energy: ENERGY.full, charge: 0, showing: false, throwingSock: false, found: 0, luckAt: 0, hasEgg: false, firstTime: !quest.done.includes(LEVELS[level].theme), beaten: 0, treasures: 0, readyAt: 0, bossSeen: false,
       leaving: false, turning: 0, clock: 0, mapClock: 0, steering: undefined, dino: undefined, pov: undefined, dancer: undefined, santa: undefined,
     });
     this.told.clear();
@@ -169,7 +171,7 @@ export class QuestScene extends WideScene {
     const slotBefore = state.slot;
     this.axe = new FirstPersonAxe(this);
     this.held = this.add.image(1290, 850, 'sausage-defeated').setScale(0.8).setAngle(-24).setDepth(8.95).setVisible(false);
-    this.hud = new QuestHud(this, this.level.theme, () => this.takeWeapon(), () => this.superpower(), () => this.usePeas(), control => this.changeView(control));
+    this.hud = new QuestHud(this, this.level.theme, () => this.takeWeapon(), () => this.superpower(), () => this.usePeas(), () => this.throwSock(), control => this.changeView(control));
     this.takeWeapon();
     this.listen();
     const { SLEEP, WAKE, SHUTDOWN } = Phaser.Scenes.Events;
@@ -229,7 +231,8 @@ export class QuestScene extends WideScene {
     const paw = this.pov?.rightTip;
     if (paw) this.held.setPosition(paw.x - 6, paw.y - 62);
     else this.held.setPosition(1290, 850 + Math.sin(this.clock * 3) * 10);
-    this.hud.refresh(this.energy, this.charge, this.found, quest.peas > 0 && this.foes.some(foe => this.canScare(foe)));
+    const peasReady = quest.peas > 0 && this.foes.some(foe => this.canScare(foe));
+    this.hud.refresh(this.energy, this.charge, this.found, peasReady, !!this.sockTarget());
     this.mapClock -= step;
     if (this.mapClock <= 0) {
       this.mapClock = 150;
@@ -317,6 +320,7 @@ export class QuestScene extends WideScene {
     this.keys = this.input.keyboard?.createCursorKeys();
     this.input.keyboard?.on('keydown', ({ key, code, repeat }: KeyboardEvent) => {
       if (code === 'KeyP' && !repeat) this.usePeas();
+      if (code === 'KeyS' && !repeat) this.throwSock();
       if (key === 'v' || key === 'V') {
         this.changeView('eye');
         this.hud.views.refresh();
@@ -488,6 +492,55 @@ export class QuestScene extends WideScene {
     }
     this.time.delayedCall(310, () => {
       if (target?.alive && !this.leaving && this.maze.sees(this.you, target)) this.hitFoe(target, target.hp, false);
+    });
+  }
+
+  // Aim by turning the camera. Only a sausage out of hiding can catch the sock.
+  private sockTarget(): Foe | undefined {
+    if (!quest.socks || this.throwingSock || this.leaving || this.showing) return;
+    let best: Foe | undefined;
+    let offset = WIDTH / 2;
+    for (const foe of this.foes) {
+      if (!foe.place || !foe.awake || !foe.canSmell) continue;
+      const dx = Math.abs(foe.place.x - WIDTH / 2);
+      if (dx >= offset || foe.distanceTo(this.you) > SOCK_RANGE || !this.maze.sees(this.you, foe)) continue;
+      best = foe;
+      offset = dx;
+    }
+    return best;
+  }
+
+  private throwSock(): void {
+    if (!quest.socks || this.throwingSock || this.leaving || this.showing) return;
+    const target = this.sockTarget();
+    if (!target) {
+      this.hud.say(t().quest.sockAim);
+      return;
+    }
+    this.throwingSock = true;
+    this.hud.hush();
+    sounds.whoosh();
+    const { x, y } = this.hud.sockSlot;
+    const sock = this.add.image(x, y, 'junk-sock').setDepth(15).setScale(0.68);
+    this.tweens.addCounter({
+      from: 0, to: 1, duration: 450,
+      onUpdate: tween => {
+        const f = tween.getValue() ?? 0;
+        const aim = target.sockAim;
+        const arc = Math.sin(f * Math.PI);
+        sock.setPosition(Phaser.Math.Linear(x, aim.x, f), Phaser.Math.Linear(y, aim.y, f) - 260 * arc)
+          .setScale(Phaser.Math.Linear(0.68, aim.scale, f) + arc * 0.6).setAngle(f * 695);
+      },
+      onComplete: () => {
+        this.throwingSock = false;
+        if (this.leaving || !target.canSmell || !this.maze.sees(this.you, target)) {
+          sock.destroy();
+          return;
+        }
+        quest.socks--;
+        saveQuest();
+        target.wearSock(sock, ENERGY.smell.ms);
+      },
     });
   }
 
@@ -901,7 +954,7 @@ export class QuestScene extends WideScene {
     this.known.add(item);
   }
 
-  // Under one of the crosses lies what you look for, under the others only junk
+  // The crosses hide a quest item, a sock and a rubber duck.
   private dig(): void {
     const dig = this.digs.filter((spot) => !spot.dug && this.distanceTo(spot) < DIG_RANGE).sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
     if (!dig) return;
@@ -924,7 +977,14 @@ export class QuestScene extends WideScene {
     this.hud.say(t().quest.junk[dig.hides]);
     const junk = this.add.image(x, top, `junk-${dig.hides}`).setDepth(9.4).setScale(0.3);
     this.tweens.add({ targets: junk, y: 470, scale: 1.7, angle: 360, duration: 600, ease: 'Back.Out' });
-    this.tweens.add({ targets: junk, alpha: 0, y: 380, delay: 1700, duration: 400, onComplete: () => junk.destroy() });
+    if (dig.hides === 'sock') {
+      quest.socks++;
+      saveQuest();
+      const { x, y } = this.hud.sockSlot;
+      this.tweens.add({ targets: junk, x, y: y - 10, scale: 0.68, delay: 650, duration: 380, ease: 'Sine.InOut', onComplete: () => junk.destroy() });
+    } else {
+      this.tweens.add({ targets: junk, alpha: 0, y: 380, delay: 1700, duration: 400, onComplete: () => junk.destroy() });
+    }
   }
 
   private bossFalls(): void {

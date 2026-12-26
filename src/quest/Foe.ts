@@ -278,12 +278,24 @@ export class Foe {
       && this.mode !== 'fleeing' && (this.awake || !this.isBoss);
   }
 
-  smell(ms: number): void {
+  get sockAim() {
+    return { x: this.stand.x, y: this.stand.y + (this.picture.y - 245) * this.stand.scaleY, scale: this.stand.scaleY };
+  }
+
+  wearSock(sock: Phaser.GameObjects.Image, ms: number): void {
+    this.smell(ms, Phaser.Math.RND.pick(t().quest.sockHit));
+    this.stand.addAt(sock, 1);
+    sock.setPosition(0, -245).setScale(1).setAngle(-25);
+    this.scene.tweens.add({ targets: sock, angle: 18, y: -280, duration: 180, yoyo: true, repeat: 3 });
+    this.scene.tweens.add({ targets: sock, y: -60, alpha: 0, delay: 1500, duration: 350, onComplete: () => sock.destroy() });
+  }
+
+  smell(ms: number, words?: string): void {
     if (!this.awake) this.jumpOut();
     this.tease = undefined;
     this.mode = 'fleeing';
     this.modeLeft = ms * (0.8 + Math.random() * 0.4);
-    this.shout(this.isBoss ? t().quest.peg : Phaser.Math.RND.pick(t().quest.stinks), 2300);
+    this.shout(words ?? (this.isBoss ? t().quest.peg : Phaser.Math.RND.pick(t().quest.stinks)), 2300);
   }
 
   private jumpOut(): void {
