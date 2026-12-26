@@ -68,7 +68,7 @@ const de = {
   storyEgg: 'Er versteckt sie bei seinen Bossen. Aber ein Ei rollt heimlich davon!',
   storyYou: 'Das bist du! Finde Dino-Freunde und hol die Eier zurück!',
   // Controls
-  howToWalk: (keys: boolean) => `Laufen: Halte den Finger dorthin, wo du hinwillst.${keys ? ' Die Pfeiltasten gehen auch.' : ''} Der gelbe Pfeil hilft beim Suchen!`,
+  howToWalk: (keys: boolean): string => !keys ? 'Bewege den Kreis links zum Laufen und Drehen. Mit der Krallentaste rechts kannst du angreifen und graben!' : `Laufen: Halte den Finger dorthin, wo du hinwillst. Die Pfeiltasten gehen auch. Der gelbe Pfeil hilft beim Suchen!`,
   howToFight: 'Kämpfen: Tippe kurz auf ein Würstchen! Unten wählst du Pfanne oder Dino, jeder Dino kämpft anders. Nach 8 Treffern leuchtet der Stern: Superkraft!',
   howToTame: 'Zähmen: Geh zu einem wilden Dino, nimm unten die Würstchen und füttere ihn! Beeren geben neue Energie.',
   letsGo: 'Los geht’s!',
@@ -372,7 +372,7 @@ const ru: typeof de = {
   storyKing: 'Но вот крадётся злой Король Сосисок. Он ворует яйца из всех гнёзд!',
   storyEgg: 'Он прячет их у своих боссов. Но одно яйцо тихонько укатилось!',
   storyYou: 'Это ты! Найди друзей-динозавров и верни яйца!',
-  howToWalk: (keys) => `Ходьба: держи палец там, куда хочешь идти.${keys ? ' Можно и стрелками на клавиатуре.' : ''} Жёлтая стрелка помогает искать!`,
+  howToWalk: (keys) => !keys ? 'Двигай кружок слева, чтобы идти и поворачивать. Нажми на коготки справа, чтобы ударить или копать!' : `Ходьба: держи палец там, куда хочешь идти. Можно и стрелками на клавиатуре. Жёлтая стрелка помогает искать!`,
   howToFight: 'Бой: коротко нажми на сосиску! Внизу выбирай сковородку или динозавра, все дерутся по-разному. После 8 ударов загорится звезда: суперсила!',
   howToTame: 'Приручение: подойди к дикому динозавру, возьми внизу сосиски и покорми его! Ягоды возвращают энергию.',
   letsGo: 'Поехали!',

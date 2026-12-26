@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { TouchPad } from './TouchPad';
 import { dinoSnapshot } from '../objects/dinoRigs';
 import { quest, saveQuest } from '../quest/progress';
 import { t } from '../texts';
@@ -134,6 +135,7 @@ export function toggleView(control: ViewControl): string {
 
 // Two independent controls. Keep both at scene level for TV remote navigation.
 export function addViewButtons(scene: Phaser.Scene, change: (control: ViewControl) => void, layout: 'game' | 'island' | 'house' = 'game') {
+  const touch = TouchPad.supported(scene);
   const buttons: Phaser.GameObjects.Container[] = [];
   const painters: (() => void)[] = [];
   const refresh = () => painters.forEach(paint => paint());
@@ -148,7 +150,7 @@ export function addViewButtons(scene: Phaser.Scene, change: (control: ViewContro
         .lineStyle(5, COLORS.ink).strokeCircle(0, 0, 52);
       eye.lineStyle(7, COLORS.ink).strokeEllipse(0, 0, 70, 42).fillStyle(COLORS.ink).fillCircle(0, 0, 14);
     });
-    button('eye', 95, 545, [eye]);
+    button('eye', touch ? 230 : 95, touch ? 417 : 545, [eye]);
   }
   if (dinoSnapshot || layout === 'house') {
     const h = layout === 'house' ? 64 : 94;
@@ -160,7 +162,7 @@ export function addViewButtons(scene: Phaser.Scene, change: (control: ViewContro
       label.setText(quest.flatDinos ? '2D' : '3D');
     });
     if (layout === 'house') button('style', 585, 47, [badge, label]);
-    else button('style', 95, layout === 'game' ? 417 : 545, [badge, label]);
+    else button('style', 95, layout === 'game' || touch ? 417 : 545, [badge, label]);
   }
   refresh();
   return { refresh, setVisible: (visible: boolean) => buttons.forEach(b => b.setVisible(visible)) };

@@ -1,3 +1,4 @@
+import { TouchPad } from '../ui/TouchPad';
 import * as Phaser from 'phaser';
 import { BOSS, ISLAND } from '../config';
 import { drawCastle, drawEgg, drawStraw } from '../draw';
@@ -34,6 +35,7 @@ export class IslandScene extends FieldScene {
   private target?: Spot;
   // When the finger that steers came down
   private steeringSince?: number;
+  private pad?: TouchPad;
   private keys?: Phaser.Types.Input.Keyboard.CursorKeys;
   private gangs: Gang[] = [];
   // Places you already stand at. They only react again after you left them.
@@ -79,10 +81,15 @@ export class IslandScene extends FieldScene {
     }, 'island');
 
     this.visited = new Set(['nest', 'castle', ...GANG_PLACES.map((_, i) => `gang${i}`)]);
+    this.pad = TouchPad.create(this);
     this.keys = this.input.keyboard?.createCursorKeys();
-    this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: unknown[]) => {
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, over: unknown[]) => {
       if (over.length > 0 || this.leaving) return;
       this.target = undefined;
+      if (this.pad?.press(pointer) || this.pad?.held) {
+        this.steeringSince = undefined;
+        return;
+      }
       this.steeringSince = this.time.now;
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
@@ -139,6 +146,8 @@ export class IslandScene extends FieldScene {
 
   // Both from -1 to 1: how much you turn to the right and how fast you walk ahead
   private steer(): { turn: number; go: number } {
+    const pad = this.pad?.read();
+    if (pad) return pad;
     const { left, right, up, down } = this.keys ?? {};
     const turn = Number(right?.isDown ?? 0) - Number(left?.isDown ?? 0);
     const go = Number(up?.isDown ?? 0) - Number(down?.isDown ?? 0);

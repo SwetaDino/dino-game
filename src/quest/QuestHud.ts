@@ -4,6 +4,7 @@ import { drawPan, drawHeart } from '../draw';
 import { t } from '../texts';
 import { COLORS, FONT, HEIGHT, LEFT, RIGHT, WIDTH } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
+import { TouchPad } from '../ui/TouchPad';
 import { DirectionArrow } from '../ui/directionArrow';
 import { ExitSigns, type Sign } from '../ui/exitSigns';
 import { addMuteButton } from '../ui/muteButton';
@@ -35,6 +36,7 @@ export class QuestHud {
   // Below the faces, so nobody's jokes and grimaces are covered
   private readonly plate: Phaser.GameObjects.Graphics;
   private bubbleX = 1450;
+  private readonly touch: boolean;
   private readonly map: Phaser.GameObjects.Graphics;
   private readonly arrow: DirectionArrow;
   private readonly exits: ExitSigns;
@@ -46,6 +48,7 @@ export class QuestHud {
   private dinoSlots: Phaser.GameObjects.Container[] = [];
 
   constructor(private readonly scene: Phaser.Scene, theme: Theme, private readonly onWeapon: () => void, onPower: () => void, onPeas: () => void, onSock: () => void, onView: (control: ViewControl) => void) {
+    this.touch = TouchPad.supported(scene);
     addMuteButton(scene);
     addHomeButton(scene, () => scene.scene.start('questMap'));
     addFieldTabs(scene, undefined, (field) => openField(scene, field));
@@ -89,7 +92,7 @@ export class QuestHud {
     );
     this.powerRing = scene.add.graphics();
     this.power = scene.add
-      .container(95, 690, [star, this.powerRing])
+      .container(this.touch ? 375 : 95, this.touch ? 417 : 690, [star, this.powerRing])
       .setDepth(11)
       .setSize(140, 140)
       .setInteractive({ useHandCursor: true })
@@ -147,17 +150,26 @@ export class QuestHud {
   // Move an existing speech bubble out of the way without restarting its timer.
   positionBubble(left: boolean, digX?: number): void {
     const follow = quest.weapon !== 'axe' && !quest.ownEyes;
-    const side = (digX !== undefined ? digX > WIDTH / 2 : left) ? WIDTH - 1450 : 1450;
+    const offset = this.touch ? this.touchWidth / 2 + 95 : 490;
+    const onLeft = digX !== undefined ? digX > WIDTH / 2 : left;
+    const side = WIDTH / 2 + (onLeft ? -offset : offset);
     const x = follow || digX !== undefined ? side : WIDTH / 2;
     if (this.bubbleX === x) return;
     this.bubbleX = x;
     if (this.message.alpha > 0) this.layoutBubble();
   }
 
+  // Leave the two thumb controls and the middle of the path clear.
+  private get touchWidth(): number {
+    return Math.min(780, RIGHT - WIDTH / 2 - 510);
+  }
+
   private layoutBubble(): void {
     const aside = this.bubbleX !== WIDTH / 2;
+    const wrap = aside ? 780 : 1240;
     this.message.setPosition(this.bubbleX, aside ? 828 : 790)
-      .setFontSize(aside ? 37 : 46).setWordWrapWidth(aside ? 780 : 1240);
+      .setFontSize(this.touch ? 35 : aside ? 37 : 46)
+      .setWordWrapWidth(this.touch ? Math.min(wrap, this.touchWidth * (aside ? 1 : 2)) : wrap);
     const { x, y, width, height } = this.message.getBounds();
     this.plate.clear();
     this.plate.fillStyle(0xffffff, 0.9).fillRoundedRect(x - 34, y - 14, width + 68, height + 28, 34);

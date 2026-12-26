@@ -1,3 +1,4 @@
+import { TouchPad } from '../ui/TouchPad';
 import { DINOS } from '../config';
 import * as Phaser from 'phaser';
 import { WideScene } from '../WideScene';
@@ -103,6 +104,7 @@ export class QuestScene extends WideScene {
   private clock = 0;
   private mapClock = 0;
   private steering?: { pointer: Phaser.Input.Pointer; since: number };
+  private pad?: TouchPad;
   private keys?: Phaser.Types.Input.Keyboard.CursorKeys;
   private readonly told = new Map<string, number>();
 
@@ -321,6 +323,7 @@ export class QuestScene extends WideScene {
   // ---- Walking
 
   private listen(): void {
+    this.pad = TouchPad.create(this, () => this.attack());
     this.keys = this.input.keyboard?.createCursorKeys();
     this.input.keyboard?.on('keydown', ({ key, code, repeat }: KeyboardEvent) => {
       if (code === 'KeyP' && !repeat) this.usePeas();
@@ -335,7 +338,8 @@ export class QuestScene extends WideScene {
     if (this.input.manager.pointersTotal < 3) this.input.addPointer(1);
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, over: unknown[]) => {
       if (over.length > 0 || this.leaving) return;
-      if (this.steering?.pointer.isDown) this.attack(pointer.worldX, pointer.worldY);
+      if (this.pad?.press(pointer)) return;
+      if (this.pad?.held || this.steering?.pointer.isDown) this.attack(pointer.worldX, pointer.worldY);
       else this.steering = { pointer, since: this.time.now };
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
@@ -347,6 +351,8 @@ export class QuestScene extends WideScene {
 
   // Both from -1 to 1
   private steer(): { turn: number; go: number } {
+    const pad = this.pad?.read();
+    if (pad) return pad;
     const { left, right, up, down } = this.keys ?? {};
     const turn = Number(right?.isDown ?? 0) - Number(left?.isDown ?? 0);
     const go = Number(up?.isDown ?? 0) - Number(down?.isDown ?? 0);
@@ -437,7 +443,7 @@ export class QuestScene extends WideScene {
       // A cross directly under the feet has already passed below the screen.
       const underfoot = distance < 1 && (!place || place.y > HEIGHT || place.x < LEFT || place.x > RIGHT);
       if (!underfoot && (!place || place.x < LEFT || place.x > RIGHT)) continue;
-      const x = underfoot ? WIDTH / 2 : Phaser.Math.Clamp(dig.picture.x, LEFT + 105, RIGHT - 105);
+      const x = underfoot ? WIDTH / 2 : Phaser.Math.Clamp(dig.picture.x, LEFT + (this.pad ? 460 : 105), RIGHT - (this.pad ? 395 : 105));
       this.digSight.setPosition(x, underfoot ? 810 : Math.min(dig.picture.y, 810));
       this.digTarget = dig;
       nearest = distance;
@@ -951,6 +957,7 @@ export class QuestScene extends WideScene {
       this.showing = true;
       this.hud.hush();
       this.steering = undefined;
+      this.pad?.reset();
       playSuperShow({
         scene: this,
         id: quest.weapon,
