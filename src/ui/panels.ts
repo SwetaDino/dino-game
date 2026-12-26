@@ -1,4 +1,7 @@
 import * as Phaser from 'phaser';
+import { dinoSnapshot } from '../objects/dinoRigs';
+import { quest, saveQuest } from '../quest/progress';
+import { t } from '../texts';
 import { DINOS } from '../config';
 import { drawSausageBody, drawSausageFace } from '../draw';
 import { state, type DinoId } from '../state';
@@ -119,7 +122,17 @@ export function addDinoSlots(scene: Phaser.Scene, chosen: DinoId | undefined | n
   });
 }
 
-// Changes between the eyes of the dino and the view from beside it
+// The island always shows a whole dinosaur. Skip 3D without WebGL 2.
+export function cycleDinoView(island = false): string {
+  if (island) quest.view = quest.view === 'classic' ? 'beside' : 'classic';
+  else if (quest.view === 'classic') quest.view = 'ownEyes';
+  else quest.view = quest.view === 'ownEyes' && dinoSnapshot ? 'beside' : 'classic';
+  saveQuest();
+  return t().quest[quest.view];
+}
+
+export const hasDinoModels = (): boolean => !!dinoSnapshot;
+
 export function addEyeButton(scene: Phaser.Scene, onTap: () => void): Phaser.GameObjects.Container {
   const eye = scene.add.graphics();
   eye.fillStyle(0xffffff).fillCircle(0, 0, 52).lineStyle(5, COLORS.ink).strokeCircle(0, 0, 52);

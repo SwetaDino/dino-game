@@ -331,13 +331,13 @@ export class DinoFigure extends Phaser.GameObjects.Container {
   private readonly model?: ReturnType<ModelFactory>;
   private readonly pieces: { part: Part; box: Phaser.GameObjects.Container }[];
 
-  constructor(scene: Phaser.Scene, private readonly id: DinoId) {
+  constructor(scene: Phaser.Scene, private readonly id: DinoId, classic = false) {
     super(scene, 0, 0);
     const { size, jawAngle, pivots, layers } = RIGS[id];
     this.size = size;
     this.jawAngle = jawAngle;
     this.pivots = pivots;
-    this.model = makeModel?.(this, id);
+    this.model = classic ? undefined : makeModel?.(this, id);
     this.pieces = this.model ? [] : layers.map(([part, draw]) => {
       const [x, y] = pivots[part] ?? [0, 0];
       const g = scene.add.graphics({ x: -x, y: -y });

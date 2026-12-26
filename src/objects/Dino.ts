@@ -38,10 +38,10 @@ export class Dino extends Phaser.GameObjects.Container {
   private nextBlink = 2;
   private readonly idleTimer: Phaser.Time.TimerEvent;
 
-  constructor(scene: Phaser.Scene, x: number, groundY: number, readonly id: DinoId) {
+  constructor(scene: Phaser.Scene, x: number, groundY: number, readonly id: DinoId, classic = false) {
     super(scene, x, groundY);
     this.info = DINOS[id];
-    this.figure = new DinoFigure(scene, id).wear(quest.wearing[id]);
+    this.figure = new DinoFigure(scene, id, classic).wear(quest.wearing[id]);
     this.y = groundY - FEET * this.figure.size;
     this.home = { x: this.x, y: this.y, scale: this.figure.size };
     this.add(this.figure);

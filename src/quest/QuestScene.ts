@@ -1,4 +1,5 @@
 import { DINOS } from '../config';
+import { PLAYER_FEET } from '../perspective';
 import * as Phaser from 'phaser';
 import { WideScene } from '../WideScene';
 import { playMusic } from '../music';
@@ -24,7 +25,7 @@ import { addSignposts, turnBoards, type Signpost } from './signposts';
 import { isCountry } from './tourArt';
 import { Maze, type Spot } from './Maze';
 import { addHeart, quest, saveQuest, takePhoto, unfinished } from './progress';
-import { SAUSAGE_SLOT } from '../ui/panels';
+import { cycleDinoView, SAUSAGE_SLOT } from '../ui/panels';
 import { DinoPov } from './DinoPov';
 import { damageOf, QuestHud } from './QuestHud';
 import { prepareBoss, prepareQuestArt } from './questArt';
@@ -213,7 +214,7 @@ export class QuestScene extends WideScene {
     this.pov?.update(step, walking);
     this.axe.update(step * (walking ? 2.6 : 1));
     this.moveGates(step);
-    this.view.look(this.you, this.heading, step, !!this.dino);
+    this.view.look(this.you, this.heading, step, !!this.dino && quest.view === 'beside');
     for (const foe of this.foes) foe.update(this.leaving || this.showing ? 0 : step, this.you, this.maze, this.foes, this.view);
     this.showItems();
     this.showWild();
@@ -728,21 +729,22 @@ export class QuestScene extends WideScene {
     // It also comes along into the mini-games
     state.companion = weapon;
     this.readyAt = 0;
-    if (quest.ownEyes) {
+    if (quest.view === 'ownEyes') {
       this.pov = new DinoPov(this, weapon);
       return;
     }
-    this.dino = Dino.followed(this, weapon);
+    this.dino = quest.view === 'classic'
+      ? new Dino(this, 400, PLAYER_FEET, weapon, true).faceRight()
+      : Dino.followed(this, weapon);
     this.dino.disableInteractive().setDepth(9);
   }
 
   private changeView(): void {
     if (this.showing) return;
     if (quest.weapon === 'axe' || this.leaving) return;
-    quest.ownEyes = !quest.ownEyes;
-    saveQuest();
+    const message = cycleDinoView();
     this.takeWeapon();
-    this.hud.say(quest.ownEyes ? t().quest.ownEyes : t().quest.beside);
+    this.hud.say(message);
   }
 
   // Everyone in reach whom you can see. `width` is how far to the side of `aim`, in pixels.

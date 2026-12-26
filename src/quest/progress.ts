@@ -3,6 +3,7 @@ import type { DinoId } from '../state';
 import { ALL_OPEN } from '../secret';
 import { COUNTRIES, LEVELS, NEIGHBORS, type Theme } from './level';
 
+export type DinoView = 'ownEyes' | 'beside' | 'classic';
 export type Weapon = 'axe' | DinoId;
 
 // For trying things out: every level is open, see secret.ts. It has its own save, so the real one stays as it is.
@@ -37,8 +38,7 @@ export const quest = {
   dinos: [] as DinoId[],
   weapon: 'axe' as Weapon,
   sausages: 0,
-  // With a dino: look through its eyes, or see it run beside you
-  ownEyes: true,
+  view: 'ownEyes' as DinoView,
   // The finished levels in the order in which you came through them
   done: [] as Theme[],
   // Where the exit you took leads to
@@ -106,7 +106,9 @@ export function loadQuest(): void {
     }
     if (Array.isArray(data.dinos)) quest.dinos = data.dinos.filter((id: unknown) => typeof id === 'string' && id in DINOS);
     if (quest.dinos.includes(data.weapon)) quest.weapon = data.weapon;
-    quest.ownEyes = data.ownEyes !== false;
+    // Older saves used a boolean before the classic side view returned.
+    quest.view = data.view === 'classic' || data.view === 'beside' || data.view === 'ownEyes'
+      ? data.view : data.ownEyes === false ? 'beside' : 'ownEyes';
     if (data.fed && typeof data.fed === 'object') quest.fed = data.fed;
     if (data.wearing && typeof data.wearing === 'object') {
       quest.wearing = Object.fromEntries(Object.entries(data.wearing).filter(([id, theme]) => id in DINOS && isTheme(theme)));
