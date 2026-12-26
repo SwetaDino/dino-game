@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { DINOS, type DinoInfo } from '../config';
 import { drawHeart } from '../draw';
+import { PLAYER_FEET } from '../perspective';
 import { groundAt } from '../scenes/FieldScene';
 import { sounds } from '../sound';
 import type { Theme } from '../quest/level';
@@ -21,6 +22,7 @@ export class Dino extends Phaser.GameObjects.Container {
   readonly info: DinoInfo;
   private readonly figure: DinoFigure;
   readonly home: { x: number; y: number; scale: number };
+  private shadow?: Phaser.GameObjects.Ellipse;
   private following = false;
   // How strongly each movement is active, from 0 to 1. animate() turns this into angles.
   readonly pose = { walk: 0, jaw: 0, flap: 0, lean: 0, look: 0, hop: 0 };
@@ -61,9 +63,11 @@ export class Dino extends Phaser.GameObjects.Container {
 
   // Leave the middle of the path visible over the right shoulder.
   static followed(scene: Phaser.Scene, id: DinoId): Dino {
-    const ground = 880;
+    const ground = PLAYER_FEET;
     const dino = new Dino(scene, 805, ground, id).faceRight();
     dino.following = true;
+    dino.shadow = scene.add.ellipse(0, FEET, 178, 39, 0x364225, 0.26);
+    dino.addAt(dino.shadow, 0);
     dino.yaw = dino.targetYaw = FORWARD;
     dino.figure.orient(FORWARD);
     dino.home.scale *= 0.76;
@@ -245,6 +249,9 @@ export class Dino extends Phaser.GameObjects.Container {
     // Breathing stretches upwards, the feet stay on the ground
     this.figure.y = 130 * (1 - breath) - bounce;
     const side = this.figure.isModel ? Math.sin(this.yaw) : this.facing;
+    if (this.shadow) {
+      this.shadow.setX(-40 * side).setAlpha(0.26 - hop * 0.12).setScale(1 - hop * 0.25);
+    }
     this.figure.angle = side * (lean * 14 + walk * 1.5);
 
     this.figure.turn('tail', wave(2.2) * 5 + step * 4 * walk - lean * 10);

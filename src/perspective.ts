@@ -1,5 +1,8 @@
 // Looks into the distance: far things are small and close to the horizon
 
+// Ground contact of the player in both over-the-shoulder views.
+export const PLAYER_FEET = 880;
+
 export const HORIZON = 430;
 // Where the feet of something right in front of you are
 const NEAR_FEET = HORIZON + 560;

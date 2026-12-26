@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { PLAYER_FEET } from '../perspective';
 import { marker } from '../draw';
 import { FULL_WIDTH, HEIGHT, LEFT, RIGHT, WIDTH } from '../theme';
 import type { Hit, Maze, Spot } from './Maze';
@@ -45,6 +46,7 @@ export class QuestView {
   private readonly flakes: { flake: Phaser.GameObjects.Arc; speed: number }[] = [];
   private heading = 0;
   private eye = EYE;
+  private floorOffset = 0;
   private behind = 0;
   private from: Spot = { x: 0, y: 0 };
   private cos = 1;
@@ -119,6 +121,9 @@ export class QuestView {
       from.x -= dx * this.behind;
       from.y -= dy * this.behind;
     } else this.behind = 0;
+    // The avatar stays at a fixed screen height even if a wall pushes the
+    // camera forward. Anchor the ground projection to its feet in either case.
+    this.floorOffset = follow ? this.eye * ZOOM / (PLAYER_FEET - HORIZON) - this.behind : 0;
     const drift = Phaser.Math.Angle.Wrap(this.heading - heading) * ZOOM * 0.8;
     this.heading = heading;
     for (const { flake, speed } of this.flakes) {
@@ -151,7 +156,7 @@ export class QuestView {
         const light = Math.round((shade ? 222 : 255) * (1 - Math.min(0.16, distance * 0.014)));
         strip
           .setFrame(stripName(cell, along))
-          .setY(HORIZON + this.eye * size)
+          .setY(this.groundY(distance))
           // An opening gate sinks into the ground
           .setDisplaySize(STRIP_WIDTH, Math.max(0.01, wallHeight(cell, this.theme) * size * (1 - open)))
           .setTint((light << 16) | (light << 8) | light)
@@ -168,12 +173,21 @@ export class QuestView {
     const size = ZOOM / distance;
     const screenX = WIDTH / 2 + (dy * this.cos - dx * this.sin) * size;
     if (screenX < LEFT - size || screenX > RIGHT + size) return undefined;
-    return { x: screenX, y: HORIZON + this.eye * size, size, distance };
+    return { x: screenX, y: this.groundY(distance), size, distance };
   }
 
   // `scale` is the scale of the thing at a distance of one step, `lift` its height above the ground
-  place(thing: Thing, spot: Spot, scale: number, lift = 0): Place | undefined {
+  place(thing: Thing, spot: Spot, scale: number, lift = 0, actor = false): Place | undefined {
     const place = this.find(spot);
+    if (place && actor && this.floorOffset) {
+      // Keep approaching foes in front of the player and leave room for their HP
+      // when the camera is pushed in by a wall.
+      if (place.distance <= this.behind) {
+        thing.setVisible(false);
+        return undefined;
+      }
+      place.size = Math.min(place.size, ZOOM / 2.1);
+    }
     // You can look between the trees, but what stands behind a wood stays a surprise
     if (this.theme !== 'castle') {
       const seen = place !== undefined && this.maze.sees(this.from, spot);
@@ -182,6 +196,12 @@ export class QuestView {
     thing.setVisible(place !== undefined && thing.alpha > 0);
     if (place) thing.setPosition(place.x, place.y - lift * place.size).setScale((scale * place.size) / ZOOM).setDepth(layer(place.distance));
     return place;
+  }
+
+  private groundY(distance: number): number {
+    // Between camera and player the ground still has to reach the bottom edge.
+    const offset = this.floorOffset * Math.min(1, distance / Math.max(NEAREST, this.behind));
+    return HORIZON + this.eye * ZOOM / (distance + offset);
   }
 
   private drawTrail(): void {
@@ -194,8 +214,8 @@ export class QuestView {
       this.trail.fillStyle(color);
       for (const { x, distance, size } of spots) {
         const near = Math.max(NEAREST, distance - radius);
-        const [top, bottom] = [(this.eye * ZOOM) / (distance + radius), (this.eye * ZOOM) / near];
-        this.trail.fillEllipse(x, HORIZON + (top + bottom) / 2, radius * 2 * size, bottom - top, 20);
+        const top = this.groundY(distance + radius), bottom = this.groundY(near);
+        this.trail.fillEllipse(x, (top + bottom) / 2, radius * 2 * size, bottom - top, 20);
       }
     }
   }

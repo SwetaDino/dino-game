@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { MAP } from '../islandMap';
-import { HORIZON } from '../perspective';
+import { HORIZON, PLAYER_FEET } from '../perspective';
 import { FULL_WIDTH, HEIGHT, LEFT, WIDTH } from '../theme';
 
 // How wide you can see, bigger is narrower
@@ -87,8 +87,8 @@ export class WalkView {
   }
 
   look(x: number, y: number, heading: number, follow = false): void {
-    this.behind = follow ? 360 : BEHIND;
     this.height = follow ? 175 : EYES;
+    this.behind = follow ? FOCUS * this.height / (PLAYER_FEET - HORIZON) : BEHIND;
     this.heading = heading;
     this.aheadX = Math.cos(heading);
     this.aheadY = Math.sin(heading);
@@ -106,7 +106,8 @@ export class WalkView {
     const dy = y - this.eyeY;
     const depth = dx * this.aheadX + dy * this.aheadY;
     const side = dy * this.aheadX - dx * this.aheadY;
-    const seen = depth > NEAR && depth < farthest && Math.abs(side) < (depth * FULL_WIDTH) / WIDTH + 700;
+    const near = this.behind > BEHIND ? this.behind : NEAR;
+    const seen = depth > near && depth < farthest && Math.abs(side) < (depth * FULL_WIDTH) / WIDTH + 700;
     thing.setVisible(seen);
     if (!seen) return;
     const scale = FOCUS / depth;
@@ -114,7 +115,7 @@ export class WalkView {
       .setPosition(WIDTH / 2 + side * scale, HORIZON + this.height * scale)
       .setScale(size * scale)
       .setDepth(6 - depth / 1100)
-      .setAlpha(Phaser.Math.Clamp((depth - NEAR) / 110, 0, 1));
+      .setAlpha(Phaser.Math.Clamp((depth - near) / 110, 0, 1));
   }
 
   // The spot on the ground under a point of the screen

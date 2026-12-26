@@ -186,7 +186,7 @@ export class Foe {
         .setAngle(Math.sin(this.clock * 9) * (this.mode === 'dancing' ? 22 : 5));
     }
     if (this.steam > 0 && this.alive) this.blowSteam(delta);
-    this.place = view.place(this.stand, this, SIZES[this.kind] * this.size * 1.75);
+    this.place = view.place(this.stand, this, SIZES[this.kind] * this.size * 1.75, 0, true);
     if (this.away > 0) this.place = undefined;
     // What it says stays on the screen, also when it stands very close
     const size = this.stand.scaleY;
