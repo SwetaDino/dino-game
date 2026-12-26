@@ -5,6 +5,7 @@ import { usingWii } from '../inputMode';
 import { fightDemo, tameDemo, walkDemo, type Demo } from '../objects/controlDemos';
 import { Dino } from '../objects/Dino';
 import { eggsHome, quest } from '../quest/progress';
+import { ALL_OPEN, secretStep, swipeDirection, switchAllOpen } from '../secret';
 import { isSoundUnlocked, sounds } from '../sound';
 import { resetProgress, save, state } from '../state';
 import { COLORS, FONT, HEIGHT, WIDTH } from '../theme';
@@ -45,6 +46,11 @@ export class IntroScene extends Phaser.Scene {
       if (this.finishText) this.finishText();
       else this.next();
     });
+    // Fingers enter the secret code by swiping
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      const direction = swipeDirection(pointer.upX - pointer.downX, pointer.upY - pointer.downY);
+      if (direction) this.remoteSecret(direction);
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.demo = undefined;
       state.slot = this.slot;
@@ -57,6 +63,16 @@ export class IntroScene extends Phaser.Scene {
 
   remoteDefault(): Phaser.GameObjects.Container | undefined {
     return this.mainButton?.active ? this.mainButton : undefined;
+  }
+
+  // Only the title listens to the secret code
+  remoteSecret(direction: 'up' | 'down' | 'left' | 'right'): boolean {
+    if (this.pages.length > 0 || !secretStep(direction)) return false;
+    sounds.win();
+    this.cameras.main.flash(900, 255, 220, 90);
+    // Not a timer of the scene, those stop when the picture changes
+    window.setTimeout(switchAllOpen, 900);
+    return true;
   }
 
   // From the pages and the question to the title, from there out of the game
@@ -150,6 +166,10 @@ export class IntroScene extends Phaser.Scene {
     this.chase();
     this.titleLine(t().title[0], 215, 210, '#2f9e3f', 26);
     this.titleLine(t().title[1], 400, 112, '#e0488a', 18);
+    if (ALL_OPEN) {
+      this.add.text(WIDTH / 2, 50, `★ ${t().allOpen} ★`, { fontFamily: FONT, fontSize: '52px', color: '#ffc93c', fontStyle: 'bold', stroke: '#2b2b2b', strokeThickness: 10 })
+        .setOrigin(0.5).setDepth(5);
+    }
     const axe = this.add.graphics({ x: 1600, y: 190 }).setScale(0.68).setAngle(28);
     drawPan(axe, 270, 12);
     this.tweens.add({ targets: axe, angle: 12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });

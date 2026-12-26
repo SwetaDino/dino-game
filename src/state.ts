@@ -1,12 +1,12 @@
 import { DINOS, SAUSAGES, XXL_SAUSAGE } from './config';
 import { NEST } from './islandMap';
-import { quest, resetQuest, saveQuest } from './quest/progress';
+import { quest, resetQuest, saveQuest, TRYOUT } from './quest/progress';
 
 // What you hold: with the axe you hit yourself, with 'dino' only your dino attacks
 export type Slot = 'sausage' | 'axe' | 'dino';
 export type DinoId = keyof typeof DINOS;
 
-const SAVE_KEY = 'sweta-dino-save';
+const SAVE_KEY = TRYOUT ? 'sweta-dino-save-alle' : 'sweta-dino-save';
 
 // Shared by all play fields, so nothing is lost when switching between them
 export const state = {

@@ -1,11 +1,12 @@
 import { DINOS } from '../config';
 import type { DinoId } from '../state';
+import { ALL_OPEN } from '../secret';
 import { COUNTRIES, LEVELS, NEIGHBORS, type Theme } from './level';
 
 export type Weapon = 'axe' | DinoId;
 
-// For trying things out: with ?alle in the address every level is open. It has its own save, so the real one stays as it is.
-export const TRYOUT = new URLSearchParams(location.search).has('alle');
+// For trying things out: every level is open, see secret.ts. It has its own save, so the real one stays as it is.
+export const TRYOUT = ALL_OPEN;
 const KEY = TRYOUT ? 'sweta-dino-quest-alle' : 'sweta-dino-quest';
 export const MOST_HEARTS = 3;
 const isTheme = (theme: unknown): theme is Theme => LEVELS.some((level) => level.theme === theme);
@@ -77,14 +78,23 @@ export function saveQuest(): void {
   }
 }
 
+// The levels and hats are open anyway, see isOpen and ownsHat
+function openEverything(): void {
+  quest.dinos = Object.keys(DINOS) as DinoId[];
+  quest.furniture = [...furniture];
+  quest.sausages = Math.max(quest.sausages, 200);
+  quest.hearts = MOST_HEARTS;
+}
+
 export function resetQuest(): void {
   Object.assign(quest, { furniture: [], photos: [], dinos: [], weapon: 'axe', sausages: 0, done: [], next: 'jungle', hearts: 0, fed: {}, wearing: {} });
+  if (TRYOUT) openEverything();
   saveQuest();
 }
 
 export function loadQuest(): void {
   try {
-    const fresh = TRYOUT ? { dinos: Object.keys(DINOS), weapon: 'velociraptor', sausages: 200 } : {};
+    const fresh = TRYOUT ? { dinos: Object.keys(DINOS), weapon: 'velociraptor' } : {};
     const data = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? fresh;
     quest.drawn = data.drawn !== false;
     quest.furniture = furniture.filter(item => Array.isArray(data.furniture) && data.furniture.includes(item));
@@ -113,4 +123,5 @@ export function loadQuest(): void {
   } catch {
     // A broken save starts a new game
   }
+  if (TRYOUT) openEverything();
 }

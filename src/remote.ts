@@ -29,6 +29,8 @@ export interface RemoteScene extends Phaser.Scene {
   remoteBack?(): boolean;
   remoteAbility?(): void;
   remoteSwitch?(): void;
+  // Hears every arrow first. Returns true when nothing else should happen.
+  remoteSecret?(direction: 'up' | 'down' | 'left' | 'right'): boolean;
   // The sausage the axe hits when you swing the Wii Remote. Null when you do not hold the axe.
   remoteSwing?(chosen: Target | undefined): Target | undefined | null;
 }
@@ -101,6 +103,7 @@ function onKey(event: KeyboardEvent): void {
   const scene = activeScene();
   if (!scene) return;
   const arrow = key === 'up' || key === 'down' || key === 'left' || key === 'right';
+  if (arrow && !event.repeat && scene.remoteSecret?.(key)) return;
   const selects = scene.remoteSelects?.() ?? true;
   if (arrow && scene.remoteArrow) {
     event.preventDefault();
