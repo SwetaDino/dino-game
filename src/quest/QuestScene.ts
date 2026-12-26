@@ -214,6 +214,7 @@ export class QuestScene extends WideScene {
     const length = (WALK_SPEED * go * step) / 1000;
     const walking = length !== 0 && this.walk(Math.cos(this.heading) * length, Math.sin(this.heading) * length);
     this.dino?.move(walking ? go : 0, step, this.turning);
+    this.hud.faceLeft(this.dino?.profileDirection === -1);
     this.pov?.update(step, walking);
     this.axe.update(step * (walking ? 2.6 : 1));
     this.moveGates(step);
@@ -479,7 +480,7 @@ export class QuestScene extends WideScene {
     const x = target?.place?.x ?? WIDTH / 2;
     const y = target?.place ? target.place.y - target.place.size * 0.3 : 490;
     for (let i = 0; i < 22; i++) {
-      const spark = this.add.circle(this.dino ? this.dino.x + 130 : 960, this.dino ? this.dino.y - 65 : 960,
+      const spark = this.add.circle(this.dino ? this.dino.x + this.dino.profileDirection * 130 : 960, this.dino ? this.dino.y - 65 : 960,
         46 + Math.random() * 45, [0xff5824, 0xff9621, 0xffe256][i % 3], 0.9).setDepth(9.4);
       this.tweens.add({ targets: spark, x: x + Phaser.Math.Between(-85, 85), y: y + Phaser.Math.Between(-90, 45),
         scale: 0.25, alpha: 0, delay: i * 14, duration: 480, onComplete: () => spark.destroy() });
@@ -494,7 +495,7 @@ export class QuestScene extends WideScene {
     if (this.leaving) return;
     sounds.fart();
     this.cameras.main.shake(420, 0.007);
-    const from = this.dino?.visible ? { x: this.dino.x - 150, y: this.dino.y - 60 } : { x: WIDTH / 2, y: HEIGHT + 40 };
+    const from = this.dino?.visible ? { x: this.dino.x - this.dino.profileDirection * 150, y: this.dino.y - 60 } : { x: WIDTH / 2, y: HEIGHT + 40 };
     for (let i = 0; i < 20; i++) {
       const angle = -Math.PI * (0.06 + 0.88 * Math.random());
       const far = 350 + Math.random() * 750;
@@ -798,8 +799,8 @@ export class QuestScene extends WideScene {
       else this.pov.slam(BITE_MS);
     } else if (!this.dino) this.axe.swing(at.x, at.y - at.size * 0.3, (at.size / ZOOM) * 1.6);
     else if (attack.kind === 'single' || attack.kind === 'arc') {
-      this.dino.jumpAt(this.dino.spotAt(at.x - at.size * 0.1, at.y, Phaser.Math.Clamp((at.size / ZOOM) * 2, 0.25, 1.5)), BITE_MS);
-    } else this.dino.jumpAt({ x: this.dino.home.x + 160, y: this.dino.home.y, scale: this.dino.scaleX }, BITE_MS);
+      this.dino.jumpAt(this.dino.spotAt(at.x - this.dino.profileDirection * at.size * 0.1, at.y, Phaser.Math.Clamp((at.size / ZOOM) * 2, 0.25, 1.5)), BITE_MS);
+    } else this.dino.jumpAt({ x: this.dino.home.x + this.dino.profileDirection * 160, y: this.dino.home.y, scale: this.dino.scaleX }, BITE_MS);
     this.time.delayedCall(this.dino || this.pov ? BITE_MS : 110, () => {
       this.show(attack.kind, at.x, at.y - at.size * 0.3);
       this.strike(targets, 1);

@@ -32,6 +32,7 @@ export class QuestHud {
   private readonly message: Phaser.GameObjects.Text;
   // Below the faces, so nobody's jokes and grimaces are covered
   private readonly plate: Phaser.GameObjects.Graphics;
+  private bubbleX = 1450;
   private readonly map: Phaser.GameObjects.Graphics;
   private readonly arrow: DirectionArrow;
   private readonly exits: ExitSigns;
@@ -139,15 +140,26 @@ export class QuestHud {
     this.dinoSlots = addDinoSlots(this.scene, weapon === 'axe' || this.food ? null : weapon, (id) => this.choose(id));
   }
 
+  // Move an existing speech bubble out of the way without restarting its timer.
+  faceLeft(left: boolean): void {
+    const x = left ? WIDTH - 1450 : 1450;
+    if (this.bubbleX === x) return;
+    if (this.message.x === this.bubbleX) {
+      this.plate.x += x - this.bubbleX;
+      this.message.x = x;
+    }
+    this.bubbleX = x;
+  }
+
   say(text: string): void {
     this.scene.tweens.killTweensOf([this.message, this.plate]);
     // Keep the path and the dino's head clear in the chase view.
     const follow = quest.weapon !== 'axe' && !quest.ownEyes;
-    this.message.setPosition(follow ? 1450 : WIDTH / 2, follow ? 828 : 790)
+    this.message.setPosition(follow ? this.bubbleX : WIDTH / 2, follow ? 828 : 790)
       .setFontSize(follow ? 37 : 46).setWordWrapWidth(follow ? 780 : 1240)
       .setText(text).setAlpha(1);
     const { x, y, width, height } = this.message.getBounds();
-    this.plate.clear().setAlpha(1);
+    this.plate.setX(0).clear().setAlpha(1);
     this.plate.fillStyle(0xffffff, 0.9).fillRoundedRect(x - 34, y - 14, width + 68, height + 28, 34);
     this.plate.lineStyle(6, COLORS.ink).strokeRoundedRect(x - 34, y - 14, width + 68, height + 28, 34);
     this.scene.tweens.add({ targets: [this.message, this.plate], alpha: 0, delay: Math.max(2800, text.length * 55), duration: 600 });

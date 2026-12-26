@@ -41,6 +41,12 @@ export class Dino extends Phaser.GameObjects.Container {
   private profileView = false;
   private depthTurn = 0;
   private steer = 0;
+  private desiredSide: 1 | -1 = 1;
+  private turnProgress = 1;
+
+  get profileDirection(): 1 | -1 {
+    return this.profileView ? this.facing : 1;
+  }
 
   // Distance from the drawing's centre to the bite point.
   private get snout(): number {
@@ -121,7 +127,13 @@ export class Dino extends Phaser.GameObjects.Container {
     const blend = 1 - Math.exp(-delta / 80);
     this.pose.walk = Phaser.Math.Linear(this.pose.walk, Math.abs(speed), blend);
     if (this.profileView) {
-      // The drawing faces right. Turning left shows more of its back.
+      // Ignore small corrections and finish the step even after the key is released.
+      if (Math.abs(steering) > 0.22) this.desiredSide = steering < 0 ? -1 : 1;
+      const step = Math.min(delta, 50) / 145;
+      this.turnProgress += Phaser.Math.Clamp(this.desiredSide - this.turnProgress, -step, step);
+      this.facing = this.turnProgress < 0 ? -1 : 1;
+      this.home.x = WIDTH / 2 - this.facing * this.snout * this.home.scale;
+      this.x = WIDTH / 2 - this.snout * this.home.scale * Math.sin(this.turnProgress * Math.PI / 2);
       this.steer += (steering - this.steer) * blend;
       this.depthTurn += (speed * (1 - 0.6 * Math.abs(steering)) - this.depthTurn) * blend;
       this.pace = speed || this.pace;
@@ -156,11 +168,12 @@ export class Dino extends Phaser.GameObjects.Container {
   // Where the dino has to stand to bite something: `size` is 1 at home and smaller in the distance
   spotAt(x: number, feetY: number, size: number): { x: number; y: number; scale: number } {
     const scale = this.figure.size * size;
-    return { x: x - 150 * scale, y: feetY - FEET * scale, scale };
+    return { x: x - (this.profileView ? this.snout * this.facing : 150) * scale, y: feetY - FEET * scale, scale };
   }
 
   // Leaps forward with open mouth, bites after `duration` and runs back
   jumpAt(spot: { x: number; y: number; scale: number }, duration: number): void {
+    if (this.profileView) this.turnProgress = this.facing;
     const { tweens } = this.scene;
     const depth = Math.max(0, this.y - spot.y);
     this.targetYaw = Math.atan2(spot.x - this.x, -depth);
@@ -304,24 +317,26 @@ export class Dino extends Phaser.GameObjects.Container {
 
     const depth = this.depthTurn * (1 - lean);
     const steer = this.steer * (1 - lean);
-    const turn = depth - steer * 0.65;
+    const pivot = 1 - Math.abs(this.turnProgress);
+    const lift = Math.sin(pivot * Math.PI / 2);
+    const turn = depth - steer * this.facing * 0.65;
     const breath = 1 + 0.018 * wave(2.6);
-    const bounce = this.figure.stride(phase, walk, hop, turn) + hop * 55;
+    const bounce = this.figure.stride(phase, walk, Math.max(hop, lift * 0.65), turn) + hop * 55 + lift * 21;
     const rate = lean > 0 || this.scene.tweens.isTweening(this) ? 18 : 10;
     this.yaw += Phaser.Math.Angle.Wrap(this.targetYaw - this.yaw) * (1 - Math.exp(-rate * delta / 1000));
     // A resting companion turns towards the player when it calls.
     this.figure.orient(this.yaw - this.facing * look * (this.following ? 1.65 : 0.72) * (1 - walk));
     // Foreshorten around the mouth so walking straight keeps the bite on the path.
     const narrow = Math.abs(turn) * 0.14;
-    this.figure.setScale(this.figure.isModel ? 1 : -this.facing * (1 - narrow), breath);
-    if (this.profileView) this.figure.x = this.snout * narrow + steer * 38;
+    this.figure.setScale(this.figure.isModel ? 1 : -this.facing * (1 - narrow) * (1 - 0.68 * pivot * pivot), breath);
+    if (this.profileView) this.figure.x = (this.facing * this.snout * narrow + steer * 38) * (1 - pivot);
     // Breathing stretches upwards, the feet stay on the ground
     this.figure.y = 130 * (1 - breath) - bounce;
     const side = this.figure.isModel ? Math.sin(this.yaw) : this.facing;
     if (this.shadow) {
-      this.shadow.setX(this.figure.x - 40 * side).setAlpha(0.26 - hop * 0.12).setScale(1 - hop * 0.25);
+      this.shadow.setX(this.figure.x - 40 * side * (1 - pivot)).setAlpha(0.26 - hop * 0.12).setScale(1 - hop * 0.25 - lift * 0.18);
     }
-    this.figure.angle = side * (lean * 14 + walk * 1.5 + steer * 3);
+    this.figure.angle = side * (lean * 14 + walk * 1.5) + steer * 3;
 
     this.figure.turn('tail', wave(2.2) * 5 + step * 4 * walk - lean * 10 + turn * 9);
     this.figure.turn('arm', wave(3.1) * 7 + wave(22) * 16 * Math.max(hop, flap));
