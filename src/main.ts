@@ -10,6 +10,7 @@ import { QuestScene } from './quest/QuestScene';
 import { EndScene } from './quest/EndScene';
 import { NestScene } from './quest/NestScene';
 import { WardrobeScene } from './quest/WardrobeScene';
+import { startFullscreen } from './fullscreen';
 import { startRemote } from './remote';
 import { loadFont } from './loadFont';
 import { loadQuest } from './quest/progress';
@@ -23,6 +24,7 @@ load();
 translatePage();
 window.addEventListener('pointerdown', unlockSound, { capture: true });
 window.addEventListener('pointerup', unlockSound, { capture: true });
+startFullscreen();
 
 // Keep the original drawings available on devices without WebGL 2.
 Promise.all([

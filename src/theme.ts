@@ -1,11 +1,13 @@
+import { FILLS_SCREEN } from './fullscreen';
+
 // The room everything important fits into. Its left edge is x = 0 on every screen.
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
 
 // Phones are wider than that. There you see more of the world on both sides instead of empty bars.
 function extraWidth(): number {
-  // The app fills the whole screen a moment after the start, a browser only has its window
-  const view = 'dinoApp' in window ? screen : { width: innerWidth, height: innerHeight };
+  // The app and phones fill the whole screen a moment after the start, other browsers only have their window
+  const view = FILLS_SCREEN ? screen : { width: innerWidth, height: innerHeight };
   const [long, short] = [Math.max(view.width, view.height), Math.min(view.width, view.height)];
   // Wider than 2.4 to 1 is rare and would show the ends of the pictures
   const shape = short > 0 ? Math.min(2.4, long / short) : 0;

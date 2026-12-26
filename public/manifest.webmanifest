@@ -1,0 +1,10 @@
+{
+  "name": "Dinos gegen böse Würstchen",
+  "short_name": "Dinos",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#fdfaf0",
+  "theme_color": "#fdfaf0",
+  "icons": [{ "src": "icon.png", "sizes": "192x192", "type": "image/png" }]
+}
