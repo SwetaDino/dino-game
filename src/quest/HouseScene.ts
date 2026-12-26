@@ -10,7 +10,7 @@ import { t } from '../texts';
 import { COLORS, FONT, FULL_WIDTH, LEFT, RIGHT } from '../theme';
 import { addHomeButton } from '../ui/homeButton';
 import { addMuteButton } from '../ui/muteButton';
-import { miniSausage } from '../ui/panels';
+import { addViewButtons, toggleView, miniSausage } from '../ui/panels';
 import { furniture, quest, saveQuest, type Furniture } from './progress';
 
 const costs: Record<Furniture, number> = { bed: 10, ball: 15, trampoline: 25, pool: 40 };
@@ -75,6 +75,12 @@ export class HouseScene extends WideScene {
       this.sleep = this.label(342, 521, 'Z z z', 49).setAngle(-12).setDepth(6);
     }
     if (this.view) {
+      addViewButtons(this, control => {
+        toggleView(control);
+        this.scene.restart();
+      }, 'house');
+    }
+    if (this.view && !quest.flatDinos) {
       const box = this.add.graphics().fillStyle(0xffffff).fillRoundedRect(-103, -32, 206, 64, 24)
         .lineStyle(4, COLORS.ink).strokeRoundedRect(-103, -32, 206, 64, 24);
       const label = this.label(0, 0, quest.drawn ? t().quest.toys : t().quest.sketches, 32);
@@ -88,7 +94,7 @@ export class HouseScene extends WideScene {
     this.ready = true;
     this.buttons = furniture.map((item, i) => this.station(item, i));
     this.residents = this.view ? [] : quest.dinos.map(id => {
-      const figure = new DinoFigure(this, id).wear(quest.wearing[id]);
+      const figure = new DinoFigure(this, id, true).wear(quest.wearing[id]);
       this.add.existing(figure);
       return { figure, walking: false };
     });

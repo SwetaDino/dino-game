@@ -16,7 +16,7 @@ import { FONT, HEIGHT, WIDTH } from '../theme';
 import { AbilityButton } from '../ui/AbilityButton';
 import { DinoPov } from '../quest/DinoPov';
 import { addHeart, quest } from '../quest/progress';
-import { addEyeButton, cycleDinoView } from '../ui/panels';
+import { addViewButtons, toggleView, type ViewControl } from '../ui/panels';
 import { FieldScene } from './FieldScene';
 import { t } from '../texts';
 
@@ -68,7 +68,7 @@ export class BattleScene extends FieldScene {
     if (state.slot !== 'axe') state.slot = state.companion ? 'dino' : 'axe';
     this.addInterface(this.bossFight ? 'boss' : 'battle');
     this.hud.onDinoAgain = () => this.nextDino();
-    if (state.companion) addEyeButton(this, () => this.changeView());
+    if (state.companion) addViewButtons(this, control => this.changeView(control));
     this.axe = new FirstPersonAxe(this);
     this.companion = undefined;
     this.abilityButton = undefined;
@@ -98,7 +98,7 @@ export class BattleScene extends FieldScene {
 
   private drawView(): void {
     // The dino needs room on the left
-    this.middle = state.companion && quest.view !== 'ownEyes' ? 1060 : WIDTH / 2;
+    this.middle = state.companion && !quest.ownEyes ? 1060 : WIDTH / 2;
     this.tweens.killTweensOf(this.scenery);
     for (const thing of this.scenery) thing.destroy();
     const before = new Set(this.children.list);
@@ -111,10 +111,10 @@ export class BattleScene extends FieldScene {
     if (!id) return;
     const { kind } = DINOS[id].ability;
     // Through its own eyes the dino itself is hidden. Its shock waves then start right in front of you.
-    const x = quest.view === 'ownEyes' && (kind === 'stomp' || kind === 'roar') ? WIDTH / 2 : DINO_X;
-    const dino = new Dino(this, x, feetAt(1 / DINO_CLOSENESS), id, quest.view === 'classic').faceRight();
+    const x = quest.ownEyes && (kind === 'stomp' || kind === 'roar') ? WIDTH / 2 : DINO_X;
+    const dino = new Dino(this, x, feetAt(1 / DINO_CLOSENESS), id, quest.flatDinos).faceRight();
     this.companion = dino;
-    if (quest.view === 'ownEyes') {
+    if (quest.ownEyes) {
       dino.setVisible(false).disableInteractive();
       this.pov = new DinoPov(this, id);
     } else dino.on('pointerdown', () => dino.showHearts(3));
@@ -131,10 +131,10 @@ export class BattleScene extends FieldScene {
     this.say(t().comesAlong(id));
   }
 
-  private changeView(): void {
+  private changeView(control: ViewControl): void {
     if (!this.companion || this.usingAbility) return;
-    const message = cycleDinoView();
-    this.rebuildView();
+    const message = toggleView(control);
+    if (control === 'eye' || !quest.ownEyes) this.rebuildView();
     this.say(message);
   }
 

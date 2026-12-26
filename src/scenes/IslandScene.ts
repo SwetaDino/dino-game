@@ -9,7 +9,7 @@ import { addPlants, prepareIslandArt, type Plant } from '../objects/islandArt';
 import { HoppingEgg, WalkingDino } from '../objects/IslandWalker';
 import { MiniMap } from '../objects/MiniMap';
 import { WalkView } from '../objects/WalkView';
-import { addEyeButton, cycleDinoView, hasDinoModels } from '../ui/panels';
+import { addViewButtons, toggleView } from '../ui/panels';
 import { eggsHome, quest } from '../quest/progress';
 import { countXxlTime, journey, state } from '../state';
 import { COLORS, WIDTH } from '../theme';
@@ -72,11 +72,11 @@ export class IslandScene extends FieldScene {
     this.addInterface('island');
     this.map = new MiniMap(this);
     this.drawDinoSlots(() => this.addPlayer());
-    if (state.companion && hasDinoModels()) addEyeButton(this, () => {
+    if (state.companion) addViewButtons(this, control => {
       if (this.leaving) return;
-      this.say(cycleDinoView(true));
+      this.say(toggleView(control));
       this.addPlayer();
-    });
+    }, 'island');
 
     this.visited = new Set(['nest', 'castle', ...GANG_PLACES.map((_, i) => `gang${i}`)]);
     this.keys = this.input.keyboard?.createCursorKeys();
@@ -108,7 +108,7 @@ export class IslandScene extends FieldScene {
     countXxlTime(step);
     this.player?.move(walking ? go : 0, step, this.turning);
     this.axe.update(step * (walking ? 2.6 : 1));
-    this.view.look(journey.x, journey.y, this.heading, this.player instanceof WalkingDino && quest.view !== 'classic');
+    this.view.look(journey.x, journey.y, this.heading, this.player instanceof WalkingDino && !quest.flatDinos);
     for (const plants of [this.plants.trees, this.plants.small]) {
       for (const { image, x, y, size, farthest } of plants) this.view.place(image, x, y, size, farthest);
     }
@@ -134,7 +134,7 @@ export class IslandScene extends FieldScene {
 
   private addPlayer(): void {
     this.player?.destroy();
-    this.player = state.companion ? new WalkingDino(this, state.companion, quest.view === 'classic') : new HoppingEgg(this);
+    this.player = state.companion ? new WalkingDino(this, state.companion, quest.flatDinos) : new HoppingEgg(this);
   }
 
   // Both from -1 to 1: how much you turn to the right and how fast you walk ahead

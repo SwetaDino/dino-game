@@ -64,7 +64,7 @@ export class HouseView {
     this.world.add(key);
     for (const item of furniture) this.props.set(item, buildStation(room, a, item));
     this.ball = room.getObjectByName('ball')!;
-    this.residents = quest.dinos.map((id, i) => new Resident(scene, this.world, a, id, i, drawn));
+    this.residents = quest.dinos.map((id, i) => new Resident(scene, this.world, a, id, i, quest.flatDinos || drawn));
     scene.scale.on('resize', align);
     scene.game.canvas.parentElement!.appendChild(canvas);
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {

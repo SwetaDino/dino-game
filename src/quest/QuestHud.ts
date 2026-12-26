@@ -7,7 +7,7 @@ import { addHomeButton } from '../ui/homeButton';
 import { DirectionArrow } from '../ui/directionArrow';
 import { ExitSigns, type Sign } from '../ui/exitSigns';
 import { addMuteButton } from '../ui/muteButton';
-import { addDinoSlots, addEyeButton, addFieldTabs, addSlotBox, AXE_SLOT, frameSlot, miniSausage, openField, SAUSAGE_SLOT } from '../ui/panels';
+import { addDinoSlots, addViewButtons, type ViewControl, addFieldTabs, addSlotBox, AXE_SLOT, frameSlot, miniSausage, openField, SAUSAGE_SLOT } from '../ui/panels';
 import { DINO_ATTACKS, ENERGY, SUPER, THINGS, type Theme } from './level';
 import type { Maze, Spot } from './Maze';
 import { quest, saveQuest, type Weapon } from './progress';
@@ -37,12 +37,12 @@ export class QuestHud {
   private readonly exits: ExitSigns;
   private readonly power: Phaser.GameObjects.Container;
   private readonly powerRing: Phaser.GameObjects.Graphics;
-  private readonly eye: Phaser.GameObjects.Container;
+  readonly views: ReturnType<typeof addViewButtons>;
   private readonly axeSlot: Phaser.GameObjects.Container;
   private readonly selection: Phaser.GameObjects.Graphics;
   private dinoSlots: Phaser.GameObjects.Container[] = [];
 
-  constructor(private readonly scene: Phaser.Scene, theme: Theme, private readonly onWeapon: () => void, onPower: () => void, onView: () => void) {
+  constructor(private readonly scene: Phaser.Scene, theme: Theme, private readonly onWeapon: () => void, onPower: () => void, onView: (control: ViewControl) => void) {
     addMuteButton(scene);
     addHomeButton(scene, () => scene.scene.start('questMap'));
     addFieldTabs(scene, undefined, (field) => openField(scene, field));
@@ -89,7 +89,7 @@ export class QuestHud {
       .setSize(140, 140)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', onPower);
-    this.eye = addEyeButton(scene, onView);
+    this.views = addViewButtons(scene, onView);
     this.showWeapons();
   }
 
@@ -131,7 +131,7 @@ export class QuestHud {
 
   showWeapons(): void {
     const { weapon } = quest;
-    this.eye.setVisible(weapon !== 'axe');
+    this.views.setVisible(weapon !== 'axe');
     this.selection.clear();
     if (this.food) frameSlot(this.selection, SAUSAGE_SLOT);
     else if (weapon === 'axe') frameSlot(this.selection, AXE_SLOT);
@@ -142,7 +142,7 @@ export class QuestHud {
   say(text: string): void {
     this.scene.tweens.killTweensOf([this.message, this.plate]);
     // Keep the path and the dino's head clear in the chase view.
-    const follow = quest.weapon !== 'axe' && quest.view === 'beside';
+    const follow = quest.weapon !== 'axe' && !quest.ownEyes && !quest.flatDinos;
     this.message.setPosition(follow ? 1450 : WIDTH / 2, follow ? 828 : 790)
       .setFontSize(follow ? 37 : 46).setWordWrapWidth(follow ? 780 : 1240)
       .setText(text).setAlpha(1);

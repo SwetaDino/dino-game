@@ -25,7 +25,7 @@ import { addSignposts, turnBoards, type Signpost } from './signposts';
 import { isCountry } from './tourArt';
 import { Maze, type Spot } from './Maze';
 import { addHeart, quest, saveQuest, takePhoto, unfinished } from './progress';
-import { cycleDinoView, SAUSAGE_SLOT } from '../ui/panels';
+import { toggleView, type ViewControl, SAUSAGE_SLOT } from '../ui/panels';
 import { DinoPov } from './DinoPov';
 import { damageOf, QuestHud } from './QuestHud';
 import { prepareBoss, prepareQuestArt } from './questArt';
@@ -167,7 +167,7 @@ export class QuestScene extends WideScene {
     const slotBefore = state.slot;
     this.axe = new FirstPersonAxe(this);
     this.held = this.add.image(1290, 850, 'sausage-defeated').setScale(0.8).setAngle(-24).setDepth(8.95).setVisible(false);
-    this.hud = new QuestHud(this, this.level.theme, () => this.takeWeapon(), () => this.superpower(), () => this.changeView());
+    this.hud = new QuestHud(this, this.level.theme, () => this.takeWeapon(), () => this.superpower(), control => this.changeView(control));
     this.takeWeapon();
     this.listen();
     const { SLEEP, WAKE, SHUTDOWN } = Phaser.Scenes.Events;
@@ -181,6 +181,7 @@ export class QuestScene extends WideScene {
       this.input.keyboard?.resetKeys();
       playMusic(this.bossSeen && this.foes.some((foe) => foe.isBoss && foe.alive) ? 'boss' : this.level.theme);
       this.hud.showHearts();
+      this.hud.views.refresh();
       this.takeWeapon();
       this.hud.say(t().quest.goesOn);
     };
@@ -214,7 +215,7 @@ export class QuestScene extends WideScene {
     this.pov?.update(step, walking);
     this.axe.update(step * (walking ? 2.6 : 1));
     this.moveGates(step);
-    this.view.look(this.you, this.heading, step, !!this.dino && quest.view === 'beside');
+    this.view.look(this.you, this.heading, step, !!this.dino && !quest.flatDinos);
     for (const foe of this.foes) foe.update(this.leaving || this.showing ? 0 : step, this.you, this.maze, this.foes, this.view);
     this.showItems();
     this.showWild();
@@ -312,7 +313,10 @@ export class QuestScene extends WideScene {
   private listen(): void {
     this.keys = this.input.keyboard?.createCursorKeys();
     this.input.keyboard?.on('keydown', ({ key }: KeyboardEvent) => {
-      if (key === 'v' || key === 'V') this.changeView();
+      if (key === 'v' || key === 'V') {
+        this.changeView('eye');
+        this.hud.views.refresh();
+      }
       if (/^[1-9]$/.test(key)) this.hud.choose(this.hud.weapons[Number(key) - 1]);
     });
     // One finger walks, a second one can hit
@@ -729,21 +733,21 @@ export class QuestScene extends WideScene {
     // It also comes along into the mini-games
     state.companion = weapon;
     this.readyAt = 0;
-    if (quest.view === 'ownEyes') {
+    if (quest.ownEyes) {
       this.pov = new DinoPov(this, weapon);
       return;
     }
-    this.dino = quest.view === 'classic'
+    this.dino = quest.flatDinos
       ? new Dino(this, 400, PLAYER_FEET, weapon, true).faceRight()
       : Dino.followed(this, weapon);
     this.dino.disableInteractive().setDepth(9);
   }
 
-  private changeView(): void {
+  private changeView(control: ViewControl): void {
     if (this.showing) return;
     if (quest.weapon === 'axe' || this.leaving) return;
-    const message = cycleDinoView();
-    this.takeWeapon();
+    const message = toggleView(control);
+    if (control === 'eye' || !quest.ownEyes) this.takeWeapon();
     this.hud.say(message);
   }
 

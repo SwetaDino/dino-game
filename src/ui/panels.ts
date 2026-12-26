@@ -122,20 +122,46 @@ export function addDinoSlots(scene: Phaser.Scene, chosen: DinoId | undefined | n
   });
 }
 
-// The island always shows a whole dinosaur. Skip 3D without WebGL 2.
-export function cycleDinoView(island = false): string {
-  if (island) quest.view = quest.view === 'classic' ? 'beside' : 'classic';
-  else if (quest.view === 'classic') quest.view = 'ownEyes';
-  else quest.view = quest.view === 'ownEyes' && dinoSnapshot ? 'beside' : 'classic';
+export type ViewControl = 'eye' | 'style';
+
+export function toggleView(control: ViewControl): string {
+  if (control === 'eye') quest.ownEyes = !quest.ownEyes;
+  else quest.flatDinos = !quest.flatDinos;
   saveQuest();
-  return t().quest[quest.view];
+  if (control === 'eye' && quest.ownEyes) return t().quest.ownEyes;
+  return quest.flatDinos || !dinoSnapshot ? t().quest.classic : t().quest.beside;
 }
 
-export const hasDinoModels = (): boolean => !!dinoSnapshot;
-
-export function addEyeButton(scene: Phaser.Scene, onTap: () => void): Phaser.GameObjects.Container {
-  const eye = scene.add.graphics();
-  eye.fillStyle(0xffffff).fillCircle(0, 0, 52).lineStyle(5, COLORS.ink).strokeCircle(0, 0, 52);
-  eye.lineStyle(7, COLORS.ink).strokeEllipse(0, 0, 70, 42).fillStyle(COLORS.ink).fillCircle(0, 0, 14);
-  return scene.add.container(95, 545, [eye]).setDepth(11).setSize(110, 110).setInteractive({ useHandCursor: true }).on('pointerdown', onTap);
+// Two independent controls. Keep both at scene level for TV remote navigation.
+export function addViewButtons(scene: Phaser.Scene, change: (control: ViewControl) => void, layout: 'game' | 'island' | 'house' = 'game') {
+  const buttons: Phaser.GameObjects.Container[] = [];
+  const painters: (() => void)[] = [];
+  const refresh = () => painters.forEach(paint => paint());
+  function button(control: ViewControl, x: number, y: number, parts: Phaser.GameObjects.GameObject[]) {
+    buttons.push(scene.add.container(x, y, parts).setSize(112, layout === 'house' ? 66 : 110).setDepth(11)
+      .setInteractive({ useHandCursor: true }).on('pointerdown', () => { change(control); refresh(); }));
+  }
+  if (layout === 'game') {
+    const eye = scene.add.graphics();
+    painters.push(() => {
+      eye.clear().fillStyle(quest.ownEyes ? COLORS.mustard : 0xffffff).fillCircle(0, 0, 52)
+        .lineStyle(5, COLORS.ink).strokeCircle(0, 0, 52);
+      eye.lineStyle(7, COLORS.ink).strokeEllipse(0, 0, 70, 42).fillStyle(COLORS.ink).fillCircle(0, 0, 14);
+    });
+    button('eye', 95, 545, [eye]);
+  }
+  if (dinoSnapshot || layout === 'house') {
+    const h = layout === 'house' ? 64 : 94;
+    const badge = scene.add.graphics();
+    const label = scene.add.text(0, 0, '', { fontFamily: FONT, fontSize: layout === 'house' ? 34 : 43, fontStyle: 'bold', color: '#282828' }).setOrigin(0.5);
+    painters.push(() => {
+      badge.clear().fillStyle(quest.flatDinos ? 0xffffff : 0xace3ff).fillRoundedRect(-56, -h / 2, 112, h, 22)
+        .lineStyle(5, COLORS.ink).strokeRoundedRect(-56, -h / 2, 112, h, 22);
+      label.setText(quest.flatDinos ? '2D' : '3D');
+    });
+    if (layout === 'house') button('style', 585, 47, [badge, label]);
+    else button('style', 95, layout === 'game' ? 417 : 545, [badge, label]);
+  }
+  refresh();
+  return { refresh, setVisible: (visible: boolean) => buttons.forEach(b => b.setVisible(visible)) };
 }

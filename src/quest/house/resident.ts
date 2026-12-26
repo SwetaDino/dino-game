@@ -5,6 +5,7 @@ import { HATS } from '../../objects/hats';
 import { bake } from '../../objects/islandArt';
 import { quest, type Furniture } from '../progress';
 import { at, group, Shapes } from './shapes';
+import { flatDino } from './flatDino';
 import { sketch } from './sketch';
 import { stations } from './room';
 
@@ -20,6 +21,7 @@ const skins: Record<DinoId, [number, number, number]> = {
 
 export class Resident {
   root: T.Group;
+  private flat?: ReturnType<typeof flatDino>;
   private body: T.Group;
   private head!: T.Group;
   private tail!: T.Group;
@@ -47,6 +49,10 @@ export class Resident {
     this.heart = at(this.root, new T.Sprite(new T.SpriteMaterial({map})), 0, 3, 0);
     this.bubbles = group(this.root);
     for (let i = 0; i < 6; i++) a.oval(this.bubbles, 0xadf6ff, 0, 0, 0, 0.086, 0.086, 0.086);
+    if (quest.flatDinos) {
+      this.flat = flatDino(scene, this.body, id);
+      return;
+    }
     let anchor: T.Group;
     if (drawn) {
       const model = sketch(this.body, a, id);
@@ -157,7 +163,7 @@ export class Resident {
       : bed ? -1.4 : activity === 'ball' ? -1.06 : (this.end.x > 0 ? -restingAngle : restingAngle) + Math.sin(t * 1.7) * 0.13;
     this.heading += Math.atan2(Math.sin(yaw - this.heading), Math.cos(yaw - this.heading)) * 0.2;
     if (this.since < 0) this.heading = yaw;
-    this.root.rotation.y = this.heading;
+    this.root.rotation.y = this.flat ? 0 : this.heading;
     if (pool) {
       this.root.position.x += Math.sin(t * 1.6) * 0.29;
       this.root.position.z += Math.cos(t * 1.6) * 0.26;
@@ -167,6 +173,18 @@ export class Resident {
     this.root.position.y = walking ? Math.sin(Math.PI * u) * 1.28 : bed ? (this.drawn ? 0.66 : 0.94) : pool ? 1.33 - this.size * 1.2 + Math.sin(t * 4) * 0.085
       : activity === 'trampoline' ? 0.8 + bounce * 1.95 : 0.08;
     this.body.position.y = Math.sin(t * 3.2) * 0.028 + happy * Math.abs(Math.sin(happy * 9)) * 0.63;
+    if (this.flat) {
+      const { root, far, near, arm, eye, tail } = this.flat;
+      const step = walking ? Math.sin(t * 19) * 0.5 : bounce * 0.45;
+      root.scale.x = yaw > 0 ? -1 : 1;
+      root.rotation.z = bed ? 0.34 : pool ? Math.sin(t * 4) * 0.12 : bounce * 0.15;
+      eye.scale.y = bed || t % 3.7 < 0.14 ? 0.08 : 1;
+      tail.rotation.z = Math.sin(t * 3) * (bed ? 0.04 : 0.16);
+      far.rotation.z = step;
+      near.rotation.z = -step - (activity === 'ball' ? (1 - kick) * 1.15 : 0);
+      arm.rotation.z = pool ? Math.sin(t * 6) * 0.85 : -bounce - happy;
+      return;
+    }
     this.body.rotation.x = bed ? 0.47 : pool ? 0.085 : -bounce * 0.17;
     this.head.rotation.x = bed ? -0.24 : Math.sin(t * 3) * 0.066;
     this.head.rotation.z = Math.sin(t * 2) * 0.087;
