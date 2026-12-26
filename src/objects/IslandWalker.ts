@@ -3,18 +3,14 @@ import { drawEgg } from '../draw';
 import type { DinoId } from '../state';
 import { Dino } from './Dino';
 
-// Position of the egg and the classic side view.
+// Position of the egg.
 const SPOT = { x: 270, y: 870 };
 
 export class WalkingDino {
   private readonly dino: Dino;
 
   constructor(scene: Phaser.Scene, id: DinoId, classic = false) {
-    if (classic) {
-      this.dino = new Dino(scene, SPOT.x, SPOT.y, id, true).faceRight();
-      const size = this.dino.scaleX * 0.72;
-      this.dino.setScale(size).setY(SPOT.y - 134 * size);
-    } else this.dino = Dino.followed(scene, id);
+    this.dino = classic ? Dino.sideView(scene, id, 0.72) : Dino.followed(scene, id);
     this.dino.setDepth(7);
     this.dino.on('pointerdown', () => this.cheer());
   }

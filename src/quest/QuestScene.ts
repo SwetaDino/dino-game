@@ -1,5 +1,4 @@
 import { DINOS } from '../config';
-import { PLAYER_FEET } from '../perspective';
 import * as Phaser from 'phaser';
 import { WideScene } from '../WideScene';
 import { playMusic } from '../music';
@@ -45,6 +44,9 @@ const DIG_RANGE = 1.9;
 const HINT_AFTER = 10;
 
 const SANTA_SAUSAGES = 10;
+const FOOD = 'fFhp';
+const PICKUP_RANGE = 0.75;
+const MAGNET_RANGE = 1.4;
 
 interface Item extends Spot { letter: string; picture: Phaser.GameObjects.Image; backAt: number; gone: boolean }
 interface DigSpot extends Spot { picture: Phaser.GameObjects.Image; hides: 'thing' | 'sock' | 'duck'; dug: boolean }
@@ -517,7 +519,19 @@ export class QuestScene extends WideScene {
     for (const item of this.items) {
       if (item.letter === 'S') {
         if (this.distanceTo(item) < 1.6) this.sayOnce('sign', t().quest.signs[this.index]);
-      } else if (!item.gone && this.distanceTo(item) < 0.75) this.take(item);
+        continue;
+      }
+      if (item.gone) continue;
+      const distance = this.distanceTo(item);
+      const magnet = quest.flatDinos && (FOOD.includes(item.letter) || 'rT'.includes(item.letter)) ? this.dino : undefined;
+      if (distance >= (magnet ? MAGNET_RANGE : PICKUP_RANGE)) continue;
+      if (magnet) {
+        if (!this.maze.sees(this.you, item)) continue;
+        // Allow the usual close pickup even when the item is already underfoot.
+        const ahead = (item.x - this.you.x) * Math.cos(this.heading) + (item.y - this.you.y) * Math.sin(this.heading);
+        if (distance >= PICKUP_RANGE && ahead <= 0) continue;
+      }
+      this.take(item, magnet);
     }
     const hungry = this.hungryDino();
     this.hud.hungryNear = hungry !== undefined;
@@ -545,19 +559,17 @@ export class QuestScene extends WideScene {
     }
   }
 
-  private take(item: Item): void {
+  private take(item: Item, magnet?: Dino): void {
     const { letter } = item;
     if (letter === 'h') {
       if (quest.weapon === 'axe') {
         this.sayOnce('pepper', t().quest.needDino);
         return;
       }
-      sounds.munch();
       this.hud.say(t().quest.pepper);
       this.time.delayedCall(950, () => this.sneeze());
     } else if (letter === 'p') {
       this.energy = Math.min(ENERGY.full, this.energy + ENERGY.food.p);
-      sounds.munch();
       this.hud.say(t().quest.peas);
       this.time.delayedCall(1100, () => sounds.rumble());
       this.time.delayedCall(2100, () => this.fart());
@@ -566,7 +578,6 @@ export class QuestScene extends WideScene {
       if (this.energy >= ENERGY.full) return;
       this.energy = Math.min(ENERGY.full, this.energy + ENERGY.food[letter]);
       item.backAt = this.clock + ENERGY.growsAgain;
-      sounds.munch();
       this.hud.say(t().quest.yum);
       if (quest.weapon !== 'axe') this.time.delayedCall(1300, () => this.burp());
     } else if (letter === 'r') {
@@ -583,6 +594,10 @@ export class QuestScene extends WideScene {
       this.earn(TREASURE_SAUSAGES);
       this.hud.say(t().quest.treasure(TREASURE_SAUSAGES, heart));
     } else this.takeEgg();
+    const food = FOOD.includes(letter);
+    if (magnet) magnet.attract(item.picture, food);
+    else if (food) sounds.munch();
+    item.picture.setVisible(false);
     item.gone = true;
   }
 
@@ -738,7 +753,7 @@ export class QuestScene extends WideScene {
       return;
     }
     this.dino = quest.flatDinos
-      ? new Dino(this, 400, PLAYER_FEET, weapon, true).faceRight()
+      ? Dino.sideView(this, weapon)
       : Dino.followed(this, weapon);
     this.dino.disableInteractive().setDepth(9);
   }

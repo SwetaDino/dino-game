@@ -142,7 +142,7 @@ export class QuestHud {
   say(text: string): void {
     this.scene.tweens.killTweensOf([this.message, this.plate]);
     // Keep the path and the dino's head clear in the chase view.
-    const follow = quest.weapon !== 'axe' && !quest.ownEyes && !quest.flatDinos;
+    const follow = quest.weapon !== 'axe' && !quest.ownEyes;
     this.message.setPosition(follow ? 1450 : WIDTH / 2, follow ? 828 : 790)
       .setFontSize(follow ? 37 : 46).setWordWrapWidth(follow ? 780 : 1240)
       .setText(text).setAlpha(1);

@@ -327,6 +327,7 @@ export class DinoFigure extends Phaser.GameObjects.Container {
   readonly size: number;
   readonly jawAngle: number;
   private readonly pivots: Rig['pivots'];
+  private depthTurn = 0;
   private hat?: Phaser.GameObjects.Graphics;
   private readonly model?: ReturnType<ModelFactory>;
   private readonly pieces: { part: Part; box: Phaser.GameObjects.Container }[];
@@ -382,8 +383,9 @@ export class DinoFigure extends Phaser.GameObjects.Container {
   }
 
   // The drawing swings whole legs. The model bends the knees and plants the feet.
-  stride(phase: number, walk: number, hop: number): number {
+  stride(phase: number, walk: number, hop: number, depthTurn = 0): number {
     if (this.model) return this.model.stride(phase, walk, hop);
+    this.depthTurn = depthTurn;
     const step = Math.sin(phase);
     this.turn('nearLeg', step * 30 * walk - hop * 22);
     this.turn('farLeg', -step * 30 * walk + hop * 22);
@@ -397,6 +399,16 @@ export class DinoFigure extends Phaser.GameObjects.Container {
     this.model?.turn(part, angle, scaleY);
     if (!this.pieces.length) return;
     let [x, y] = pivot;
+    // Shift the two legs past each other and let the eye lead the turn.
+    if (this.depthTurn) {
+      if (part === 'nearLeg') x -= 9 * this.depthTurn;
+      if (part === 'farLeg') {
+        x += 9 * this.depthTurn;
+        scaleY *= 1 - 0.065 * Math.abs(this.depthTurn);
+      }
+      if (part === 'eye') x -= 7 * this.depthTurn;
+      if (part === 'arm' || part === 'wing') x -= 6 * this.depthTurn;
+    }
     if (ON_HEAD.includes(part)) {
       const [hx, hy] = this.pivots.head ?? [0, 0];
       const r = Phaser.Math.DegToRad(headAngle);

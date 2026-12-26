@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { DINOS, type DinoInfo } from '../config';
 import { drawHeart } from '../draw';
+import { HEIGHT, LEFT, RIGHT, WIDTH } from '../theme';
 import { PLAYER_FEET } from '../perspective';
 import { groundAt } from '../scenes/FieldScene';
 import { sounds } from '../sound';
@@ -36,6 +37,36 @@ export class Dino extends Phaser.GameObjects.Container {
   private phase = 0;
   private pace = 1;
   private nextBlink = 2;
+  private eating = 0;
+  private profileView = false;
+  private depthTurn = 0;
+  private steer = 0;
+
+  // Distance from the drawing's centre to the bite point.
+  private get snout(): number {
+    switch (this.id) {
+      case 'microraptor': return 108;
+      case 'velociraptor':
+      case 'deinonychus': return 130;
+      case 'spinosaurus': return 178;
+      default: return 154;
+    }
+  }
+
+  static sideView(scene: Phaser.Scene, id: DinoId, size = 1): Dino {
+    const dino = new Dino(scene, 0, PLAYER_FEET, id, true).faceRight();
+    dino.profileView = true;
+    dino.home.scale *= size;
+    dino.home.x = WIDTH / 2 - dino.snout * dino.home.scale;
+    dino.home.y = PLAYER_FEET - FEET * dino.home.scale;
+    dino.addShadow();
+    return dino.setScale(dino.home.scale).setPosition(dino.home.x, dino.home.y);
+  }
+
+  private addShadow(): void {
+    this.shadow = this.scene.add.ellipse(0, FEET, 178, 39, 0x364225, 0.26);
+    this.addAt(this.shadow, 0);
+  }
   private readonly idleTimer: Phaser.Time.TimerEvent;
 
   constructor(scene: Phaser.Scene, x: number, groundY: number, readonly id: DinoId, classic = false) {
@@ -66,8 +97,7 @@ export class Dino extends Phaser.GameObjects.Container {
     const ground = PLAYER_FEET;
     const dino = new Dino(scene, 805, ground, id).faceRight();
     dino.following = true;
-    dino.shadow = scene.add.ellipse(0, FEET, 178, 39, 0x364225, 0.26);
-    dino.addAt(dino.shadow, 0);
+    dino.addShadow();
     dino.yaw = dino.targetYaw = FORWARD;
     dino.figure.orient(FORWARD);
     dino.home.scale *= 0.76;
@@ -90,6 +120,13 @@ export class Dino extends Phaser.GameObjects.Container {
     if (this.performing || this.scene.tweens.isTweening(this)) return;
     const blend = 1 - Math.exp(-delta / 80);
     this.pose.walk = Phaser.Math.Linear(this.pose.walk, Math.abs(speed), blend);
+    if (this.profileView) {
+      // The drawing faces right. Turning left shows more of its back.
+      this.steer += (steering - this.steer) * blend;
+      this.depthTurn += (speed * (1 - 0.6 * Math.abs(steering)) - this.depthTurn) * blend;
+      this.pace = speed || this.pace;
+      return;
+    }
     // Camera-relative headings: zero looks at us, PI looks down the path.
     // Keep angles continuous through PI when turning left across the path.
     const forward = speed > 0 || (this.following && speed === 0);
@@ -161,6 +198,32 @@ export class Dino extends Phaser.GameObjects.Container {
         this.performing = false;
         this.rest();
         done();
+      },
+    });
+  }
+
+  // The pickup is already credited. Only the flight and chewing are cosmetic.
+  attract(picture: Phaser.GameObjects.Image, food: boolean): void {
+    const scene = this.scene;
+    const start = picture.visible ? picture.getCenter() : { x: WIDTH / 2, y: HEIGHT };
+    start.x = Phaser.Math.Clamp(start.x, LEFT, RIGHT);
+    start.y = Math.min(start.y, HEIGHT);
+    const scale = Math.min(picture.visible ? picture.scaleX : 1, 220 / picture.width);
+    const icon = scene.add.image(start.x, start.y, picture.texture.key).setDepth(9.5).setScale(scale);
+    const duration = 360;
+    if (food) this.eating = duration + 330;
+    scene.tweens.addCounter({
+      from: 0, to: 1, duration, ease: 'Sine.InOut',
+      onUpdate: tween => {
+        if (!this.active) { icon.setVisible(false); return; }
+        const t = tween.getValue() ?? 0;
+        const target = this.figure.getWorldTransformMatrix().transformPoint(food ? -this.snout : -65, food ? -58 : 12);
+        icon.setPosition(Phaser.Math.Linear(start.x, target.x, t), Phaser.Math.Linear(start.y, target.y, t) - 96 * Math.sin(t * Math.PI));
+        icon.setScale(scale * (1 - 0.94 * t));
+      },
+      onComplete: () => {
+        icon.destroy();
+        if (food && this.active) sounds.munch();
       },
     });
   }
@@ -239,29 +302,38 @@ export class Dino extends Phaser.GameObjects.Container {
     const phase = this.phase;
     const step = Math.sin(phase);
 
+    const depth = this.depthTurn * (1 - lean);
+    const steer = this.steer * (1 - lean);
+    const turn = depth - steer * 0.65;
     const breath = 1 + 0.018 * wave(2.6);
-    const bounce = this.figure.stride(phase, walk, hop) + hop * 55;
+    const bounce = this.figure.stride(phase, walk, hop, turn) + hop * 55;
     const rate = lean > 0 || this.scene.tweens.isTweening(this) ? 18 : 10;
     this.yaw += Phaser.Math.Angle.Wrap(this.targetYaw - this.yaw) * (1 - Math.exp(-rate * delta / 1000));
     // A resting companion turns towards the player when it calls.
     this.figure.orient(this.yaw - this.facing * look * (this.following ? 1.65 : 0.72) * (1 - walk));
-    this.figure.setScale(this.figure.isModel ? 1 : -this.facing, breath);
+    // Foreshorten around the mouth so walking straight keeps the bite on the path.
+    const narrow = Math.abs(turn) * 0.14;
+    this.figure.setScale(this.figure.isModel ? 1 : -this.facing * (1 - narrow), breath);
+    if (this.profileView) this.figure.x = this.snout * narrow + steer * 38;
     // Breathing stretches upwards, the feet stay on the ground
     this.figure.y = 130 * (1 - breath) - bounce;
     const side = this.figure.isModel ? Math.sin(this.yaw) : this.facing;
     if (this.shadow) {
-      this.shadow.setX(-40 * side).setAlpha(0.26 - hop * 0.12).setScale(1 - hop * 0.25);
+      this.shadow.setX(this.figure.x - 40 * side).setAlpha(0.26 - hop * 0.12).setScale(1 - hop * 0.25);
     }
-    this.figure.angle = side * (lean * 14 + walk * 1.5);
+    this.figure.angle = side * (lean * 14 + walk * 1.5 + steer * 3);
 
-    this.figure.turn('tail', wave(2.2) * 5 + step * 4 * walk - lean * 10);
+    this.figure.turn('tail', wave(2.2) * 5 + step * 4 * walk - lean * 10 + turn * 9);
     this.figure.turn('arm', wave(3.1) * 7 + wave(22) * 16 * Math.max(hop, flap));
     // The wing folds up and down by squashing it, from lying flat to raised above the back
     this.figure.turn('wing', wave(2.6) * 3 - flap * 12, 1 - flap * (1.3 + 1.3 * wave(26)));
 
-    const head = wave(1.7) * 2.5 + look * 11 + Math.sin(2 * phase - 0.6) * 1.8 * walk;
+    const head = turn * 6 + wave(1.7) * 2.5 + look * 11 + Math.sin(2 * phase - 0.6) * 1.8 * walk;
     this.figure.turn('head', head);
-    this.figure.turn('jaw', -jaw * this.figure.jawAngle, 1, head);
+    this.eating = Math.max(0, this.eating - delta);
+    const munch = this.eating > 330 ? Phaser.Math.Clamp((570 - this.eating) / 180, 0, 1)
+      : Math.abs(Math.sin(this.eating * Math.PI / 220));
+    this.figure.turn('jaw', -Math.max(jaw, munch) * this.figure.jawAngle, 1, head);
     if (t > this.nextBlink + 0.13) this.nextBlink = t + Phaser.Math.FloatBetween(1.8, 4.5);
     this.figure.turn('eye', 0, t > this.nextBlink ? 0.12 : 1, head);
   }
