@@ -1,6 +1,6 @@
 // All sound effects are made by the browser itself, only the music comes from files
 
-import { connectMusic } from './music';
+import { connectMusic, pauseMusic } from './music';
 
 const MUTE_KEY = 'sweta-dino-muted';
 
@@ -53,6 +53,7 @@ export function unlockSound(): void {
 // No music while the game is in the background
 document.addEventListener('visibilitychange', () => {
   if (!context) return;
+  pauseMusic(document.hidden);
   if (document.hidden) void context.suspend();
   else void context.resume();
 });

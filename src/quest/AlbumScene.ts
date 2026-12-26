@@ -9,7 +9,7 @@ import { COLORS, FONT, FULL_WIDTH } from '../theme';
 import { LEVELS } from './level';
 import { LAND } from './mapArt';
 import { quest } from './progress';
-import { preparePhoto } from './questArt';
+import { preparePhoto, preparePlant } from './questArt';
 
 export class AlbumScene extends WideScene {
   private victory = false;
@@ -44,6 +44,7 @@ export class AlbumScene extends WideScene {
     }
     g.fillStyle(LAND[photo.theme]).fillRect(240, 526, 1440, 276);
     bakeTree(this, 'tree-big', 2);
+    preparePlant(this, photo.theme);
     for (const x of [390, 1530]) {
       const plant = this.textures.exists('plant-' + photo.theme) ? 'plant-' + photo.theme : 'tree-big';
       this.add.image(x, 442, plant).setScale(0.39);

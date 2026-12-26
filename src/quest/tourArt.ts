@@ -382,7 +382,7 @@ export const TOUR_BALD: Partial<Record<Boss, Figure>> = { sumo, liver: LIVER.bal
 export const TOUR_HATS: Partial<Record<Boss, (g: G) => void>> = { sumo: (g) => wig(g, 0, 50), liver: LIVER.clip, mama: ITALY.hat, bigdog: USA.hair };
 
 export const TOUR_PLANTS: Record<Tour, (g: G) => void> = { japan: sakura, russia: birch, germany: fir, italy: ITALY.plant, australia: AUSTRALIA.plant, usa: USA.plant, india: INDIA.plant };
-const HOUSES: Record<Country, (g: G) => void> = { picnic: FRANCE.house, ice: FINLAND.house, beach: SPAIN.house, japan: teaHouse, russia: izba, germany: timbered, italy: ITALY.house, australia: AUSTRALIA.house, usa: USA.house, india: INDIA.house };
+export const HOUSES: Record<Country, (g: G) => void> = { picnic: FRANCE.house, ice: FINLAND.house, beach: SPAIN.house, japan: teaHouse, russia: izba, germany: timbered, italy: ITALY.house, australia: AUSTRALIA.house, usa: USA.house, india: INDIA.house };
 
 function pretzel(g: G): void {
   const dough: Point[] = [...curve([-38, 40], [20, 10], [48, -22]), ...curve([48, -22], [46, -62], [4, -34]), ...curve([4, -34], [-46, -62], [-48, -22]), ...curve([-48, -22], [-20, 10], [38, 40])];

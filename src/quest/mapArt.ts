@@ -43,14 +43,15 @@ export function drawMapLand(scene: Phaser.Scene): void {
     const theme = key === 'tree' ? 'jungle' : key === 'palm' ? 'beach' : (key.slice(6) as Theme);
     const [[fromX, fromY], [toX, toY]] = [DRAWN_AT[theme]!, PLACES[theme]];
     const [x, y] = [toX + (px - fromX) * SMALLER, toY + (py - fromY) * SMALLER];
-    scene.add.image(x, y, key).setScale((key === 'tree' ? 0.4 : 0.2) * SMALLER).setDepth(y / 1000);
+    // The pictures for the map are a quarter of the size of those in the levels
+    scene.add.image(x, y, key === 'tree' ? key : `map-${key}`).setScale((key === 'tree' ? 0.4 : 0.8) * SMALLER).setDepth(y / 1000);
   }
   for (const [theme, [x, y]] of Object.entries(PLACES)) {
     if (!isTour(theme)) continue;
     // Less room in the upper row
-    const [aside, scale] = y < 500 ? [100, 0.14] : [119, 0.17];
-    scene.add.image(x - aside, y - 12, `plant-${theme}`).setScale(scale).setDepth(y / 1000);
-    scene.add.image(x + aside, y - 6, `house-${theme}`).setScale(scale).setDepth(y / 1000);
+    const [aside, scale] = y < 500 ? [100, 0.56] : [119, 0.68];
+    scene.add.image(x - aside, y - 12, `map-plant-${theme}`).setScale(scale).setDepth(y / 1000);
+    scene.add.image(x + aside, y - 6, `map-house-${theme}`).setScale(scale).setDepth(y / 1000);
   }
 }
 

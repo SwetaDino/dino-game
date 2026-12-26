@@ -3,14 +3,15 @@ import {
   curve, drawBerries, drawBush, drawChest, drawEgg, drawGlasses, drawKnightBody, drawMeal, drawSausageBody, drawSausageFace, marker, type G,
 } from '../draw';
 import { isLand, MAP, PATH, shore, treePlaces } from '../islandMap';
+import { hasPicture } from '../pictures';
 import { COLORS } from '../theme';
 
-// Not more than 4096 pixels wide, so it fits into the memory of every phone
-const GROUND_SCALE = 1;
+// The whole island in full size would need 37 MB, too much for a TV box
+const GROUND_SCALE = 0.6;
 
 // Draws something once into a picture. Many copies of a picture are much faster than many drawings.
 export function bake(scene: Phaser.Scene, key: string, width: number, height: number, scale: number, draw: (g: G) => void): void {
-  if (scene.textures.exists(key)) return;
+  if (hasPicture(scene, key)) return;
   const g = scene.make.graphics({}, false);
   g.translateCanvas(width / 2, height / 2);
   g.scaleCanvas(scale, scale);
@@ -106,7 +107,7 @@ export function addPlants(scene: Phaser.Scene): { trees: Plant[]; small: Plant[]
 }
 
 function bakeGround(scene: Phaser.Scene): void {
-  if (!scene.textures.exists('ground')) {
+  if (!hasPicture(scene, 'ground')) {
     const texture = scene.textures.createCanvas('ground', MAP.width * GROUND_SCALE, MAP.height * GROUND_SCALE);
     if (!texture) return;
     const ctx = texture.getContext();

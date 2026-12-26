@@ -10,7 +10,7 @@ import type { Boss, Theme } from './level';
 import { SPAIN } from './spain';
 import { MOVES } from './moves';
 import { tarzan } from './newBosses';
-import { COUNTRY_SAUSAGES, isCountry, prepareCountryArt, TOUR_BALD, TOUR_BOSSES, TOUR_HATS, TOUR_PLANTS, TOUR_SMALL, TOUR_THINGS, type Country } from './tourArt';
+import { COUNTRY_SAUSAGES, HOUSES, isCountry, prepareCountryArt, TOUR_BALD, TOUR_BOSSES, TOUR_HATS, TOUR_PLANTS, TOUR_SMALL, TOUR_THINGS, type Country } from './tourArt';
 
 type Look = Mood | 'back';
 const LOOKS: Look[] = ['angry', 'laugh', 'defeated', 'tongue', 'silly', 'back'];
@@ -246,7 +246,21 @@ const BALD: Partial<Record<Boss, Figure>> = {
   ...TOUR_BALD,
 };
 
-// The map only needs one picture of each boss
+// The map shows everything small, so its pictures are small too
+export function prepareMapPictures(scene: Phaser.Scene, theme: Theme, boss: Boss): void {
+  const figure = BOSSES[boss];
+  const { width, height = width === 310 ? 405 : 480, body } = figure;
+  bake(scene, `map-${boss}`, width / 2, height / 2, 0.5, (g) => {
+    body(g);
+    addFace(scene, g, figure, 'angry');
+  });
+  const plant = PLANTS[theme];
+  if (plant) bake(scene, `map-plant-${theme}`, 150, 190, 0.5, plant);
+  if (theme === 'beach') bake(scene, 'map-palm', 150, 190, 0.5, palm);
+  if (isCountry(theme)) bake(scene, `map-house-${theme}`, 160, 190, 0.5, HOUSES[theme]);
+}
+
+// The exits only need one picture of the king
 export function prepareBossPicture(scene: Phaser.Scene, boss: Boss): void {
   bakeFigure(scene, boss, BOSSES[boss], ['angry']);
 }

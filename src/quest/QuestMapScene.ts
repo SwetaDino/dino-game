@@ -13,8 +13,7 @@ import { addFieldTabs, addSlotBox, AXE_SLOT, miniSausage, openField } from '../u
 import { COUNTRIES, LEVELS, NEIGHBORS, type Theme } from './level';
 import { drawMapLand, PLACES } from './mapArt';
 import { eggsHome, isOpen, quest, unfinished } from './progress';
-import { prepareBossPicture, preparePlant } from './questArt';
-import { isCountry, prepareCountryArt } from './tourArt';
+import { prepareMapPictures } from './questArt';
 
 const SIZE = 0.6;
 
@@ -33,9 +32,7 @@ export class QuestMapScene extends WideScene {
     playMusic('intro');
     bakeTree(this);
     for (const { theme, boss } of LEVELS) {
-      preparePlant(this, theme);
-      if (isCountry(theme)) prepareCountryArt(this, theme);
-      prepareBossPicture(this, boss);
+      prepareMapPictures(this, theme, boss);
     }
     drawMapLand(this);
 
@@ -139,7 +136,7 @@ export class QuestMapScene extends WideScene {
     const box = this.add.graphics();
     box.fillStyle(COLORS.ink).fillCircle(0, 0, 112).fillStyle(open ? 0xffffff : 0xd7dbe0).fillCircle(0, 0, 103);
     const parts: Phaser.GameObjects.GameObject[] = [box];
-    parts.push(this.add.image(0, 4, `${LEVELS[i].boss}-angry`).setScale(0.4).setAlpha(open ? 1 : 0.4));
+    parts.push(this.add.image(0, 4, `map-${LEVELS[i].boss}`).setScale(0.8).setAlpha(open ? 1 : 0.4));
     if (done) {
       const tick = this.add.graphics({ x: 80, y: -75 });
       tick.fillStyle(COLORS.ink).fillCircle(0, 0, 38).fillStyle(COLORS.grass).fillCircle(0, 0, 32);

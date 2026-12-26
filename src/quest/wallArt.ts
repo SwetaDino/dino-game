@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { hasPicture } from '../pictures';
 import type { Theme } from './level';
 
 // Pictures of everything that blocks the way, cut into thin upright strips
@@ -98,7 +99,7 @@ export const stripName = (cell: string, along: number): number => ORDER.indexOf(
 // Returns the name of the picture
 export function prepareWalls(scene: Phaser.Scene, theme: Theme): string {
   const key = `quest-walls-${theme}`;
-  if (scene.textures.exists(key)) return key;
+  if (hasPicture(scene, key)) return key;
   const texture = scene.textures.createCanvas(key, STRIPS * ORDER.length, HIGH);
   if (!texture) return key;
   const pen = texture.getContext();
