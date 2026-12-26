@@ -89,7 +89,9 @@ export class QuestScene extends WideScene {
   private exits: Exit[] = [];
   private posts: Signpost[] = [];
   private portrait?: GatePortrait;
-  private hasEgg = false;
+  private get hasEgg(): boolean {
+    return quest.done.includes(this.level.theme);
+  }
   private firstTime = true;
   private readonly known = new Set<object>();
   // When you found or tamed the last one
@@ -115,16 +117,18 @@ export class QuestScene extends WideScene {
   create({ level = 0, portal = false }: { level?: number; portal?: boolean }): void {
     this.index = level;
     this.level = LEVELS[level];
+    const { theme } = this.level;
+    this.firstTime = !this.hasEgg;
+    this.found = this.firstTime ? 0 : THINGS;
     Object.assign(this, {
-      menuOpen: false, energy: ENERGY.full, charge: 0, showing: false, throwingSock: false, found: 0, luckAt: 0, hasEgg: false, firstTime: !quest.done.includes(LEVELS[level].theme), beaten: 0, treasures: 0, readyAt: 0, bossSeen: false,
+      menuOpen: false, energy: ENERGY.full, charge: 0, showing: false, throwingSock: false, luckAt: 0, beaten: 0, treasures: 0, readyAt: 0, bossSeen: false,
       leaving: false, turning: 0, clock: 0, mapClock: 0, steering: undefined, dino: undefined, pov: undefined, dancer: undefined, santa: undefined,
     });
     this.told.clear();
     this.known.clear();
     playMusic(this.level.theme);
     prepareQuestArt(this, this.level.theme);
-    prepareBoss(this, this.level.boss);
-    const { theme } = this.level;
+    if (this.firstTime || theme === 'castle') prepareBoss(this, this.level.boss);
     const rows = quest.done.length === 0 ? this.level.rows : shuffled(this.level);
     // Behind the cracked rock lies one treasure less, there is the secret exit
     this.maze = new Maze(theme === 'castle' ? rows : rows.join('\n').replace('T', 'Q').split('\n'));
@@ -136,19 +140,32 @@ export class QuestScene extends WideScene {
     const ahead = this.maze.straightWay(start, this.maze.find('r')[0], true)?.[1] ?? start;
     this.heading = Math.atan2(ahead.y - start.y, ahead.x - start.x);
 
-    this.gates = this.maze.find('DRX').map((gate) => ({ ...gate, moving: false }));
-    this.items = this.maze.find('fFphrTES').map((spot) => ({ ...spot, picture: this.add.image(0, 0, spot.letter === 'r' ? this.thing : `item-${spot.letter}`).setOrigin(0.5, 0.85), backAt: 0, gone: spot.letter === 'E' }));
+    this.gates = this.maze.find(this.firstTime ? 'DRX' : 'DX').map((gate) => ({ ...gate, moving: false }));
+    this.items = this.maze.find(this.firstTime ? 'fFphrTES' : 'fFphTS').map((spot) => ({ ...spot, picture: this.add.image(0, 0, spot.letter === 'r' ? this.thing : `item-${spot.letter}`).setOrigin(0.5, 0.85), backAt: 0, gone: spot.letter === 'E' }));
     const hides = Phaser.Math.RND.shuffle<DigSpot['hides']>(['thing', 'sock', 'duck']);
-    this.digs = this.maze.find('x').map((spot, i) => ({ x: spot.x, y: spot.y, hides: hides[i], dug: false, picture: this.add.image(0, 0, 'dig') }));
+    this.digs = this.maze.find('x').flatMap((spot, i) => {
+      const hidesHere = hides[i];
+      if (!this.firstTime && hidesHere === 'thing') return [];
+      return [{ x: spot.x, y: spot.y, hides: hidesHere, dug: false, picture: this.add.image(0, 0, 'dig') }];
+    });
     this.digTarget = undefined;
     this.digSight = this.makeDigSight();
     this.exits = theme === 'castle' ? [] : addExits(this, this.maze, theme);
     this.posts = addSignposts(this, this.maze, this.exits);
-    this.portrait = addGatePortrait(this, this.maze, this.level.boss);
+    this.portrait = this.firstTime ? addGatePortrait(this, this.maze, this.level.boss) : undefined;
+    // Keep the gate closed during exit placement so both sides retain their usual exits.
+    if (!this.firstTime) {
+      for (const gate of this.maze.find('R')) this.maze.setOpenness(gate.x, gate.y, 1);
+      // The castle has no exits. The friendly king lets you revisit the ending.
+      if (theme === 'castle') {
+        const [king] = this.maze.find('K');
+        this.items.push({ ...king, picture: this.add.image(0, 0, 'king-laugh').setOrigin(0.5, 0.96), backAt: 0, gone: false });
+      }
+    }
     // Its number on your own way through the lands
     const before = this.firstTime ? quest.done.length : quest.done.indexOf(theme);
     const strength = strengthOf(this.level, this.firstTime ? before : quest.done.length - 1);
-    this.foes = this.maze.find('smbKV').map((spot) => {
+    this.foes = this.maze.find(this.firstTime ? 'smbKV' : 'smb').map((spot) => {
       if (spot.letter === 'V') return new Foe(this, 'm', 'sausage-thief', spot, SAUSAGE_HP.m * strength, 'slip', this.thing, this.level.theme);
       const kind = spot.letter as FoeKind;
       const figure = kind === 'K' ? this.level.boss : `sausage-${this.level.theme}${isCountry(this.level.theme) ? `-${kind}` : ''}`;
@@ -201,7 +218,9 @@ export class QuestScene extends WideScene {
       leave();
       this.events.off(SLEEP, leave).off(WAKE, comeBack);
     });
-    this.hud.say(`${t().quest.level(before + 1)}: ${t().quest.places[level]}\n${t().quest.start(t().quest.things[level][0])}`);
+    const task = this.firstTime ? t().quest.start(t().quest.things[level][0])
+      : theme === 'castle' ? t().quest.visitKing : t().quest.revisit;
+    this.hud.say(`${t().quest.level(before + 1)}: ${t().quest.places[level]}\n${task}`);
     if (portal) {
       const arrival = portalPicture(this, theme, false).setPosition(960, 1160).setScale(3.2).setDepth(10);
       this.tweens.add({ targets: arrival, y: 1900, duration: 1050, ease: 'Cubic.In', onComplete: () => arrival.destroy() });
@@ -209,7 +228,7 @@ export class QuestScene extends WideScene {
       sounds.whoosh();
     }
     // And right after that, where to look
-    this.time.delayedCall(4500, () => !this.showing && this.hud.explainThings());
+    if (this.firstTime) this.time.delayedCall(4500, () => !this.showing && this.hud.explainThings());
     if (theme === 'australia') turnWorld(this, 1500, true);
     this.update(0, 0);
   }
@@ -714,7 +733,9 @@ export class QuestScene extends WideScene {
       if (heart) this.hud.showHearts();
       this.earn(TREASURE_SAUSAGES);
       this.hud.say(t().quest.treasure(TREASURE_SAUSAGES, heart));
-    } else this.takeEgg();
+    } else if (letter === 'K') {
+      this.scene.start('questEnd');
+    } else if (letter === 'E') this.takeEgg();
     const food = FOOD.includes(letter);
     if (magnet && letter !== 'p') magnet.attract(item.picture, food);
     else if (food) sounds.munch();
@@ -1109,9 +1130,9 @@ export class QuestScene extends WideScene {
 
   // It counts at once, so it is safe even if you leave before you have chosen an exit
   private takeEgg(): void {
-    this.hasEgg = true;
+    if (this.hasEgg) return;
     const { theme } = this.level;
-    if (this.firstTime) quest.done.push(theme);
+    quest.done.push(theme);
     quest.next = this.exits[0]?.to ?? Phaser.Math.RND.pick(unfinished()) ?? 'castle';
     saveQuest();
     if (this.exits.length === 0) {
@@ -1156,6 +1177,7 @@ export class QuestScene extends WideScene {
     if (!this.hasBone) {
       return closest(this.items.filter((item) => item.letter === 'r' && !item.gone)) ?? closest(this.foes.filter((foe) => foe.loot && foe.alive)) ?? closest(this.digs.filter((dig) => !dig.dug));
     }
+    if (this.hasEgg && this.level.theme === 'castle') return this.items.find(item => item.letter === 'K');
     if (this.hasEgg) return [...this.exits].filter(({ secret }) => !secret).sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
     return this.foes.find((foe) => foe.isBoss && foe.alive) ?? this.items.find((item) => item.letter === 'E' && !item.gone);
   }
