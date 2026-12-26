@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type Point } from '../../draw';
 import { profiles, RIGS, type Part } from '../../objects/dinoRigs';
 import { HAT_SEATS } from '../../objects/hats';
@@ -26,7 +27,8 @@ function outline(color: number) {
 export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
   const rig = RIGS[id];
   const bird = id === 'microraptor', spino = id === 'spinosaurus', rex = id === 'tyrannosaurus';
-  const big = rex || id === 'giganotosaurus' || id === 'babyGiganotosaurus';
+  const green = id === 'giganotosaurus' || id === 'babyGiganotosaurus';
+  const big = rex || green;
   const key = id === 'babyGiganotosaurus' ? 'giganotosaurus' : id;
   const line = new T.Color(COLORS[key]).multiplyScalar(0.52).getHex();
   const fill = COLORS[`${key}Fill`];
@@ -49,8 +51,8 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
     return palette.get(c)!;
   }
   // Sweep a round nib along the original curve, tapering it towards the tip.
-  function stroke(p: T.Group, path: Point[], width: number, color: number, end = width, depth = 0) {
-    const points = path.map(([x, y]) => new T.Vector3(depth, -y, -x));
+  function stroke(p: T.Group, path: Point[], width: number, color: number, end = width, depth: number | number[] = 0) {
+    const points = path.map(([x, y], i) => new T.Vector3(typeof depth === 'number' ? depth : depth[i], -y, -x));
     const curve = new T.CatmullRomCurve3(points);
     const n = Math.min(32, Math.max(2, points.length * 2));
     const geo = new T.TubeGeometry(curve, n, 1, 12);
@@ -69,12 +71,19 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
     tube.castShadow = true;
     p.add(tube);
     for (const [v, r] of [[points[0], width / 2], [points[points.length - 1], end / 2]] as const) {
-      a.oval(p, color, depth, v.y, v.z, r, r, r);
+      a.oval(p, color, v.x, v.y, v.z, r, r, r);
     }
   }
-  function fin(p: T.Group, points: Point[], c: number, thickness: number) {
+  function extrude(p: T.Group, points: Point[], c: number, thickness: number, bevel = 2) {
     const shape = new T.Shape(points.map(([x, y]) => new T.Vector2(x, -y)));
-    const geo = new T.ExtrudeGeometry(shape, { depth: thickness, bevelSegments: 2, bevelSize: 2, bevelThickness: 2 });
+    let geo: T.BufferGeometry = new T.ExtrudeGeometry(shape, { depth: thickness, bevelSegments: 2, bevelSize: bevel, bevelThickness: bevel });
+    if (bevel > 2) {
+      // The outline expands along normals. Weld the bevel to keep it continuous.
+      geo.deleteAttribute('normal');
+      geo.deleteAttribute('uv');
+      geo = mergeVertices(geo);
+      geo.computeVertexNormals();
+    }
     const panel = at(p, new T.Mesh(geo, paint(c)), -thickness / 2, 0, 0);
     panel.rotation.y = Math.PI / 2;
     panel.castShadow = true;
@@ -89,7 +98,10 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
   }
   const h = head.layer;
   const jaw = joint('jaw', 0, h);
-  if (big) {
+  if (green) {
+    extrude(h, profiles.giganotosaurus.head, fill, 88, 7);
+    a.box(jaw.layer, fill, 0, 65, 107, 96, 29, 143, 14);
+  } else if (rex) {
     a.box(h, fill, 0, 112, 98, 102, 76, 160, 29);
     a.box(jaw.layer, fill, 0, 68, 101, 88, 42, 135, 18);
     a.box(h, line, 0, 81, 113, 96, 5, 119, 2);
@@ -98,18 +110,18 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
     stroke(jaw.layer, profile.jaw, 23, fill);
   }
   if (spino) {
-    fin(model, profiles.spinosaurus.sail, COLORS.sailFill, 15);
+    extrude(model, profiles.spinosaurus.sail, COLORS.sailFill, 15);
     stroke(model, profiles.spinosaurus.sail, 10, COLORS.sail);
     for (const [x, y] of [[4, -80], [28, -92], [54, -88], [76, -62]]) {
       for (const s of [-1, 1]) stroke(model, [[x, y], [x - 4, y + 30]], 7, COLORS.sail, 7, s * 10);
     }
-    fin(h, [[-92, -112], [-84, -150], [-58, -160], [-62, -142], [-34, -136], [-40, -104]], COLORS.sail, 14);
+    extrude(h, [[-92, -112], [-84, -150], [-58, -160], [-62, -142], [-34, -136], [-40, -104]], COLORS.sail, 14);
     stroke(tail.layer, [[92, -44], [112, -20], [122, -34], [136, -8], [148, -20], [160, 4], [172, -6], [186, 20], [198, 12], [212, 38]], 10, COLORS.sail);
   }
   if (bird || id === 'deinonychus') {
     const feathers: Point[] = bird ? [[-50,-138],[-14,-132],[-26,-112],[2,-98],[-20,-84],[2,-62],[-24,-56]]
       : [[-56,-134],[-22,-134],[-32,-112],[-4,-106],[-22,-90],[-2,-76],[-26,-66]];
-    fin(h, feathers, line, 18);
+    extrude(h, feathers, line, 18);
     stroke(h, feathers, 12, line);
   }
   if (rex) {
@@ -127,19 +139,27 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
     a.oval(eye, ink, s * 10, 0, 5, 5, 9, 8);
     a.oval(eye, 0xffffff, s * 15, 3, 7, 1, 2.5, 2.5);
     a.oval(h, 0xff938a, s * (big ? 50 : bird ? 44 : 39), big ? 104 : 82, big ? 51 : bird ? 57 : 68, 4, 8, 10);
-    const nose = big ? 158 : spino ? 194 : bird ? 120 : 146;
-    a.oval(h, ink, s * (big ? 49 : spino ? 18 : 23), big ? 123 : spino ? 98 : bird ? 96 : 106, nose, 5, 5, 5);
-    // The smile curls up at the cheeks and wraps around the snout.
-    const tip = big ? 166 : spino ? 186 : bird ? 115 : 137;
-    const cheek = big ? 82 : spino ? 80 : bird ? 71 : 87;
-    const lip = big ? 80 : bird ? 71 : 76;
-    const depth = big ? 47 : spino ? 15 : 21;
-    const smile: Point[] = [[-tip, -lip], [-(tip + cheek) / 2, -lip + 5], [-cheek, -lip - 6]];
-    stroke(h, smile, big ? 6 : 5, line, 5, s * depth);
-    if (!big) {
-      const corner = group(h, 0, lip, tip);
-      corner.rotation.y = Math.PI / 2;
-      stroke(corner, [[-s * depth, 0], [-s * depth * 0.6, 3], [0, 4]], 5, line, 5, 0);
+    if (green) {
+      a.oval(h, ink, s * 51, 102, 153, 4, 4, 4);
+      stroke(h, profiles.giganotosaurus.teeth, 4, ink, 4, s * 51);
+      // Carry the zigzag around the curved nose.
+      stroke(h, [[-169, -74], [-178, -81], [-181, -74], [-182, -81], [-181, -74], [-182, -81]],
+        4, ink, 4, [51, 51, 42, 28, 14, 0].map(x => s * x));
+    } else {
+      const nose = big ? 158 : spino ? 194 : bird ? 120 : 146;
+      a.oval(h, ink, s * (big ? 49 : spino ? 18 : 23), big ? 123 : spino ? 98 : bird ? 96 : 106, nose, 5, 5, 5);
+      // The smile curls up at the cheeks and wraps around the snout.
+      const tip = big ? 166 : spino ? 186 : bird ? 115 : 137;
+      const cheek = big ? 82 : spino ? 80 : bird ? 71 : 87;
+      const lip = big ? 80 : bird ? 71 : 76;
+      const depth = big ? 47 : spino ? 15 : 21;
+      const smile: Point[] = [[-tip, -lip], [-(tip + cheek) / 2, -lip + 5], [-cheek, -lip - 6]];
+      stroke(h, smile, big ? 6 : 5, line, 5, s * depth);
+      if (!big) {
+        const corner = group(h, 0, lip, tip);
+        corner.rotation.y = Math.PI / 2;
+        stroke(corner, [[-s * depth, 0], [-s * depth * 0.6, 3], [0, 4]], 5, line, 5, 0);
+      }
     }
     const leg = joint('nearLeg', s * (big ? 34 : 25));
     legs.push(leg.pivot);
@@ -161,7 +181,7 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
     const arm = joint(bird ? 'wing' : 'arm', s * (big ? 47 : 40));
     arms.push(arm.pivot);
     if (bird) {
-      fin(arm.layer, profiles.microraptor.wing, fill, 16);
+      extrude(arm.layer, profiles.microraptor.wing, fill, 16);
       stroke(arm.layer, profiles.microraptor.wing, 11, line);
     } else {
       const palm = spino ? 114 : big ? 104 : 90;

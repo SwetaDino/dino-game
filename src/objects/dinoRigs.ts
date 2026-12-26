@@ -49,6 +49,16 @@ export const profiles = {
     jaw: [[-84, -72], [-128, -68]] as Point[],
     thigh: curve([45, 25], [30, 60], [62, 84]),
   },
+  giganotosaurus: {
+    // One long arc from the nose over the crown and into the neck.
+    head: [
+      ...curve([-174, -83], [-169, -144], [-104, -144]),
+      ...curve([-104, -144], [-39, -144], [-4, -43]).slice(1),
+      [-55, -42], [-91, -67],
+      ...curve([-158, -67], [-175, -67], [-174, -83], 6).slice(0, -1),
+    ] as Point[],
+    teeth: Array.from({ length: 11 }, (_, i): Point => [-169 + 10 * i, i % 2 ? -81 : -74]),
+  },
   giant: {
     tail: curve([50, 15], [135, 20], [205, 62], 30),
     body: curve([-48, -70], [-40, 35], [48, 25], 30),
@@ -159,10 +169,12 @@ function raptor(line: number, fill: number, size: number, extra: Rig['layers'] =
 // Heavy hunters with a big head: both Giganotosaurus and the T-Rex
 function giant(line: number, fill: number, size: number, extra: Rig['layers'] = []): Rig {
   const { tail, body, thigh, shin } = profiles.giant;
+  const green = line === COLORS.giganotosaurus;
+  const skull = profiles.giganotosaurus;
   return {
     size,
     jawAngle: 26,
-    pivots: { tail: [50, 18], nearLeg: [45, 35], farLeg: [2, 50], head: [-48, -78], jaw: [-50, -80], eye: [-85, -116], arm: [-62, 14] },
+    pivots: { tail: [50, 18], nearLeg: [45, 35], farLeg: [2, 50], head: [-48, -78], jaw: [-50, -80], eye: green ? [-96, -109] : [-85, -116], arm: [-62, 14] },
     layers: [
       ['farLeg', (g) => {
         marker(g, [[2, 50], [8, 122], [-22, 124]], 26, line);
@@ -173,7 +185,10 @@ function giant(line: number, fill: number, size: number, extra: Rig['layers'] = 
         g.fillStyle(line).fillRoundedRect(-168, -90, 134, 44, 18);
         g.fillStyle(fill).fillRoundedRect(-158, -80, 120, 24, 10);
       }],
-      ['head', (g) => g.fillStyle(line).fillRoundedRect(-178, -150, 160, 76, 30)],
+      ['head', (g) => {
+        if (green) marker(g, [...skull.head.slice(-6), ...skull.head.slice(0, -8)], 20, line);
+        else g.fillStyle(line).fillRoundedRect(-178, -150, 160, 76, 30);
+      }],
       ['body', (g) => marker(g, body, 112, line)],
       ['nearLeg', (g) => {
         taper(g, thigh, 96, 50, line);
@@ -182,12 +197,22 @@ function giant(line: number, fill: number, size: number, extra: Rig['layers'] = 
       ['tail', (g) => taper(g, tail, 84, 2, fill)],
       ['body', (g) => marker(g, body, 92, fill)],
       ['head', (g) => {
+        if (green) {
+          polygon(g, fill, skull.head);
+          marker(g, [[-153, -73], [-82, -73]], 19, fill);
+          marker(g, skull.teeth, 5, COLORS.ink);
+          g.fillStyle(COLORS.ink).fillCircle(-153, -102, 4);
+          return;
+        }
         g.fillStyle(fill).fillRoundedRect(-168, -140, 146, 58, 22);
         const teeth: Point[] = [[-172, -78], [-158, -90], [-144, -78], [-130, -90], [-116, -78], [-102, -90], [-88, -78], [-76, -88]];
         marker(g, teeth, 8, line);
         g.fillStyle(COLORS.ink).fillCircle(-154, -122, 5);
       }],
-      ['eye', (g) => g.fillStyle(COLORS.dinoEye).fillRoundedRect(-94, -132, 18, 32, 6)],
+      ['eye', (g) => {
+        if (green) g.fillStyle(COLORS.dinoEye).fillEllipse(-96, -109, 18, 29);
+        else g.fillStyle(COLORS.dinoEye).fillRoundedRect(-94, -132, 18, 32, 6);
+      }],
       ['nearLeg', (g) => {
         taper(g, thigh, 76, 30, fill);
         marker(g, shin, 12, fill);
