@@ -42,7 +42,9 @@ export class HouseView {
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     Object.assign(canvas.style, { position: 'fixed', pointerEvents: 'none' });
     const align = () => {
-      const rect = scene.game.canvas.getBoundingClientRect();
+      // The place inside the page element, which may be turned as a whole
+      const { marginLeft, marginTop, width, height: tall } = scene.game.canvas.style;
+      const rect = { left: parseFloat(marginLeft), top: parseFloat(marginTop), width: parseFloat(width), height: parseFloat(tall) };
       Object.assign(canvas.style, { left: rect.left + 'px', top: rect.top + top * rect.height / 1080 + 'px',
         width: rect.width + 'px', height: height * rect.height / 1080 + 'px' });
       const w = Math.min(FULL_WIDTH, Math.round(rect.width * window.devicePixelRatio));

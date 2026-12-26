@@ -47,7 +47,6 @@ const sausagesWanted = (n: number): string => count(n, 'сосиску', 'сос
 const de = {
   dinos: germanDinos,
   pageTitle: 'Dinos gegen böse Würstchen',
-  turnDevice: 'Bitte dreh dein Gerät quer!',
   // Title
   title: ['DINOS', 'gegen böse Würstchen'],
   tapToStart: 'Tippe zum Starten!',
@@ -358,7 +357,6 @@ Geschafft: ${done} von ${total}`,
 const ru: typeof de = {
   dinos: russianDinos,
   pageTitle: 'Дино против злых сосисок',
-  turnDevice: 'Поверни устройство боком!',
   title: ['ДИНО', 'против злых сосисок'],
   tapToStart: 'Нажми, чтобы начать!',
   play: 'Играть',
@@ -745,6 +743,4 @@ export function setLanguage(value: Language): void {
 export function translatePage(): void {
   document.documentElement.lang = language;
   document.title = t().pageTitle;
-  const rotate = document.getElementById('rotate');
-  if (rotate) rotate.textContent = t().turnDevice;
 }

@@ -18,6 +18,7 @@ import { unlockSound } from './sound';
 import { load } from './state';
 import { COLORS, FULL_WIDTH, HEIGHT } from './theme';
 import { translatePage } from './texts';
+import { supportTurnedPicture } from './turnedPicture';
 
 loadQuest();
 load();
@@ -25,6 +26,7 @@ translatePage();
 window.addEventListener('pointerdown', unlockSound, { capture: true });
 window.addEventListener('pointerup', unlockSound, { capture: true });
 startFullscreen();
+supportTurnedPicture();
 
 // Keep the original drawings available on devices without WebGL 2.
 Promise.all([
