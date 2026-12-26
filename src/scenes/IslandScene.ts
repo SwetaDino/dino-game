@@ -102,7 +102,7 @@ export class IslandScene extends FieldScene {
     countXxlTime(step);
     this.player?.move(walking ? go : 0, step, this.turning);
     this.axe.update(step * (walking ? 2.6 : 1));
-    this.view.look(journey.x, journey.y, this.heading);
+    this.view.look(journey.x, journey.y, this.heading, this.player instanceof WalkingDino);
     for (const plants of [this.plants.trees, this.plants.small]) {
       for (const { image, x, y, size, farthest } of plants) this.view.place(image, x, y, size, farthest);
     }

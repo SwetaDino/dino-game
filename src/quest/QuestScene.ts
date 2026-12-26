@@ -213,7 +213,7 @@ export class QuestScene extends WideScene {
     this.pov?.update(step, walking);
     this.axe.update(step * (walking ? 2.6 : 1));
     this.moveGates(step);
-    this.view.look(this.you, this.heading, step);
+    this.view.look(this.you, this.heading, step, !!this.dino);
     for (const foe of this.foes) foe.update(this.leaving || this.showing ? 0 : step, this.you, this.maze, this.foes, this.view);
     this.showItems();
     this.showWild();
@@ -732,7 +732,7 @@ export class QuestScene extends WideScene {
       this.pov = new DinoPov(this, weapon);
       return;
     }
-    this.dino = new Dino(this, 400, 930, weapon).faceRight();
+    this.dino = Dino.followed(this, weapon);
     this.dino.disableInteractive().setDepth(9);
   }
 

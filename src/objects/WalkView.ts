@@ -21,12 +21,13 @@ precision mediump float;
 #endif
 uniform sampler2D uGround;
 uniform vec2 uEye;
+uniform float uHeight;
 uniform vec2 uAhead;
 varying vec2 outTexCoord;
 const vec3 SEA = vec3(0.749, 0.890, 0.949);
 
 vec3 groundAt(float row, float column) {
-  float depth = ${(FOCUS * EYES).toFixed(1)} / max(row, 0.5);
+  float depth = ${FOCUS.toFixed(1)} * uHeight / max(row, 0.5);
   float side = column * depth / ${FOCUS.toFixed(1)};
   vec2 place = (uEye + uAhead * depth + vec2(-uAhead.y, uAhead.x) * side) / vec2(${MAP.width.toFixed(1)}, ${MAP.height.toFixed(1)});
   if (place.x < 0.0 || place.x > 1.0 || place.y < 0.0 || place.y > 1.0) return SEA;
@@ -46,6 +47,8 @@ type Thing = Phaser.GameObjects.Image | Phaser.GameObjects.Container;
 
 // Turns the flat island map into a world you walk through, like in old games
 export class WalkView {
+  private height = EYES;
+  private behind = BEHIND;
   private eyeX = 0;
   private eyeY = 0;
   private aheadX = 1;
@@ -69,6 +72,7 @@ export class WalkView {
           fragmentSource: FLOOR_SHADER,
           setupUniforms: (setUniform: (name: string, value: unknown) => void) => {
             setUniform('uGround', 0);
+            setUniform('uHeight', this.height);
             setUniform('uEye', [this.eyeX, this.eyeY]);
             setUniform('uAhead', [this.aheadX, this.aheadY]);
           },
@@ -82,12 +86,14 @@ export class WalkView {
       .setDepth(-5);
   }
 
-  look(x: number, y: number, heading: number): void {
+  look(x: number, y: number, heading: number, follow = false): void {
+    this.behind = follow ? 360 : BEHIND;
+    this.height = follow ? 175 : EYES;
     this.heading = heading;
     this.aheadX = Math.cos(heading);
     this.aheadY = Math.sin(heading);
-    this.eyeX = x - this.aheadX * BEHIND;
-    this.eyeY = y - this.aheadY * BEHIND;
+    this.eyeX = x - this.aheadX * this.behind;
+    this.eyeY = y - this.aheadY * this.behind;
     for (const { image, angle } of this.clouds) {
       const turn = Phaser.Math.Angle.Wrap(angle - heading);
       image.setVisible(Math.abs(turn) < 1.1).setX(WIDTH / 2 + Math.tan(Phaser.Math.Clamp(turn, -1.1, 1.1)) * FOCUS);
@@ -105,7 +111,7 @@ export class WalkView {
     if (!seen) return;
     const scale = FOCUS / depth;
     thing
-      .setPosition(WIDTH / 2 + side * scale, HORIZON + EYES * scale)
+      .setPosition(WIDTH / 2 + side * scale, HORIZON + this.height * scale)
       .setScale(size * scale)
       .setDepth(6 - depth / 1100)
       .setAlpha(Phaser.Math.Clamp((depth - NEAR) / 110, 0, 1));
@@ -113,7 +119,7 @@ export class WalkView {
 
   // The spot on the ground under a point of the screen
   spotUnder(x: number, y: number): { x: number; y: number } {
-    const depth = Phaser.Math.Clamp((FOCUS * EYES) / Math.max(y - HORIZON, 20), BEHIND + 130, 1500);
+    const depth = Phaser.Math.Clamp((FOCUS * this.height) / Math.max(y - HORIZON, 20), this.behind + 130, 1500);
     const side = ((x - WIDTH / 2) * depth) / FOCUS;
     return { x: this.eyeX + this.aheadX * depth - this.aheadY * side, y: this.eyeY + this.aheadY * depth + this.aheadX * side };
   }

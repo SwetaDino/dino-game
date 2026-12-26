@@ -3,16 +3,14 @@ import { drawEgg } from '../draw';
 import type { DinoId } from '../state';
 import { Dino } from './Dino';
 
-// Your friend runs beside you at the left edge of the screen
+// Only the egg stays at the edge of the screen.
 const SPOT = { x: 270, y: 870 };
 
 export class WalkingDino {
   private readonly dino: Dino;
 
   constructor(scene: Phaser.Scene, id: DinoId) {
-    this.dino = new Dino(scene, SPOT.x, SPOT.y, id).faceRight();
-    const size = this.dino.scaleX * 0.72;
-    this.dino.setScale(size).setPosition(SPOT.x, SPOT.y - 134 * size).setDepth(7);
+    this.dino = Dino.followed(scene, id).setDepth(7);
     this.dino.on('pointerdown', () => this.cheer());
   }
 

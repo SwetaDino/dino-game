@@ -10,6 +10,7 @@ import { DinoFigure } from './dinoRigs';
 
 const FEET = 134;
 const PROFILE = 1.18;
+const FORWARD = 2.55;
 
 // Small picture of a dino, for buttons
 export function dinoIcon(scene: Phaser.Scene, id: DinoId): Phaser.GameObjects.Container {
@@ -19,7 +20,8 @@ export function dinoIcon(scene: Phaser.Scene, id: DinoId): Phaser.GameObjects.Co
 export class Dino extends Phaser.GameObjects.Container {
   readonly info: DinoInfo;
   private readonly figure: DinoFigure;
-  readonly home: { x: number; y: number };
+  readonly home: { x: number; y: number; scale: number };
+  private following = false;
   // How strongly each movement is active, from 0 to 1. animate() turns this into angles.
   readonly pose = { walk: 0, jaw: 0, flap: 0, lean: 0, look: 0, hop: 0 };
   // True while an ability is running
@@ -39,7 +41,7 @@ export class Dino extends Phaser.GameObjects.Container {
     this.info = DINOS[id];
     this.figure = new DinoFigure(scene, id).wear(quest.wearing[id]);
     this.y = groundY - FEET * this.figure.size;
-    this.home = { x: this.x, y: this.y };
+    this.home = { x: this.x, y: this.y, scale: this.figure.size };
     this.add(this.figure);
     this.setScale(this.figure.size).setDepth(5).setSize(350, 290).setInteractive({ useHandCursor: true });
     scene.add.existing(this);
@@ -55,6 +57,18 @@ export class Dino extends Phaser.GameObjects.Container {
 
   putOn(hat: Theme): void {
     this.figure.wear(hat);
+  }
+
+  // Leave the middle of the path visible over the right shoulder.
+  static followed(scene: Phaser.Scene, id: DinoId): Dino {
+    const ground = 880;
+    const dino = new Dino(scene, 805, ground, id).faceRight();
+    dino.following = true;
+    dino.yaw = dino.targetYaw = FORWARD;
+    dino.figure.orient(FORWARD);
+    dino.home.scale *= 0.76;
+    dino.home.y = ground - FEET * dino.home.scale;
+    return dino.setScale(dino.home.scale).setY(dino.home.y);
   }
 
   faceRight(): this {
@@ -74,8 +88,9 @@ export class Dino extends Phaser.GameObjects.Container {
     this.pose.walk = Phaser.Math.Linear(this.pose.walk, Math.abs(speed), blend);
     // Camera-relative headings: zero looks at us, PI looks down the path.
     // Keep angles continuous through PI when turning left across the path.
-    const straight = speed > 0 ? 2.55 : speed < 0 ? 0.48 : PROFILE;
-    const side = steering < 0 ? (speed > 0 ? Math.PI + 1.32 : -1.32) : 1.65;
+    const forward = speed > 0 || (this.following && speed === 0);
+    const straight = forward ? FORWARD : speed < 0 ? 0.48 : PROFILE;
+    const side = steering < 0 ? (forward ? Math.PI + 1.32 : -1.32) : 1.65;
     this.targetYaw = Phaser.Math.Linear(straight, side, Math.abs(steering));
     if (speed) this.pace = this.figure.isModel ? Math.abs(speed) : speed;
   }
@@ -116,7 +131,7 @@ export class Dino extends Phaser.GameObjects.Container {
       targets: this,
       tweens: [
         { ...spot, duration, ease: 'Quad.In', onComplete: () => this.bite() },
-        { x: this.home.x, y: this.home.y, scale: this.figure.size, delay: 130, duration: 480, ease: 'Sine.InOut', onComplete: () => this.rest() },
+        { x: this.home.x, y: this.home.y, scale: this.home.scale, delay: 130, duration: 480, ease: 'Sine.InOut', onComplete: () => this.rest() },
       ],
     });
   }
@@ -135,7 +150,7 @@ export class Dino extends Phaser.GameObjects.Container {
       targets: this,
       x: this.home.x,
       y: this.home.y,
-      scale: this.figure.size,
+      scale: this.home.scale,
       duration: 450,
       ease: 'Sine.Out',
       onComplete: () => {
@@ -187,7 +202,7 @@ export class Dino extends Phaser.GameObjects.Container {
   }
 
   private rest(): void {
-    this.targetYaw = this.facing * PROFILE;
+    this.targetYaw = this.following ? FORWARD : this.facing * PROFILE;
     this.scene.tweens.add({ targets: this.pose, walk: 0, flap: 0, lean: 0, jaw: 0, duration: 200 });
   }
 
@@ -225,7 +240,7 @@ export class Dino extends Phaser.GameObjects.Container {
     const rate = lean > 0 || this.scene.tweens.isTweening(this) ? 18 : 10;
     this.yaw += Phaser.Math.Angle.Wrap(this.targetYaw - this.yaw) * (1 - Math.exp(-rate * delta / 1000));
     // A resting companion turns towards the player when it calls.
-    this.figure.orient(this.yaw - this.facing * look * 0.72 * (1 - walk));
+    this.figure.orient(this.yaw - this.facing * look * (this.following ? 1.65 : 0.72) * (1 - walk));
     this.figure.setScale(this.figure.isModel ? 1 : -this.facing, breath);
     // Breathing stretches upwards, the feet stay on the ground
     this.figure.y = 130 * (1 - breath) - bounce;

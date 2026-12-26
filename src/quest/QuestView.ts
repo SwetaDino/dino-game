@@ -44,6 +44,8 @@ export class QuestView {
   private readonly plants: { image: Phaser.GameObjects.Image; spot: Spot; scale: number; farthest: number }[] = [];
   private readonly flakes: { flake: Phaser.GameObjects.Arc; speed: number }[] = [];
   private heading = 0;
+  private eye = EYE;
+  private behind = 0;
   private from: Spot = { x: 0, y: 0 };
   private cos = 1;
   private sin = 0;
@@ -101,7 +103,22 @@ export class QuestView {
   }
 
   // Draws the ground and the thicket as seen from this place
-  look(from: Spot, heading: number, delta: number): void {
+  look(player: Spot, heading: number, delta: number, follow = false): void {
+    // Retract at walls immediately, ease back out when the path clears.
+    const from = { ...player };
+    this.eye = follow ? 0.62 : EYE;
+    if (follow) {
+      const dx = Math.cos(heading), dy = Math.sin(heading);
+      let room = 0;
+      for (let n = 1; n <= 16; n++) {
+        const d = n * 0.05;
+        if (!this.maze.isFree(player.x - dx * d, player.y - dy * d, 0.13)) break;
+        room = d;
+      }
+      this.behind = Math.min(room, this.behind + delta * 0.003);
+      from.x -= dx * this.behind;
+      from.y -= dy * this.behind;
+    } else this.behind = 0;
     const drift = Phaser.Math.Angle.Wrap(this.heading - heading) * ZOOM * 0.8;
     this.heading = heading;
     for (const { flake, speed } of this.flakes) {
@@ -134,7 +151,7 @@ export class QuestView {
         const light = Math.round((shade ? 222 : 255) * (1 - Math.min(0.16, distance * 0.014)));
         strip
           .setFrame(stripName(cell, along))
-          .setY(HORIZON + EYE * size)
+          .setY(HORIZON + this.eye * size)
           // An opening gate sinks into the ground
           .setDisplaySize(STRIP_WIDTH, Math.max(0.01, wallHeight(cell, this.theme) * size * (1 - open)))
           .setTint((light << 16) | (light << 8) | light)
@@ -151,7 +168,7 @@ export class QuestView {
     const size = ZOOM / distance;
     const screenX = WIDTH / 2 + (dy * this.cos - dx * this.sin) * size;
     if (screenX < LEFT - size || screenX > RIGHT + size) return undefined;
-    return { x: screenX, y: HORIZON + EYE * size, size, distance };
+    return { x: screenX, y: HORIZON + this.eye * size, size, distance };
   }
 
   // `scale` is the scale of the thing at a distance of one step, `lift` its height above the ground
@@ -177,7 +194,7 @@ export class QuestView {
       this.trail.fillStyle(color);
       for (const { x, distance, size } of spots) {
         const near = Math.max(NEAREST, distance - radius);
-        const [top, bottom] = [(EYE * ZOOM) / (distance + radius), (EYE * ZOOM) / near];
+        const [top, bottom] = [(this.eye * ZOOM) / (distance + radius), (this.eye * ZOOM) / near];
         this.trail.fillEllipse(x, HORIZON + (top + bottom) / 2, radius * 2 * size, bottom - top, 20);
       }
     }
