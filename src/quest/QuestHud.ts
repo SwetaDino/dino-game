@@ -145,27 +145,30 @@ export class QuestHud {
   }
 
   // Move an existing speech bubble out of the way without restarting its timer.
-  faceLeft(left: boolean): void {
-    const x = left ? WIDTH - 1450 : 1450;
+  positionBubble(left: boolean, digX?: number): void {
+    const follow = quest.weapon !== 'axe' && !quest.ownEyes;
+    const side = (digX !== undefined ? digX > WIDTH / 2 : left) ? WIDTH - 1450 : 1450;
+    const x = follow || digX !== undefined ? side : WIDTH / 2;
     if (this.bubbleX === x) return;
-    if (this.message.x === this.bubbleX) {
-      this.plate.x += x - this.bubbleX;
-      this.message.x = x;
-    }
     this.bubbleX = x;
+    if (this.message.alpha > 0) this.layoutBubble();
+  }
+
+  private layoutBubble(): void {
+    const aside = this.bubbleX !== WIDTH / 2;
+    this.message.setPosition(this.bubbleX, aside ? 828 : 790)
+      .setFontSize(aside ? 37 : 46).setWordWrapWidth(aside ? 780 : 1240);
+    const { x, y, width, height } = this.message.getBounds();
+    this.plate.clear();
+    this.plate.fillStyle(0xffffff, 0.9).fillRoundedRect(x - 34, y - 14, width + 68, height + 28, 34);
+    this.plate.lineStyle(6, COLORS.ink).strokeRoundedRect(x - 34, y - 14, width + 68, height + 28, 34);
   }
 
   say(text: string): void {
     this.scene.tweens.killTweensOf([this.message, this.plate]);
-    // Keep the path and the dino's head clear in the chase view.
-    const follow = quest.weapon !== 'axe' && !quest.ownEyes;
-    this.message.setPosition(follow ? this.bubbleX : WIDTH / 2, follow ? 828 : 790)
-      .setFontSize(follow ? 37 : 46).setWordWrapWidth(follow ? 780 : 1240)
-      .setText(text).setAlpha(1);
-    const { x, y, width, height } = this.message.getBounds();
-    this.plate.setX(0).clear().setAlpha(1);
-    this.plate.fillStyle(0xffffff, 0.9).fillRoundedRect(x - 34, y - 14, width + 68, height + 28, 34);
-    this.plate.lineStyle(6, COLORS.ink).strokeRoundedRect(x - 34, y - 14, width + 68, height + 28, 34);
+    this.message.setText(text).setAlpha(1);
+    this.plate.setAlpha(1);
+    this.layoutBubble();
     this.scene.tweens.add({ targets: [this.message, this.plate], alpha: 0, delay: Math.max(2800, text.length * 55), duration: 600 });
   }
 

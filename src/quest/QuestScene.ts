@@ -39,8 +39,7 @@ const TAP_MS = 200;
 const BITE_MS = 150;
 // How near you have to be to feed a dino or to dig
 const FEED_RANGE = 3.4;
-const DIG_RANGE = 1.9;
-const SIDE_DIG_RANGE = 2.5;
+const DIG_RANGE = 2.5;
 const DIG_TAP_RADIUS = 115;
 const SOCK_RANGE = 12;
 // The arrow only points at what you have seen, or at everything after so many seconds without luck
@@ -411,7 +410,7 @@ export class QuestScene extends WideScene {
     }
   }
 
-  // Keep the cross readable even when the flat drawing covers the ground.
+  // Draw above the player so the cross stays visible in every camera mode.
   private makeDigSight(): Phaser.GameObjects.Container {
     const ring = this.add.graphics();
     for (const [width, color] of [[15, COLORS.ink], [7, COLORS.mustard]]) {
@@ -425,22 +424,18 @@ export class QuestScene extends WideScene {
     return this.add.container(0, 0, [cross, ring]).setDepth(10).setVisible(false);
   }
 
-  private get sideView(): boolean {
-    return !!this.dino && quest.flatDinos;
-  }
-
   private showDigSpots(): void {
     this.digTarget = undefined;
     this.digSight.setVisible(false);
-    const ready = this.sideView && !this.showing && !this.leaving && !this.hud.food && this.time.now >= this.readyAt;
-    let nearest = SIDE_DIG_RANGE;
+    const ready = !this.showing && !this.leaving && !this.hud.food && this.time.now >= this.readyAt;
+    let nearest = DIG_RANGE;
     for (const dig of this.digs) {
       const place = this.view.place(dig.picture, dig, 1.6);
       if (!ready || dig.dug) continue;
       const distance = this.distanceTo(dig);
       if (distance > nearest || !this.maze.sees(this.you, dig)) continue;
       // A cross directly under the feet has already passed below the screen.
-      const underfoot = distance < 1;
+      const underfoot = distance < 1 && (!place || place.y > HEIGHT || place.x < LEFT || place.x > RIGHT);
       if (!underfoot && (!place || place.x < LEFT || place.x > RIGHT)) continue;
       const x = underfoot ? WIDTH / 2 : Phaser.Math.Clamp(dig.picture.x, LEFT + 105, RIGHT - 105);
       this.digSight.setPosition(x, underfoot ? 810 : Math.min(dig.picture.y, 810));
@@ -454,7 +449,7 @@ export class QuestScene extends WideScene {
 
   private showWild(): void {
     this.showDigSpots();
-    this.hud.faceLeft(this.digTarget ? this.digSight.x > WIDTH / 2 : this.dino?.profileDirection === -1);
+    this.hud.positionBubble(this.dino?.profileDirection === -1, this.digTarget ? this.digSight.x : undefined);
     for (const exit of this.exits) this.view.place(exit.picture, exit, exit.secret ? 2.2 : 3.4);
     if (this.portrait) this.view.place(this.portrait.picture, portraitSpot(this.portrait, this.you), 2.1, 0.42);
     for (const post of this.posts) {
@@ -656,9 +651,7 @@ export class QuestScene extends WideScene {
     const hungry = this.hungryDino();
     this.hud.hungryNear = hungry !== undefined;
     if (hungry && this.distanceTo(hungry) < 2.6 && !this.hud.food) this.meet(hungry);
-    if (this.digTarget || (!this.sideView && this.digs.some(dig => !dig.dug && this.distanceTo(dig) < DIG_RANGE))) {
-      this.sayOnce('dig', t().quest.digHere);
-    }
+    if (this.digTarget) this.sayOnce('dig', t().quest.digHere);
     if (!this.hasEgg && this.posts.some((post) => this.distanceTo(post) < 1.5)) this.sayOnce('post', t().quest.signpost);
     for (const exit of this.exits) {
       const distance = this.distanceTo(exit);
@@ -913,10 +906,12 @@ export class QuestScene extends WideScene {
     // A direct tap or the remote's attack button locks in the marked spot at press time.
     const dig = this.digTarget;
     const { x, y } = this.digSight;
-    if (dig && this.dino && (aimY === undefined || !targets.length || Math.hypot(aim - x, aimY - y) <= DIG_TAP_RADIUS)) {
+    if (dig && (aimY === undefined || !targets.length || Math.hypot(aim - x, aimY - y) <= DIG_TAP_RADIUS)) {
       this.hud.hush();
       sounds.whoosh();
-      this.dino.stompAt(x, y, BITE_MS);
+      if (this.dino) this.dino.stompAt(x, y, BITE_MS);
+      else if (this.pov) this.pov.hit(x, y, 0.8, BITE_MS);
+      else this.axe.swing(x, y, 0.8);
       this.time.delayedCall(BITE_MS, () => {
         if (!this.leaving && !dig.dug) this.dig(dig, { x, y });
       });
@@ -941,7 +936,6 @@ export class QuestScene extends WideScene {
       this.show(attack.kind, at.x, at.y - at.size * 0.3);
       this.strike(targets, 1);
       this.hitRock();
-      if (!targets.length && !this.sideView) this.dig();
     });
   }
 
@@ -1019,15 +1013,11 @@ export class QuestScene extends WideScene {
   }
 
   // The crosses hide a quest item, a sock and a rubber duck.
-  private dig(target?: DigSpot, impact?: Spot): void {
-    const dig = target ?? this.digs.filter(spot => !spot.dug && this.distanceTo(spot) < DIG_RANGE)
-      .sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
-    if (!dig || dig.dug) return;
+  private dig(dig: DigSpot, { x, y }: Spot): void {
     dig.dug = true;
     dig.picture.setTexture('dug');
     this.luckAt = this.clock;
     sounds.crack();
-    const { x, y } = impact ?? this.view.find(dig) ?? { x: WIDTH / 2, y: 900 };
     const top = Math.min(y, 880);
     for (let i = 0; i < 14; i++) {
       const crumb = this.add.circle(x, top, Phaser.Math.Between(9, 24), i % 2 ? 0x7d5230 : 0xa8743f).setDepth(9.3);
