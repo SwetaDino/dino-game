@@ -399,6 +399,7 @@ export class DinoFigure extends Phaser.GameObjects.Container {
     this.model?.turn(part, angle, scaleY);
     if (!this.pieces.length) return;
     let [x, y] = pivot;
+    let scaleX = 1;
     // Shift the two legs past each other and let the eye lead the turn.
     if (this.depthTurn) {
       if (part === 'nearLeg') x -= 9 * this.depthTurn;
@@ -406,7 +407,10 @@ export class DinoFigure extends Phaser.GameObjects.Container {
         x += 9 * this.depthTurn;
         scaleY *= 1 - 0.065 * Math.abs(this.depthTurn);
       }
-      if (part === 'eye') x -= 7 * this.depthTurn;
+      // Looking down the path brings the tail towards us and hides part of the face.
+      const away = Math.max(0, this.depthTurn);
+      if (part === 'tail') scaleX -= 0.36 * away;
+      if (part === 'eye') x -= (this.id === 'microraptor' ? 12 : 18) * this.depthTurn;
       if (part === 'arm' || part === 'wing') x -= 6 * this.depthTurn;
     }
     if (ON_HEAD.includes(part)) {
@@ -418,7 +422,7 @@ export class DinoFigure extends Phaser.GameObjects.Container {
       angle += headAngle;
     }
     for (const piece of this.pieces) {
-      if (piece.part === part) piece.box.setPosition(x, y).setAngle(angle).setScale(1, scaleY);
+      if (piece.part === part) piece.box.setPosition(x, y).setAngle(angle).setScale(scaleX, scaleY);
     }
   }
 }

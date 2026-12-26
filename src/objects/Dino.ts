@@ -62,11 +62,14 @@ export class Dino extends Phaser.GameObjects.Container {
   static sideView(scene: Phaser.Scene, id: DinoId, size = 1): Dino {
     const dino = new Dino(scene, 0, PLAYER_FEET, id, true).faceRight();
     dino.profileView = true;
+    dino.depthTurn = 1;
     dino.home.scale *= size;
     dino.home.x = WIDTH / 2 - dino.snout * dino.home.scale;
     dino.home.y = PLAYER_FEET - FEET * dino.home.scale;
     dino.addShadow();
-    return dino.setScale(dino.home.scale).setPosition(dino.home.x, dino.home.y);
+    dino.setScale(dino.home.scale).setPosition(dino.home.x, dino.home.y);
+    dino.animate(0, 0);
+    return dino;
   }
 
   private addShadow(): void {
@@ -135,7 +138,9 @@ export class Dino extends Phaser.GameObjects.Container {
       this.home.x = WIDTH / 2 - this.facing * this.snout * this.home.scale;
       this.x = WIDTH / 2 - this.snout * this.home.scale * Math.sin(this.turnProgress * Math.PI / 2);
       this.steer += (steering - this.steer) * blend;
-      this.depthTurn += (speed * (1 - 0.6 * Math.abs(steering)) - this.depthTurn) * blend;
+      // Look down the path at rest, just like the chase camera.
+      const forward = speed < 0 ? speed : 1;
+      this.depthTurn += (forward * (1 - 0.6 * Math.abs(steering)) - this.depthTurn) * blend;
       this.pace = speed || this.pace;
       return;
     }
@@ -327,7 +332,7 @@ export class Dino extends Phaser.GameObjects.Container {
     // A resting companion turns towards the player when it calls.
     this.figure.orient(this.yaw - this.facing * look * (this.following ? 1.65 : 0.72) * (1 - walk));
     // Foreshorten around the mouth so walking straight keeps the bite on the path.
-    const narrow = Math.abs(turn) * 0.14;
+    const narrow = Math.abs(turn) * 0.14 + Math.max(0, turn) * 0.08;
     this.figure.setScale(this.figure.isModel ? 1 : -this.facing * (1 - narrow) * (1 - 0.68 * pivot * pivot), breath);
     if (this.profileView) this.figure.x = (this.facing * this.snout * narrow + steer * 38) * (1 - pivot);
     // Breathing stretches upwards, the feet stay on the ground
@@ -338,7 +343,7 @@ export class Dino extends Phaser.GameObjects.Container {
     }
     this.figure.angle = side * (lean * 14 + walk * 1.5) + steer * 3;
 
-    this.figure.turn('tail', wave(2.2) * 5 + step * 4 * walk - lean * 10 + turn * 9);
+    this.figure.turn('tail', wave(2.2) * 5 + step * 4 * walk - lean * 10 + turn * 17);
     this.figure.turn('arm', wave(3.1) * 7 + wave(22) * 16 * Math.max(hop, flap));
     // The wing folds up and down by squashing it, from lying flat to raised above the back
     this.figure.turn('wing', wave(2.6) * 3 - flap * 12, 1 - flap * (1.3 + 1.3 * wave(26)));
