@@ -12,6 +12,26 @@ const ZOOM = 1.5;
 const RAD = Math.PI / 180;
 let serial = 0;
 
+type Step = { reach: number; lift: number; dip: number };
+
+// Solve hip and knee angles for a foot target in the side view. The ankle
+// cancels both rotations so the sole stays level during the supporting step.
+function placeLeg(hip: T.Group, knee: T.Group, ankle: T.Group, step: Step, side: number, swing: number) {
+  const x = hip.position.z - knee.position.z, y = hip.position.y - knee.position.y;
+  const dx = -ankle.position.z, dy = -ankle.position.y;
+  const upper = Math.hypot(x, y), lower = Math.hypot(dx, dy);
+  const reach = side * step.reach * (upper + lower);
+  const lift = Math.max(0, side * step.lift);
+  const targetX = x + dx - reach;
+  const targetY = y + dy - step.dip - lift * lower * 0.52;
+  const distance = Math.min(upper + lower, Math.hypot(targetX, targetY));
+  const bend = Math.acos(T.MathUtils.clamp((distance ** 2 - upper ** 2 - lower ** 2) / (2 * upper * lower), -1, 1));
+  const thigh = Math.atan2(targetX, targetY) + Math.atan2(lower * Math.sin(bend), upper + lower * Math.cos(bend));
+  hip.rotation.x = thigh - Math.atan2(x, y) - swing;
+  knee.rotation.x = Math.atan2(x, y) - Math.atan2(dx, dy) - bend;
+  ankle.rotation.x = -hip.rotation.x - knee.rotation.x - swing + lift * 0.23;
+}
+
 export function installDinoModels() {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
@@ -41,16 +61,18 @@ export function installDinoModels() {
   }
 
   const rest: Record<Part, number> = { head: 0, jaw: 0, tail: 0, arm: 0, wing: 0, nearLeg: 0, farLeg: 0, body: 0, eye: 0 };
-  function render(model: ReturnType<typeof build>, angles = rest, blink = 1, flap = 1) {
+  const still: Step = { reach: 0, lift: 0, dip: 0 };
+  function render(model: ReturnType<typeof build>, angles = rest, blink = 1, flap = 1, step = still) {
     for (const child of world.children) child.visible = child === model.root;
-    model.root.rotation.y = -1.18 + (angles.nearLeg - angles.farLeg) * 0.1;
+    model.root.rotation.y = -1.18 + step.reach * 0.09;
     model.head.rotation.x = -angles.head;
     model.jaw.rotation.x = Math.abs(angles.jaw);
     model.tail.rotation.x = -angles.tail;
-    model.legs[0].rotation.x = -angles.farLeg;
-    model.legs[1].rotation.x = -angles.nearLeg;
+    model.legs.forEach((hip, i) => {
+      placeLeg(hip, model.knees[i], model.ankles[i], step, i ? 1 : -1, i ? angles.nearLeg : angles.farLeg);
+    });
     model.arms.forEach((arm, i) => {
-      arm.rotation.x = -(angles.arm + angles.wing);
+      arm.rotation.x = -(angles.arm + angles.wing) + (i ? 1 : -1) * step.reach * 0.85;
       arm.rotation.z = (i ? 1 : -1) * (1 - flap) * 0.75;
     });
     for (const eye of model.eyes) eye.scale.y = blink;
@@ -67,18 +89,18 @@ export function installDinoModels() {
     const image = scene.add.image(0, 0, key).setScale(1 / ZOOM);
     figure.add(image);
     const angles = { ...rest };
-    let blink = 1, flap = 1, dirty = true, next = 0;
-    const update = (time: number) => {
-      if (!dirty || time < next) return;
+    const step = { ...still };
+    let blink = 1, flap = 1, dirty = true;
+    const update = () => {
+      if (!dirty) return;
       for (let obj: Phaser.GameObjects.Container | null = figure; obj; obj = obj.parentContainer) {
         if (!obj.visible || !obj.alpha) return;
       }
-      render(model, angles, blink, flap);
+      render(model, angles, blink, flap, step);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(canvas, 0, 0);
       frame.refresh();
       dirty = false;
-      next = time + 1000 / 30;
     };
     scene.events.on(Phaser.Scenes.Events.POST_UPDATE, update);
     figure.once(Phaser.GameObjects.Events.DESTROY, () => {
@@ -86,6 +108,16 @@ export function installDinoModels() {
       scene.textures.remove(key);
     });
     return {
+      stride(phase: number, walk: number, hop: number) {
+        const forward = Math.sin(phase), passing = Math.cos(phase);
+        step.reach = forward * walk * 0.32;
+        step.lift = passing * Math.abs(passing) * walk;
+        step.dip = (2 + 7 * forward ** 2) * walk;
+        angles.nearLeg = -hop * 22 * RAD;
+        angles.farLeg = -angles.nearLeg;
+        dirty = true;
+        return -step.dip;
+      },
       turn(part: Part, angle: number, scaleY = 1) {
         const value = angle * RAD;
         if (angles[part] !== value || (part === 'eye' && blink !== scaleY) || (part === 'wing' && flap !== scaleY)) dirty = true;

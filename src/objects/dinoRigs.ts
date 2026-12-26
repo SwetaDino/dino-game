@@ -288,7 +288,7 @@ export function drawDino(g: G, id: DinoId): void {
 // These parts move along when the head turns
 const ON_HEAD: Part[] = ['jaw', 'eye'];
 
-type ModelFactory = (figure: DinoFigure, id: DinoId) => Pick<DinoFigure, 'turn'> | undefined;
+type ModelFactory = (figure: DinoFigure, id: DinoId) => Pick<DinoFigure, 'turn' | 'stride'> | undefined;
 let makeModel: ModelFactory | undefined;
 type Snapshot = (scene: Phaser.Scene, id: DinoId) => { canvas: HTMLCanvasElement; zoom: number } | undefined;
 export let dinoSnapshot: Snapshot | undefined;
@@ -331,6 +331,15 @@ export class DinoFigure extends Phaser.GameObjects.Container {
     this.pieces.push({ part: 'head', box });
     this.add(box);
     return this;
+  }
+
+  // The drawing swings whole legs. The model bends the knees and plants the feet.
+  stride(phase: number, walk: number, hop: number): number {
+    if (this.model) return this.model.stride(phase, walk, hop);
+    const step = Math.sin(phase);
+    this.turn('nearLeg', step * 30 * walk - hop * 22);
+    this.turn('farLeg', -step * 30 * walk + hop * 22);
+    return Math.abs(step) * 9 * walk;
   }
 
   // Angles in degrees

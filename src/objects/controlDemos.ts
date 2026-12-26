@@ -70,7 +70,7 @@ export function walkDemo(scene: Phaser.Scene): Demo {
     heading = way < 0.3 ? wanted : heading + turn * Math.min(1, delta / 300);
     view.look(x, y, heading);
     for (const { image, x: px, y: py, size, farthest } of [...trees, ...small]) view.place(image, px, py, size, farthest);
-    dino.move(true, delta);
+    dino.move(1, delta);
     // The finger is where the path goes
     const side = way < 0.3 ? 0 : Phaser.Math.Clamp(turn * 6, -1, 1);
     hand.setAt(WIDTH / 2 + side * 560, 640);

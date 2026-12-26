@@ -208,9 +208,7 @@ export class QuestScene extends Phaser.Scene {
     this.heading = Phaser.Math.Angle.Wrap(this.heading + (this.turning * TURN_SPEED * step) / 1000);
     const length = (WALK_SPEED * go * step) / 1000;
     const walking = length !== 0 && this.walk(Math.cos(this.heading) * length, Math.sin(this.heading) * length);
-    if (this.dino && !this.tweens.isTweening(this.dino.pose)) {
-      this.dino.pose.walk = Phaser.Math.Linear(this.dino.pose.walk, walking ? 1 : 0, Math.min(1, step / 90));
-    }
+    this.dino?.move(walking ? go : 0, step);
     this.pov?.update(step, walking);
     this.axe.update(step * (walking ? 2.6 : 1));
     this.moveGates(step);

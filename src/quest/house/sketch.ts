@@ -42,6 +42,7 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
   }
   const head = joint('head'), tail = joint('tail');
   const arms: T.Group[] = [], legs: T.Group[] = [], eyes: T.Group[] = [];
+  const knees: T.Group[] = [], ankles: T.Group[] = [];
   const palette = new Map<number, T.MeshBasicMaterial>();
   function paint(c: number) {
     if (!palette.has(c)) palette.set(c, new T.MeshBasicMaterial({ color: c }));
@@ -142,13 +143,21 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
     }
     const leg = joint('nearLeg', s * (big ? 34 : 25));
     legs.push(leg.pivot);
-    if (bird) stroke(leg.layer, [[46, 60], [50, 124], [30, 128]], 16, line);
-    else {
-      const thigh = big ? profiles.giant.thigh : spino ? profiles.spinosaurus.thigh : profiles.raptor.thigh;
-      stroke(leg.layer, thigh, big ? 86 : 71, fill, big ? 44 : 33);
-      stroke(leg.layer, big ? profiles.giant.shin : [[62, 84], [58, 122], [28, 124]], big ? 24 : 18, fill);
-      if (!big && !spino) stroke(leg.layer, [[32, 116], [20, 108], [22, 96]], 8, ink, 3);
-    }
+    const thigh = big ? profiles.giant.thigh : spino ? profiles.spinosaurus.thigh : profiles.raptor.thigh;
+    const [kx, ky] = bird ? [54, 93] : thigh[thigh.length - 1];
+    const [ax, ay] = bird ? [50, 124] : big ? profiles.giant.shin[1] : [58, 122];
+    const knee = group(leg.layer, 0, -ky, -kx);
+    const ankle = group(knee, 0, ky - ay, kx - ax);
+    knees.push(knee);
+    ankles.push(ankle);
+    const width = bird ? 16 : big ? 24 : 18;
+    const color = bird ? line : fill;
+    if (bird) stroke(leg.layer, [[46, 60], [kx, ky]], width, color);
+    else stroke(leg.layer, thigh, big ? 86 : 71, fill, big ? 44 : 33);
+    stroke(knee, [[0, 0], [ax - kx, ay - ky]], width, color);
+    const foot = group(ankle, 0, ay, ax);
+    stroke(foot, [[ax, ay], bird ? [30, 128] : big ? profiles.giant.shin[2] : [28, 124]], width, color);
+    if (!bird && !big && !spino) stroke(foot, [[32, 116], [20, 108], [22, 96]], 8, ink, 3);
     const arm = joint(bird ? 'wing' : 'arm', s * (big ? 47 : 40));
     arms.push(arm.pivot);
     if (bird) {
@@ -179,5 +188,5 @@ export function sketch(parent: T.Group, a: Shapes, id: DinoId) {
   const [hx, hy, scale] = HAT_SEATS[id];
   const hat = group(h, 0, -hy, -hx);
   hat.scale.setScalar(100 * scale);
-  return { head: head.pivot, jaw: jaw.pivot, tail: tail.pivot, arms, legs, eyes, hat };
+  return { head: head.pivot, jaw: jaw.pivot, tail: tail.pivot, arms, legs, knees, ankles, eyes, hat };
 }

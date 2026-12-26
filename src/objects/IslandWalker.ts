@@ -16,8 +16,8 @@ export class WalkingDino {
     this.dino.on('pointerdown', () => this.cheer());
   }
 
-  move(walking: boolean, delta: number): void {
-    this.dino.pose.walk = Phaser.Math.Linear(this.dino.pose.walk, walking ? 1 : 0, Math.min(1, delta / 90));
+  move(speed: number, delta: number): void {
+    this.dino.move(speed, delta);
   }
 
   cheer(): void {
@@ -40,12 +40,12 @@ export class HoppingEgg {
     this.egg.setInteractive(new Phaser.Geom.Circle(0, 0, 75), Phaser.Geom.Circle.Contains).on('pointerdown', () => this.cheer());
   }
 
-  move(walking: boolean, delta: number): void {
+  move(speed: number, delta: number): void {
     this.clock += delta / 1000;
     const jump = Math.sin(this.clock * 11);
     this.egg
-      .setPosition(SPOT.x, SPOT.y - 95 - (walking ? Math.abs(jump) * 60 : 0))
-      .setAngle(walking ? jump * 9 : Math.sin(this.clock * 3) * 4);
+      .setPosition(SPOT.x, SPOT.y - 95 - (speed ? Math.abs(jump) * 60 : 0))
+      .setAngle(speed ? jump * 9 : Math.sin(this.clock * 3) * 4);
   }
 
   cheer(): void {

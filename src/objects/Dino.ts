@@ -26,6 +26,8 @@ export class Dino extends Phaser.GameObjects.Container {
   private facing: 1 | -1 = -1;
   // A random start, so two dinos never move in step
   private clock = Math.random() * 10;
+  private phase = 0;
+  private pace = 1;
   private nextBlink = 2;
   private readonly idleTimer: Phaser.Time.TimerEvent;
 
@@ -61,7 +63,16 @@ export class Dino extends Phaser.GameObjects.Container {
     return this;
   }
 
+  // Keep the foot cycle continuous when the player slows down or backs up.
+  move(speed: number, delta: number): void {
+    if (this.performing || this.scene.tweens.isTweening(this)) return;
+    const blend = 1 - Math.exp(-delta / 80);
+    this.pose.walk = Phaser.Math.Linear(this.pose.walk, Math.abs(speed), blend);
+    if (speed) this.pace = speed;
+  }
+
   walkTo(x: number, duration: number, onArrive?: () => void): void {
+    this.pace = 1;
     this.facing = x < this.x ? -1 : 1;
     this.scene.tweens.add({ targets: this.pose, walk: 1, duration: 120 });
     this.scene.tweens.add({
@@ -106,6 +117,7 @@ export class Dino extends Phaser.GameObjects.Container {
   }
 
   runHome(done: () => void): void {
+    this.pace = this.home.x < this.x ? -this.facing : this.facing;
     this.scene.tweens.add({ targets: this.pose, walk: 1, jaw: 0, flap: 0, lean: 0, duration: 120 });
     this.scene.tweens.add({
       targets: this,
@@ -151,6 +163,7 @@ export class Dino extends Phaser.GameObjects.Container {
 
   private bite(): void {
     sounds.bite();
+    this.pace = this.home.x < this.x ? -this.facing : this.facing;
     this.pose.jaw = 0;
     this.scene.tweens.add({ targets: this.pose, lean: 0, walk: 1, flap: 0.6, duration: 160 });
   }
@@ -182,23 +195,25 @@ export class Dino extends Phaser.GameObjects.Container {
     const { walk, jaw, flap, lean, look, hop } = this.pose;
     const t = this.clock;
     const wave = (speed: number): number => Math.sin(t * speed);
-    const step = wave(15);
+    // Short legs take quicker steps than the big heavy ones.
+    const cadence = 15 / this.figure.size;
+    this.phase += cadence * Math.sign(this.pace) * Math.sqrt(Math.abs(this.pace)) * Math.min(delta, 50) / 1000;
+    const phase = this.phase;
+    const step = Math.sin(phase);
 
     const breath = 1 + 0.018 * wave(2.6);
-    const bounce = Math.abs(step) * 9 * walk + hop * 55;
+    const bounce = this.figure.stride(phase, walk, hop) + hop * 55;
     this.figure.setScale(-this.facing, breath);
     // Breathing stretches upwards, the feet stay on the ground
     this.figure.y = 130 * (1 - breath) - bounce;
-    this.figure.angle = this.facing * (lean * 14 + walk * 3);
+    this.figure.angle = this.facing * (lean * 14 + walk * 1.5);
 
-    this.figure.turn('nearLeg', step * 30 * walk - hop * 22);
-    this.figure.turn('farLeg', -step * 30 * walk + hop * 22);
-    this.figure.turn('tail', wave(2.2) * 5 + wave(15) * 5 * walk - lean * 10);
-    this.figure.turn('arm', wave(3.1) * 7 + wave(22) * 16 * Math.max(walk, hop, flap));
+    this.figure.turn('tail', wave(2.2) * 5 + step * 4 * walk - lean * 10);
+    this.figure.turn('arm', wave(3.1) * 7 + wave(22) * 16 * Math.max(hop, flap));
     // The wing folds up and down by squashing it, from lying flat to raised above the back
     this.figure.turn('wing', wave(2.6) * 3 - flap * 12, 1 - flap * (1.3 + 1.3 * wave(26)));
 
-    const head = wave(1.7) * 2.5 + look * 11 + wave(15) * 2 * walk;
+    const head = wave(1.7) * 2.5 + look * 11 + Math.sin(2 * phase - 0.6) * 1.8 * walk;
     this.figure.turn('head', head);
     this.figure.turn('jaw', -jaw * this.figure.jawAngle, 1, head);
     if (t > this.nextBlink + 0.13) this.nextBlink = t + Phaser.Math.FloatBetween(1.8, 4.5);
